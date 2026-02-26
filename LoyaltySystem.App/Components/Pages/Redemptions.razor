@@ -1,0 +1,89 @@
+@page "/redemptions"
+@using LoyaltySystem.Database.AppDbContextModels
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+
+<PageTitle>Redemption Center</PageTitle>
+
+<div class="p-6 max-w-7xl mx-auto space-y-6">
+    <div class="flex justify-between items-center">
+        <h1 class="text-3xl font-bold">Reward Fulfillment</h1>
+    </div>
+
+    @if (RedemptionList == null)
+    {
+        <div class="flex justify-center"><span class="loading loading-spinner loading-lg"></span></div>
+    }
+    else if (RedemptionList.Count == 0)
+    {
+        <div class="alert alert-success shadow-lg">
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current flex-shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                <span>Hooray! No pending redemptions to fulfill.</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            @foreach (var claim in RedemptionList)
+            {
+                <div class="card bg-base-100 shadow-xl border-t-4 border-accent">
+                    <div class="card-body">
+                        <div class="flex justify-between items-start">
+                            <h2 class="card-title text-accent">@claim.Reward?.Name</h2>
+                            <span class="badge badge-outline">@claim.Account?.SystemId</span>
+                        </div>
+                        
+                        <div class="text-sm opacity-75 mt-2 space-y-1">
+                            <p><strong>User:</strong> @claim.Account?.ExternalUserId</p>
+                            <p><strong>Claimed:</strong> @claim.RedeemedAt?.ToString("g")</p>
+                        </div>
+                        
+                        <div class="divider my-2"></div>
+                        
+                        <div class="card-actions justify-end mt-2">
+                            <button class="btn btn-sm btn-outline btn-error" @onclick='() => UpdateStatus(claim.Id, "Cancelled")'>Cancel</button>
+                            <button class="btn btn-sm btn-success text-white" @onclick='() => UpdateStatus(claim.Id, "Fulfilled")'>Mark Fulfilled</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<LoyaltyRedemption>? RedemptionList;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRedemptions();
+    }
+
+    private async Task LoadRedemptions()
+    {
+        try
+        {
+            RedemptionList = await Db.LoyaltyRedemptions
+                .Include(r => r.Account)
+                .Include(r => r.Reward)
+                .Where(r => r.Status == "Pending")
+                .OrderBy(r => r.RedeemedAt)
+                .ToListAsync();
+        }
+        catch { }
+    }
+
+    private async Task UpdateStatus(Guid id, string newStatus)
+    {
+        var claim = await Db.LoyaltyRedemptions.FindAsync(id);
+        if (claim != null)
+        {
+            claim.Status = newStatus;
+            await Db.SaveChangesAsync();
+            await LoadRedemptions();
+            StateHasChanged();
+        }
+    }
+}

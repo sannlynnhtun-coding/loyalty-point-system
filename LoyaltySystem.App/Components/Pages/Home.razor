@@ -1,7 +1,67 @@
 ﻿@page "/"
+@using LoyaltySystem.Database.AppDbContextModels
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Dashboard</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="p-6 max-w-7xl mx-auto space-y-6">
+    <div class="flex justify-between items-center bg-gradient-to-r from-primary to-secondary p-8 rounded-3xl shadow-xl text-white">
+        <div>
+            <h1 class="text-4xl font-extrabold tracking-tight">Universal Loyalty Engine</h1>
+            <p class="text-xl mt-2 opacity-90">Manage systems, users, and rewards globally.</p>
+        </div>
+        <div class="hidden md:block">
+            <svg class="w-24 h-24 opacity-80" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        </div>
+    </div>
 
-Welcome to your new app.
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="stat bg-base-100 shadow-lg rounded-2xl border border-base-200 hover:-translate-y-1 transition-transform duration-300">
+            <div class="stat-figure text-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-8 h-8 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <div class="stat-title font-semibold text-base-content/70">Total Systems</div>
+            <div class="stat-value text-primary">@SystemsCount</div>
+            <div class="stat-desc">Connected tenant systems</div>
+        </div>
+
+        <div class="stat bg-base-100 shadow-lg rounded-2xl border border-base-200 hover:-translate-y-1 transition-transform duration-300">
+            <div class="stat-figure text-secondary">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-8 h-8 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+            </div>
+            <div class="stat-title font-semibold text-base-content/70">Active Rules</div>
+            <div class="stat-value text-secondary">@RulesCount</div>
+            <div class="stat-desc">System multiplier logic</div>
+        </div>
+
+        <div class="stat bg-base-100 shadow-lg rounded-2xl border border-base-200 hover:-translate-y-1 transition-transform duration-300">
+            <div class="stat-figure text-accent">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-8 h-8 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+            </div>
+            <div class="stat-title font-semibold text-base-content/70">Pending Redemptions</div>
+            <div class="stat-value text-accent">@PendingRedemptions</div>
+            <div class="stat-desc">Awaiting fulfillment</div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int SystemsCount;
+    private int RulesCount;
+    private int PendingRedemptions;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            SystemsCount = await Db.LoyaltySystems.CountAsync();
+            RulesCount = await Db.LoyaltyRules.CountAsync(r => r.IsActive == true);
+            PendingRedemptions = await Db.LoyaltyRedemptions.CountAsync(r => r.Status == "Pending");
+        }
+        catch
+        {
+            // Database not initialized yet
+        }
+    }
+}

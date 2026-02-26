@@ -1,0 +1,173 @@
+@page "/rules"
+@using LoyaltySystem.Database.AppDbContextModels
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+
+<PageTitle>Rule Engine</PageTitle>
+
+<div class="p-6 max-w-7xl mx-auto space-y-6">
+    <div class="flex justify-between items-center">
+        <h1 class="text-3xl font-bold">Rule Engine Dashboard</h1>
+        <button class="btn btn-primary" onclick="add_rule_modal.showModal()">+ Add New Rule</button>
+    </div>
+
+    @if (Rules == null)
+    {
+        <div class="flex justify-center"><span class="loading loading-spinner loading-lg"></span></div>
+    }
+    else if (Rules.Count == 0)
+    {
+        <div class="alert alert-info shadow-lg">
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current flex-shrink-0 w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>No active rules found. Click the button to add one.</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto bg-base-100 shadow-xl rounded-box">
+            <table class="table table-zebra w-full">
+                <thead>
+                    <tr class="bg-base-200 text-base-content text-sm">
+                        <th>System ID</th>
+                        <th>Event Key</th>
+                        <th>Calculation</th>
+                        <th>Value</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rule in Rules)
+                    {
+                        <tr>
+                            <td class="font-semibold">@rule.SystemId</td>
+                            <td><span class="badge badge-accent badge-outline">@rule.EventKey</span></td>
+                            <td>@rule.CalculationType</td>
+                            <td>
+                                @if (rule.CalculationType == "Ratio")
+                                {
+                                    <span>Ratio (1 : @rule.Value)</span>
+                                }
+                                else
+                                {
+                                    <span>Flat (@rule.Value pts)</span>
+                                }
+                            </td>
+                            <td>
+                                @if (rule.IsActive == true)
+                                {
+                                    <div class="badge badge-success gap-1 text-white">
+                                        <div class="w-2 h-2 rounded-full bg-white"></div> Active
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="badge badge-ghost">Inactive</div>
+                                }
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-ghost btn-circle" title="Edit (Not Implemented)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-4 h-4 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Add Rule Modal -->
+<dialog id="add_rule_modal" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg mb-4">Create Logic Rule</h3>
+        <form method="dialog" class="space-y-4">
+            
+            <div class="form-control">
+                <label class="label"><span class="label-text">System ID</span></label>
+                <input type="text" placeholder="e.g. GenesisGym" class="input input-bordered w-full" @bind="NewRule.SystemId" />
+            </div>
+
+            <div class="form-control">
+                <label class="label"><span class="label-text">Event Key</span></label>
+                <input type="text" placeholder="e.g. PURCHASE, SIGNUP" class="input input-bordered w-full" @bind="NewRule.EventKey" />
+            </div>
+
+            <div class="form-control">
+                <label class="label"><span class="label-text">Calculation Type</span></label>
+                <select class="select select-bordered" @bind="NewRule.CalculationType">
+                    <option value="" disabled selected>Select type</option>
+                    <option value="Ratio">Ratio (Amount / Value)</option>
+                    <option value="Flat">Flat (Fixed Points)</option>
+                </select>
+            </div>
+
+            <div class="form-control">
+                <label class="label"><span class="label-text">Value</span></label>
+                <input type="number" placeholder="1000 or 50" class="input input-bordered w-full" @bind="NewRule.Value" step="0.01" />
+            </div>
+
+            <div class="modal-action">
+                <button class="btn" type="button" onclick="add_rule_modal.close()">Cancel</button>
+                <button class="btn btn-primary" type="button" @onclick="CreateRule">Save Rule</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+@code {
+    private List<LoyaltyRule>? Rules;
+    private LoyaltyRule NewRule = new LoyaltyRule() { IsActive = true, CalculationType = "Ratio" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRules();
+    }
+
+    private async Task LoadRules()
+    {
+        try
+        {
+            Rules = await Db.LoyaltyRules.OrderByDescending(r => r.Id).ToListAsync();
+        }
+        catch { }
+    }
+
+    private async Task CreateRule()
+    {
+        if (string.IsNullOrEmpty(NewRule.SystemId) || string.IsNullOrEmpty(NewRule.EventKey) || NewRule.Value <= 0)
+            return;
+
+        try
+        {
+            // Ensure System Exists dynamically
+            var system = await Db.LoyaltySystems.FindAsync(NewRule.SystemId);
+            if(system == null)
+            {
+               Db.LoyaltySystems.Add(new LoyaltySystem { SystemId = NewRule.SystemId, DisplayName = NewRule.SystemId });
+               await Db.SaveChangesAsync();
+            }
+
+            Db.LoyaltyRules.Add(new LoyaltyRule
+            {
+                SystemId = NewRule.SystemId,
+                EventKey = NewRule.EventKey,
+                CalculationType = NewRule.CalculationType,
+                Value = NewRule.Value,
+                IsActive = true
+            });
+            await Db.SaveChangesAsync();
+            
+            NewRule = new LoyaltyRule() { IsActive = true, CalculationType = "Ratio" }; // Reset
+            await LoadRules();
+            // Need JS interop to close modal in real app, simplified here.
+        }
+        catch
+        {
+            // Handle error uniquely (e.g. Duplicate Key)
+        }
+    }
+}
