@@ -61,4 +61,11 @@ public class AdminController : ControllerBase
         var ledgerEntries = await _adminService.SearchLedgerAsync(userId);
         return Ok(ledgerEntries);
     }
+
+    [HttpPost("reconcile")]
+    public async Task<IActionResult> RunReconciliation([FromQuery] string? systemId, [FromQuery] bool autoRepair = false)
+    {
+        var result = await _adminService.RunReconciliationAsync(systemId, autoRepair);
+        return Ok(result);
+    }
 }

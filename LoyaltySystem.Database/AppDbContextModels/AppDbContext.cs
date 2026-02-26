@@ -27,18 +27,28 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<LoyaltySystem> LoyaltySystems { get; set; }
 
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+        => optionsBuilder.UseSqlServer("REMOVED");
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<LoyaltyAccount>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__LoyaltyA__3214EC07ACF61DDD");
 
+            entity.HasIndex(e => e.Email, "IX_LoyaltyAccounts_Email");
+
+            entity.HasIndex(e => e.Mobile, "IX_LoyaltyAccounts_Mobile");
+
             entity.HasIndex(e => new { e.SystemId, e.ExternalUserId }, "UQ_UserPerSystem").IsUnique();
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
             entity.Property(e => e.CurrentBalance).HasDefaultValue(0);
+            entity.Property(e => e.Email).HasMaxLength(150);
             entity.Property(e => e.ExternalUserId).HasMaxLength(100);
             entity.Property(e => e.LifetimePoints).HasDefaultValue(0);
+            entity.Property(e => e.Mobile).HasMaxLength(20);
             entity.Property(e => e.SystemId).HasMaxLength(50);
             entity.Property(e => e.Tier)
                 .HasMaxLength(20)
@@ -58,10 +68,16 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.AccountId, "IX_Ledger_Account");
 
+            entity.HasIndex(e => e.ExpiryDate, "IX_Ledger_Expiry").HasFilter("([PointDelta]>(0))");
+
+            entity.HasIndex(e => new { e.AccountId, e.EventKey, e.ReferenceId }, "UQ_Ledger_Reference").IsUnique();
+
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.Description).HasMaxLength(255);
             entity.Property(e => e.EventKey).HasMaxLength(50);
+            entity.Property(e => e.IsExpired).HasDefaultValue(false);
             entity.Property(e => e.ReferenceId).HasMaxLength(100);
+            entity.Property(e => e.RemainingPoints).HasDefaultValue(0);
 
             entity.HasOne(d => d.Account).WithMany(p => p.LoyaltyLedgers)
                 .HasForeignKey(d => d.AccountId)
@@ -109,6 +125,7 @@ public partial class AppDbContext : DbContext
             entity.HasIndex(e => new { e.SystemId, e.EventKey }, "UQ_SystemEvent").IsUnique();
 
             entity.Property(e => e.CalculationType).HasMaxLength(20);
+            entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.EventKey).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.SystemId).HasMaxLength(50);

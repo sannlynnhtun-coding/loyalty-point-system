@@ -17,5 +17,7 @@ public partial class LoyaltyRule
 
     public bool? IsActive { get; set; }
 
+    public string? Description { get; set; }
+
     public virtual LoyaltySystem? System { get; set; }
 }

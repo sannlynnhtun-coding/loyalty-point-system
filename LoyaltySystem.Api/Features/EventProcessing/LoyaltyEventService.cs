@@ -75,7 +75,9 @@ public class LoyaltyEventService : ILoyaltyEventService
                 PointDelta = pointsToAward,
                 EventKey = eventKey,
                 ReferenceId = referenceId,
-                Description = description ?? $"Awarded {pointsToAward} points for {eventKey}"
+                Description = description ?? $"Awarded {pointsToAward} points for {eventKey}",
+                ExpiryDate = DateTime.UtcNow.AddYears(1),
+                RemainingPoints = pointsToAward
             };
             _dbContext.LoyaltyLedgers.Add(ledgerEntry);
 

@@ -40,7 +40,30 @@ public class RedemptionService : IRedemptionService
                 throw new InvalidOperationException("Insufficient balance.");
             }
 
-            // Deduct Points
+            // Deduct Points via FIFO
+            int pointsToDeduct = reward.PointCost;
+            
+            var positiveLedgers = await _dbContext.LoyaltyLedgers
+                .Where(l => l.AccountId == account.Id && l.RemainingPoints > 0)
+                .OrderBy(l => l.ExpiryDate)
+                .ToListAsync();
+
+            foreach (var pl in positiveLedgers)
+            {
+                if (pointsToDeduct <= 0) break;
+
+                if (pl.RemainingPoints <= pointsToDeduct)
+                {
+                    pointsToDeduct -= pl.RemainingPoints.Value;
+                    pl.RemainingPoints = 0;
+                }
+                else
+                {
+                    pl.RemainingPoints -= pointsToDeduct;
+                    pointsToDeduct = 0;
+                }
+            }
+
             account.CurrentBalance -= reward.PointCost;
 
             // Ledger Entry

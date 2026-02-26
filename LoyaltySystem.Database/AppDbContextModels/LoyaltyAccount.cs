@@ -19,6 +19,10 @@ public partial class LoyaltyAccount
 
     public DateTime? UpdatedAt { get; set; }
 
+    public string? Mobile { get; set; }
+
+    public string? Email { get; set; }
+
     public virtual ICollection<LoyaltyLedger> LoyaltyLedgers { get; set; } = new List<LoyaltyLedger>();
 
     public virtual ICollection<LoyaltyRedemption> LoyaltyRedemptions { get; set; } = new List<LoyaltyRedemption>();

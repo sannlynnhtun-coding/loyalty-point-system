@@ -19,5 +19,11 @@ public partial class LoyaltyLedger
 
     public DateTime? CreatedAt { get; set; }
 
+    public DateTime? ExpiryDate { get; set; }
+
+    public int? RemainingPoints { get; set; }
+
+    public bool? IsExpired { get; set; }
+
     public virtual LoyaltyAccount? Account { get; set; }
 }

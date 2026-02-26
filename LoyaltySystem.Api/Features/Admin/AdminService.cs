@@ -1,5 +1,7 @@
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
+using Dapper;
+using System.Data;
 
 namespace LoyaltySystem.Api.Features.Admin;
 
@@ -11,6 +13,7 @@ public interface IAdminService
     Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync();
     Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus);
     Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId);
+    Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false);
 }
 
 public class AdminService : IAdminService
@@ -129,5 +132,16 @@ public class AdminService : IAdminService
                 CreatedAt = l.CreatedAt
             })
             .ToListAsync();
+    }
+
+    public async Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false)
+    {
+        var connection = _dbContext.Database.GetDbConnection();
+        var results = await connection.QueryAsync<ReconciliationReportDto>(
+            "sp_ReconcileLoyaltyBalances",
+            new { SystemId = systemId, AutoRepair = autoRepair },
+            commandType: CommandType.StoredProcedure);
+
+        return results.ToList();
     }
 }
