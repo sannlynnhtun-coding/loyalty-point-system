@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LoyaltySystem.Api/LoyaltySystem.Api.csproj" />
+  <Project Path="LoyaltySystem.App/LoyaltySystem.App.csproj" />
+</Solution>
