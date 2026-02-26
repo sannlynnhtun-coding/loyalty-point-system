@@ -1,6 +1,7 @@
-using LoyaltySystem.Api.Services;
+using LoyaltySystem.Api.Features.EventProcessing;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Add Application Services
 builder.Services.AddScoped<ILoyaltyEventService, LoyaltyEventService>();
+builder.Services.AddScoped<LoyaltySystem.Api.Features.Accounts.IAccountService, LoyaltySystem.Api.Features.Accounts.AccountService>();
+builder.Services.AddScoped<LoyaltySystem.Api.Features.Rewards.IRewardService, LoyaltySystem.Api.Features.Rewards.RewardService>();
+builder.Services.AddScoped<LoyaltySystem.Api.Features.Redemptions.IRedemptionService, LoyaltySystem.Api.Features.Redemptions.RedemptionService>();
+builder.Services.AddScoped<LoyaltySystem.Api.Features.Systems.ISystemService, LoyaltySystem.Api.Features.Systems.SystemService>();
+builder.Services.AddScoped<LoyaltySystem.Api.Features.Admin.IAdminService, LoyaltySystem.Api.Features.Admin.AdminService>();
 
 // Add CORS policy for Blazor App
 builder.Services.AddCors(options =>
@@ -32,6 +38,7 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.MapScalarApiReference(); // Added Scalar API
 }
 
 app.UseHttpsRedirection();

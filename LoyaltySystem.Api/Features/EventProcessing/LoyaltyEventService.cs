@@ -1,12 +1,11 @@
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 
-namespace LoyaltySystem.Api.Services;
+namespace LoyaltySystem.Api.Features.EventProcessing;
 
 public interface ILoyaltyEventService
 {
     Task<int> ProcessEventAsync(string systemId, string externalUserId, string eventKey, decimal eventValue, string? referenceId, string? description);
-    Task<bool> ClaimRewardAsync(string systemId, string externalUserId, Guid rewardId);
 }
 
 public class LoyaltyEventService : ILoyaltyEventService
@@ -88,63 +87,6 @@ public class LoyaltyEventService : ILoyaltyEventService
             await transaction.CommitAsync();
 
             return account.CurrentBalance ?? 0;
-        }
-        catch
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
-    }
-
-    public async Task<bool> ClaimRewardAsync(string systemId, string externalUserId, Guid rewardId)
-    {
-        using var transaction = await _dbContext.Database.BeginTransactionAsync();
-
-        try
-        {
-            var account = await _dbContext.LoyaltyAccounts
-                .FirstOrDefaultAsync(a => a.SystemId == systemId && a.ExternalUserId == externalUserId);
-
-            if (account == null)
-                throw new InvalidOperationException("Account not found.");
-
-            var reward = await _dbContext.LoyaltyRewards
-                .FirstOrDefaultAsync(r => r.Id == rewardId && r.SystemId == systemId && (r.IsActive ?? true));
-
-            if (reward == null)
-                throw new InvalidOperationException("Reward not found or inactive.");
-
-            if ((account.CurrentBalance ?? 0) < reward.PointCost)
-            {
-                throw new InvalidOperationException("Insufficient balance.");
-            }
-
-            // Deduct Points
-            account.CurrentBalance -= reward.PointCost;
-
-            // Ledger Entry
-            var ledgerEntry = new LoyaltyLedger
-            {
-                AccountId = account.Id,
-                PointDelta = -reward.PointCost,
-                EventKey = "REDEEM",
-                Description = $"Exchanged points for {reward.Name}"
-            };
-            _dbContext.LoyaltyLedgers.Add(ledgerEntry);
-
-            // Redemption Record
-            var redemption = new LoyaltyRedemption
-            {
-                AccountId = account.Id,
-                RewardId = reward.Id,
-                Status = "Pending"
-            };
-            _dbContext.LoyaltyRedemptions.Add(redemption);
-
-            await _dbContext.SaveChangesAsync();
-            await transaction.CommitAsync();
-
-            return true;
         }
         catch
         {

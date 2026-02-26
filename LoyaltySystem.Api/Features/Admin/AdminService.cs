@@ -1,0 +1,133 @@
+using LoyaltySystem.Database.AppDbContextModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace LoyaltySystem.Api.Features.Admin;
+
+public interface IAdminService
+{
+    Task<DashboardStatsResponse> GetDashboardStatsAsync();
+    Task<List<AdminRuleDto>> GetRulesAsync();
+    Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto);
+    Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync();
+    Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus);
+    Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId);
+}
+
+public class AdminService : IAdminService
+{
+    private readonly AppDbContext _dbContext;
+
+    public AdminService(AppDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<DashboardStatsResponse> GetDashboardStatsAsync()
+    {
+        var systemsCount = await _dbContext.LoyaltySystems.CountAsync();
+        var rulesCount = await _dbContext.LoyaltyRules.CountAsync(r => r.IsActive == true);
+        var pendingRedemptions = await _dbContext.LoyaltyRedemptions.CountAsync(r => r.Status == "Pending");
+
+        return new DashboardStatsResponse
+        {
+            SystemsCount = systemsCount,
+            RulesCount = rulesCount,
+            PendingRedemptions = pendingRedemptions
+        };
+    }
+
+    public async Task<List<AdminRuleDto>> GetRulesAsync()
+    {
+        return await _dbContext.LoyaltyRules
+            .OrderByDescending(r => r.Id)
+            .Select(r => new AdminRuleDto
+            {
+                Id = r.Id,
+                SystemId = r.SystemId ?? string.Empty,
+                EventKey = r.EventKey,
+                CalculationType = r.CalculationType,
+                Value = r.Value,
+                IsActive = r.IsActive ?? false
+            })
+            .ToListAsync();
+    }
+
+    public async Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto)
+    {
+        // Ensure System Exists dynamically
+        var system = await _dbContext.LoyaltySystems.FindAsync(dto.SystemId);
+        if (system == null)
+        {
+            _dbContext.LoyaltySystems.Add(new LoyaltySystem.Database.AppDbContextModels.LoyaltySystem 
+            { 
+                SystemId = dto.SystemId, 
+                DisplayName = dto.SystemId 
+            });
+            await _dbContext.SaveChangesAsync();
+        }
+
+        var newRule = new LoyaltyRule
+        {
+            SystemId = dto.SystemId,
+            EventKey = dto.EventKey,
+            CalculationType = dto.CalculationType,
+            Value = dto.Value,
+            IsActive = true
+        };
+
+        _dbContext.LoyaltyRules.Add(newRule);
+        await _dbContext.SaveChangesAsync();
+
+        dto.Id = newRule.Id;
+        return dto;
+    }
+
+    public async Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync()
+    {
+        return await _dbContext.LoyaltyRedemptions
+            .Include(r => r.Account)
+            .Include(r => r.Reward)
+            .Where(r => r.Status == "Pending")
+            .OrderBy(r => r.RedeemedAt)
+            .Select(r => new AdminRedemptionDto
+            {
+                Id = r.Id,
+                SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
+                ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
+                RewardName = r.Reward != null ? r.Reward.Name : "",
+                Status = r.Status ?? "Pending",
+                RedeemedAt = r.RedeemedAt
+            })
+            .ToListAsync();
+    }
+
+    public async Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus)
+    {
+        var claim = await _dbContext.LoyaltyRedemptions.FindAsync(id);
+        if (claim == null) return false;
+
+        claim.Status = newStatus;
+        await _dbContext.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId)
+    {
+        return await _dbContext.LoyaltyLedgers
+            .Include(l => l.Account)
+            .Where(l => l.Account != null && l.Account.ExternalUserId == userId)
+            .OrderByDescending(l => l.CreatedAt)
+            .Select(l => new AdminLedgerEntryDto
+            {
+                Id = l.Id,
+                SystemId = l.Account != null ? l.Account.SystemId ?? "" : "",
+                PointDelta = l.PointDelta,
+                EventKey = l.EventKey,
+                ReferenceId = l.ReferenceId ?? "",
+                Description = l.Description ?? "",
+                CreatedAt = l.CreatedAt
+            })
+            .ToListAsync();
+    }
+}

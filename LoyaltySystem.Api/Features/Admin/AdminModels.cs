@@ -1,0 +1,44 @@
+namespace LoyaltySystem.Api.Features.Admin;
+
+public class DashboardStatsResponse
+{
+    public int SystemsCount { get; set; }
+    public int RulesCount { get; set; }
+    public int PendingRedemptions { get; set; }
+}
+
+public class AdminRuleDto
+{
+    public int Id { get; set; }
+    public string SystemId { get; set; } = string.Empty;
+    public string EventKey { get; set; } = string.Empty;
+    public string CalculationType { get; set; } = string.Empty;
+    public decimal Value { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public class AdminRedemptionDto
+{
+    public Guid Id { get; set; }
+    public string SystemId { get; set; } = string.Empty;
+    public string ExternalUserId { get; set; } = string.Empty;
+    public string RewardName { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public DateTime? RedeemedAt { get; set; }
+}
+
+public class AdminLedgerEntryDto
+{
+    public long Id { get; set; }
+    public string SystemId { get; set; } = string.Empty;
+    public int PointDelta { get; set; }
+    public string EventKey { get; set; } = string.Empty;
+    public string ReferenceId { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public DateTime? CreatedAt { get; set; }
+}
+
+public class UpdateRedemptionStatusRequest
+{
+    public string Status { get; set; } = string.Empty;
+}

@@ -1,0 +1,64 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace LoyaltySystem.Api.Features.Admin;
+
+[ApiController]
+[Route("api/v1/admin")]
+public class AdminController : ControllerBase
+{
+    private readonly IAdminService _adminService;
+
+    public AdminController(IAdminService adminService)
+    {
+        _adminService = adminService;
+    }
+
+    [HttpGet("stats")]
+    public async Task<IActionResult> GetDashboardStats()
+    {
+        var stats = await _adminService.GetDashboardStatsAsync();
+        return Ok(stats);
+    }
+
+    [HttpGet("rules")]
+    public async Task<IActionResult> GetRules()
+    {
+        var rules = await _adminService.GetRulesAsync();
+        return Ok(rules);
+    }
+
+    [HttpPost("rules")]
+    public async Task<IActionResult> CreateRule([FromBody] AdminRuleDto dto)
+    {
+        if (string.IsNullOrEmpty(dto.SystemId) || string.IsNullOrEmpty(dto.EventKey) || dto.Value <= 0)
+            return BadRequest("Invalid rule data.");
+
+        var newRule = await _adminService.CreateRuleAsync(dto);
+        return Created("", newRule);
+    }
+
+    [HttpGet("redemptions/pending")]
+    public async Task<IActionResult> GetPendingRedemptions()
+    {
+        var redemptions = await _adminService.GetPendingRedemptionsAsync();
+        return Ok(redemptions);
+    }
+
+    [HttpPut("redemptions/{id}/status")]
+    public async Task<IActionResult> UpdateRedemptionStatus(Guid id, [FromBody] UpdateRedemptionStatusRequest request)
+    {
+        var success = await _adminService.UpdateRedemptionStatusAsync(id, request.Status);
+        if (!success) return NotFound("Redemption not found");
+
+        return Ok();
+    }
+
+    [HttpGet("ledger/search")]
+    public async Task<IActionResult> SearchLedger([FromQuery] string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return BadRequest("userId is required.");
+
+        var ledgerEntries = await _adminService.SearchLedgerAsync(userId);
+        return Ok(ledgerEntries);
+    }
+}
