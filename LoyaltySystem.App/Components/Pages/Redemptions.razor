@@ -1,7 +1,6 @@
 @page "/redemptions"
-@using LoyaltySystem.Database.AppDbContextModels
-@using Microsoft.EntityFrameworkCore
-@inject AppDbContext Db
+@using LoyaltySystem.App.Services
+@inject LoyaltyApiClient ApiClient
 
 <PageTitle>Redemption Center</PageTitle>
 
@@ -31,12 +30,12 @@
                 <div class="card bg-base-100 shadow-xl border-t-4 border-accent">
                     <div class="card-body">
                         <div class="flex justify-between items-start">
-                            <h2 class="card-title text-accent">@claim.Reward?.Name</h2>
-                            <span class="badge badge-outline">@claim.Account?.SystemId</span>
+                            <h2 class="card-title text-accent">@claim.RewardName</h2>
+                            <span class="badge badge-outline">@claim.SystemId</span>
                         </div>
                         
                         <div class="text-sm opacity-75 mt-2 space-y-1">
-                            <p><strong>User:</strong> @claim.Account?.ExternalUserId</p>
+                            <p><strong>User:</strong> @claim.ExternalUserId</p>
                             <p><strong>Claimed:</strong> @claim.RedeemedAt?.ToString("g")</p>
                         </div>
                         
@@ -54,7 +53,7 @@
 </div>
 
 @code {
-    private List<LoyaltyRedemption>? RedemptionList;
+    private List<AdminRedemptionDto>? RedemptionList;
 
     protected override async Task OnInitializedAsync()
     {
@@ -65,25 +64,19 @@
     {
         try
         {
-            RedemptionList = await Db.LoyaltyRedemptions
-                .Include(r => r.Account)
-                .Include(r => r.Reward)
-                .Where(r => r.Status == "Pending")
-                .OrderBy(r => r.RedeemedAt)
-                .ToListAsync();
+            RedemptionList = await ApiClient.GetPendingRedemptionsAsync();
         }
         catch { }
     }
 
     private async Task UpdateStatus(Guid id, string newStatus)
     {
-        var claim = await Db.LoyaltyRedemptions.FindAsync(id);
-        if (claim != null)
+        try
         {
-            claim.Status = newStatus;
-            await Db.SaveChangesAsync();
+            await ApiClient.UpdateRedemptionStatusAsync(id, newStatus);
             await LoadRedemptions();
             StateHasChanged();
         }
+        catch { }
     }
 }

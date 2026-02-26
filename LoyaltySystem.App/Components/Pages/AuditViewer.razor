@@ -1,7 +1,6 @@
 @page "/audit"
-@using LoyaltySystem.Database.AppDbContextModels
-@using Microsoft.EntityFrameworkCore
-@inject AppDbContext Db
+@using LoyaltySystem.App.Services
+@inject LoyaltyApiClient ApiClient
 
 <PageTitle>Audit Viewer</PageTitle>
 
@@ -50,7 +49,7 @@
                         <tr>
                             <td>@(entry.CreatedAt?.ToString("g") ?? "-")</td>
                             <td><span class="badge badge-outline">@entry.EventKey</span></td>
-                            <td>@entry.Account?.SystemId</td>
+                            <td>@entry.SystemId</td>
                             <td class="@(entry.PointDelta > 0 ? "text-success font-bold" : "text-error font-bold")">
                                 @(entry.PointDelta > 0 ? "+" : "")@entry.PointDelta
                             </td>
@@ -68,7 +67,7 @@
     private string SearchUserId = "";
     private bool IsLoading = false;
     private bool HasSearched = false;
-    private List<LoyaltyLedger>? LedgerEntries;
+    private List<AdminLedgerEntryDto>? LedgerEntries;
 
     private async Task HandleKeyUp(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
     {
@@ -88,15 +87,11 @@
 
         try
         {
-            LedgerEntries = await Db.LoyaltyLedgers
-                .Include(l => l.Account)
-                .Where(l => l.Account!.ExternalUserId == SearchUserId)
-                .OrderByDescending(l => l.CreatedAt)
-                .ToListAsync();
+            LedgerEntries = await ApiClient.SearchLedgerAsync(SearchUserId);
         }
         catch
         {
-            LedgerEntries = new List<LoyaltyLedger>();
+            LedgerEntries = new List<AdminLedgerEntryDto>();
         }
         finally
         {

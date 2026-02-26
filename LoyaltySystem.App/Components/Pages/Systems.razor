@@ -1,0 +1,168 @@
+@page "/systems"
+@using LoyaltySystem.App.Services
+@inject LoyaltyApiClient ApiClient
+
+<PageTitle>System Management</PageTitle>
+
+<div class="flex justify-between items-center mb-6">
+    <h1 class="text-3xl font-bold">Tenant Systems</h1>
+    <button class="btn btn-primary" onclick="createSystemModal.showModal()">+ New System</button>
+</div>
+
+@if (_isLoading)
+{
+    <div class="flex justify-center mt-10">
+        <span class="loading loading-spinner loading-lg"></span>
+    </div>
+}
+else if (_systems.Count == 0)
+{
+    <div class="alert alert-info shadow-lg">
+        <div>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current flex-shrink-0 w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span>No tenant systems found. Create one to begin.</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        @foreach (var sys in _systems)
+        {
+            <div class="card bg-base-100 shadow-xl border border-base-300">
+                <div class="card-body">
+                    <h2 class="card-title text-primary">@sys.DisplayName</h2>
+                    <div class="text-sm opacity-70 mb-4 whitespace-nowrap overflow-hidden text-ellipsis">
+                        ID: <span class="font-mono">@sys.SystemId</span>
+                    </div>
+                    
+                    <div class="bg-base-200 p-3 rounded-lg flex flex-col gap-2">
+                        <div>
+                            <span class="text-xs uppercase font-bold opacity-50">API Key</span>
+                            <div class="font-mono text-sm">@(sys.ApiKey?.ToString() ?? "N/A")</div>
+                        </div>
+                        <div>
+                            <span class="text-xs uppercase font-bold opacity-50">Created</span>
+                            <div class="text-sm">@(sys.CreatedAt?.ToString("MMM dd, yyyy") ?? "N/A")</div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-actions justify-end mt-4">
+                        <a href="/rules?systemId=@sys.SystemId" class="btn btn-sm btn-outline">View Rules</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Create System Modal -->
+<dialog id="createSystemModal" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg mb-4">Register New System</h3>
+        
+        <EditForm Model="@_newSystemRequest" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            
+            <div class="form-control mb-4">
+                <label class="label"><span class="label-text">System ID</span></label>
+                <InputText class="input input-bordered w-full" @bind-Value="_newSystemRequest.SystemId" placeholder="e.g. GenesisGym" />
+            </div>
+
+            <div class="form-control mb-6">
+                <label class="label"><span class="label-text">Display Name</span></label>
+                <InputText class="input input-bordered w-full" @bind-Value="_newSystemRequest.DisplayName" placeholder="e.g. Genesis Gym International" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(_errorMessage))
+            {
+                <div class="alert alert-error mb-4 text-sm">
+                    <span>@_errorMessage</span>
+                </div>
+            }
+
+            <div class="modal-action">
+                <button type="button" class="btn" onclick="createSystemModal.close()">Cancel</button>
+                <button type="submit" class="btn btn-primary" disabled="@_isSubmitting">
+                    @if (_isSubmitting)
+                    {
+                        <span class="loading loading-spinner loading-xs"></span>
+                    }
+                    else
+                    {
+                        <span>Create</span>
+                    }
+                </button>
+            </div>
+        </EditForm>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+
+@code {
+    private List<SystemDto> _systems = new();
+    private CreateSystemRequest _newSystemRequest = new();
+    private bool _isLoading = true;
+    private bool _isSubmitting = false;
+    private string _errorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSystems();
+    }
+
+    private async Task LoadSystems()
+    {
+        _isLoading = true;
+        try
+        {
+            _systems = await ApiClient.GetSystemsAsync();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        _isSubmitting = true;
+        _errorMessage = "";
+
+        if (string.IsNullOrWhiteSpace(_newSystemRequest.SystemId) || string.IsNullOrWhiteSpace(_newSystemRequest.DisplayName))
+        {
+            _errorMessage = "Both fields are required.";
+            _isSubmitting = false;
+            return;
+        }
+
+        try
+        {
+            var result = await ApiClient.CreateSystemAsync(_newSystemRequest);
+            if (result != null)
+            {
+                // Close modal and reset
+                _newSystemRequest = new();
+                await LoadSystems();
+                // JS Interop to close modal programmatically omitted for brevity; 
+                // Using a hacky form submit approach works in Blazor SSR if interactive but Server side requires JS.
+                // Assuming InteractiveServer mode, we'll reload collection, user can close modal manually or we use JS.
+                // We'll leave it simple for now.
+            }
+            else
+            {
+                _errorMessage = "Failed to create system. The ID may already exist.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"An error occurred: {ex.Message}";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+}

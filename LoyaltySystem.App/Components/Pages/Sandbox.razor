@@ -1,0 +1,260 @@
+@page "/sandbox"
+@using LoyaltySystem.App.Services
+@inject LoyaltyApiClient ApiClient
+
+<PageTitle>Loyalty Sandbox</PageTitle>
+
+<div class="mb-6">
+    <h1 class="text-3xl font-bold">Loyalty Developer Sandbox</h1>
+    <p class="text-base-content/70 mt-2">Test consumer actions like processing events and claiming rewards directly against the API engine.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    
+    <!-- Account Context Tool -->
+    <div class="card bg-base-100 shadow-xl border border-base-300 h-fit">
+        <div class="card-body">
+            <h2 class="card-title">1. Context</h2>
+            <div class="divider mt-0"></div>
+            
+            <div class="form-control mb-4">
+                <label class="label"><span class="label-text font-bold">System ID (Tenant)</span></label>
+                <input type="text" @bind="_systemId" class="input input-bordered" placeholder="e.g. GenesisGym" />
+            </div>
+            
+            <div class="form-control mb-4">
+                <label class="label"><span class="label-text font-bold">External User ID</span></label>
+                <input type="text" @bind="_userId" class="input input-bordered" placeholder="e.g. user-123" />
+            </div>
+            
+            <button class="btn btn-primary w-full" @onclick="FetchContextData">
+                @if(_isLoadingAccount) { <span class="loading loading-spinner"></span> } else { <span>Fetch Account Details</span> }
+            </button>
+            
+            @if (_lookupMessage != null)
+            {
+                <div class="alert @(_account == null ? "alert-warning" : "alert-success") mt-4 shadow-sm text-sm p-3">
+                    @_lookupMessage
+                </div>
+            }
+
+            @if (_account != null)
+            {
+                <div class="stats bg-base-200 shadow mt-4">
+                    <div class="stat p-4">
+                        <div class="stat-title text-xs">Current Balance</div>
+                        <div class="stat-value text-2xl text-primary">@_account.CurrentBalance</div>
+                    </div>
+                    <div class="stat p-4">
+                        <div class="stat-title text-xs">Tier</div>
+                        <div class="stat-value text-2xl">@_account.Tier</div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-8">
+        <!-- Process Event Tool -->
+        <div class="card bg-base-100 shadow-xl border border-base-300">
+            <div class="card-body">
+                <h2 class="card-title">2. Trigger Event</h2>
+                <div class="divider mt-0"></div>
+                
+                <div class="flex gap-4 mb-4">
+                    <div class="form-control w-1/2">
+                        <label class="label"><span class="label-text font-bold">Event Key</span></label>
+                        <input type="text" @bind="_eventRequest.EventKey" class="input input-bordered" placeholder="e.g. USER_SIGNUP" />
+                    </div>
+                    <div class="form-control w-1/2">
+                        <label class="label"><span class="label-text font-bold">Event Value</span></label>
+                        <input type="number" step="0.01" @bind="_eventRequest.EventValue" class="input input-bordered" />
+                    </div>
+                </div>
+                
+                <div class="form-control mb-4">
+                    <label class="label"><span class="label-text">Description (Optional)</span></label>
+                    <input type="text" @bind="_eventRequest.Description" class="input input-bordered input-sm" placeholder="Audit log details" />
+                </div>
+                
+                <button class="btn btn-secondary w-full" @onclick="TriggerEvent" disabled="@(!CanInteract)">
+                    @if(_isProcessingEvent) { <span class="loading loading-spinner"></span> } else { <span>Process Event</span> }
+                </button>
+                
+                @if (_eventMessage != null)
+                {
+                    <div class="alert alert-info mt-4 shadow-sm text-sm p-3">@_eventMessage</div>
+                }
+            </div>
+        </div>
+
+        <!-- Claim Reward Tool -->
+        <div class="card bg-base-100 shadow-xl border border-base-300">
+            <div class="card-body">
+                <h2 class="card-title">3. Claim Reward</h2>
+                <div class="divider mt-0"></div>
+                
+                @if (_rewards.Count == 0 && _account != null)
+                {
+                    <div class="alert alert-warning text-sm p-3">No active rewards available for this system.</div>
+                }
+                else
+                {
+                    <div class="form-control mb-4">
+                        <label class="label"><span class="label-text font-bold">Select Reward</span></label>
+                        <select @bind="_selectedRewardId" class="select select-bordered w-full">
+                            <option value="">-- Choose a reward --</option>
+                            @foreach (var r in _rewards)
+                            {
+                                <option value="@r.Id">@r.Name (@r.PointCost pts)</option>
+                            }
+                        </select>
+                    </div>
+                    
+                    <button class="btn btn-accent w-full" @onclick="ClaimReward" disabled="@(!CanInteract || string.IsNullOrEmpty(_selectedRewardId))">
+                        @if(_isClaiming) { <span class="loading loading-spinner"></span> } else { <span>Submit Claim</span> }
+                    </button>
+                    
+                    @if (_claimMessage != null)
+                    {
+                        <div class="alert mt-4 shadow-sm text-sm p-3 @(_claimSuccess ? "alert-success" : "alert-error")">@_claimMessage</div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _systemId = string.Empty;
+    private string _userId = string.Empty;
+    
+    private LoyaltyAccountResponse? _account;
+    private List<RewardDto> _rewards = new();
+    
+    // UI states
+    private bool _isLoadingAccount = false;
+    private string? _lookupMessage;
+    
+    private EventProcessRequest _eventRequest = new() { EventValue = 1 };
+    private bool _isProcessingEvent = false;
+    private string? _eventMessage;
+    
+    private string _selectedRewardId = string.Empty;
+    private bool _isClaiming = false;
+    private string? _claimMessage;
+    private bool _claimSuccess = false;
+
+    private bool CanInteract => !string.IsNullOrWhiteSpace(_systemId) && !string.IsNullOrWhiteSpace(_userId) && _account != null;
+
+    private async Task FetchContextData()
+    {
+        if (string.IsNullOrWhiteSpace(_systemId) || string.IsNullOrWhiteSpace(_userId))
+        {
+            _lookupMessage = "Please enter System ID and User ID.";
+            _account = null;
+            return;
+        }
+
+        _isLoadingAccount = true;
+        _lookupMessage = null;
+        _eventMessage = null;
+        _claimMessage = null;
+        
+        try
+        {
+            // Reset state
+            _account = await ApiClient.GetAccountAsync(_systemId, _userId);
+            if (_account == null)
+            {
+                _lookupMessage = "Account not found for this System/User combination. (It will be auto-created on the first event).";
+            }
+            else
+            {
+                _lookupMessage = $"Account mapped! ID: {_account.AccountId}";
+            }
+            
+            _rewards = await ApiClient.GetActiveRewardsAsync(_systemId);
+        }
+        catch (Exception ex)
+        {
+            _lookupMessage = $"Error: {ex.Message}";
+            _account = null;
+        }
+        finally
+        {
+            _isLoadingAccount = false;
+        }
+    }
+
+    private async Task TriggerEvent()
+    {
+        if (!CanInteract) return;
+        
+        _isProcessingEvent = true;
+        _eventMessage = null;
+        
+        try
+        {
+            _eventRequest.ExternalUserId = _userId;
+            var newBalance = await ApiClient.ProcessEventAsync(_systemId, _eventRequest);
+            
+            if (newBalance.HasValue)
+            {
+                _eventMessage = $"Successfully processed! New balance: {newBalance.Value}";
+                // Refresh context immediately
+                await FetchContextData(); 
+            }
+            else
+            {
+                _eventMessage = "Failed to process event (Rule not found or inactive).";
+            }
+        }
+        catch (Exception ex)
+        {
+            _eventMessage = $"API Error: {ex.Message}";
+        }
+        finally
+        {
+            _isProcessingEvent = false;
+        }
+    }
+
+    private async Task ClaimReward()
+    {
+        if (!CanInteract || string.IsNullOrEmpty(_selectedRewardId)) return;
+        
+        _isClaiming = true;
+        _claimMessage = null;
+        
+        try
+        {
+            var req = new RedemptionClaimRequest
+            {
+                ExternalUserId = _userId,
+                RewardId = Guid.Parse(_selectedRewardId)
+            };
+            
+            _claimSuccess = await ApiClient.ClaimRewardAsync(_systemId, req);
+            
+            if (_claimSuccess)
+            {
+                _claimMessage = "Reward Claim Successfully queued as Pending for Staff Review!";
+                await FetchContextData();
+            }
+            else
+            {
+                _claimMessage = "Failed to claim reward. Plase check balance and reward cost.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _claimSuccess = false;
+            _claimMessage = $"API Error: {ex.Message}";
+        }
+        finally
+        {
+            _isClaiming = false;
+        }
+    }
+}

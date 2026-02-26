@@ -1,7 +1,6 @@
 ﻿@page "/"
-@using LoyaltySystem.Database.AppDbContextModels
-@using Microsoft.EntityFrameworkCore
-@inject AppDbContext Db
+@using LoyaltySystem.App.Services
+@inject LoyaltyApiClient ApiClient
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -55,13 +54,17 @@
     {
         try
         {
-            SystemsCount = await Db.LoyaltySystems.CountAsync();
-            RulesCount = await Db.LoyaltyRules.CountAsync(r => r.IsActive == true);
-            PendingRedemptions = await Db.LoyaltyRedemptions.CountAsync(r => r.Status == "Pending");
+            var stats = await ApiClient.GetDashboardStatsAsync();
+            if (stats != null)
+            {
+                SystemsCount = stats.SystemsCount;
+                RulesCount = stats.RulesCount;
+                PendingRedemptions = stats.PendingRedemptions;
+            }
         }
         catch
         {
-            // Database not initialized yet
+            // API not available yet
         }
     }
 }

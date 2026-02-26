@@ -1,18 +1,20 @@
-﻿<div class="navbar bg-base-100 shadow-sm mb-4">
-    <div class="flex-None">
-        <label for="my-drawer" class="btn btn-square btn-ghost drawer-button lg:hidden">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-5 h-5 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-        </label>
-    </div>
-    <div class="flex-1">
-        <a class="btn btn-ghost text-xl" href="/">Universal Loyalty Engine</a>
-    </div>
-    <div class="flex-none hidden lg:block">
-        <ul class="menu menu-horizontal px-1">
-            <li><a href="/">Dashboard</a></li>
-            <li><a href="/rules">Rule Engine</a></li>
-            <li><a href="/redemptions">Redemption Center</a></li>
-            <li><a href="/audit">Audit Viewer</a></li>
-        </ul>
-    </div>
-</div>
+﻿<ul class="menu p-4 w-80 min-h-full bg-base-100 text-base-content">
+    <!-- Sidebar content here -->
+    <li class="mb-4">
+        <a href="/" class="text-2xl font-bold p-2 hover:bg-transparent">
+            💎 Loyalty Engine
+        </a>
+    </li>
+    
+    <li class="menu-title"><span>Admin Dashboards</span></li>
+    <li><a href="/">📊 Overview</a></li>
+    <li><a href="/rules">⚙️ Rule Engine</a></li>
+    <li><a href="/redemptions">🎁 Redemptions</a></li>
+    <li><a href="/audit">🔍 Audit Viewer</a></li>
+    <li><a href="/systems">🏢 systems</a></li>
+
+    <div class="divider"></div>
+
+    <li class="menu-title"><span>Interactive API</span></li>
+    <li><a href="/sandbox">🧪 Loyalty Sandbox</a></li>
+</ul>

@@ -1,6 +1,4 @@
 using LoyaltySystem.App.Components;
-using LoyaltySystem.Database.AppDbContextModels;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,9 +7,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:5001") });
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer("Server=localhost;Database=LoyaltyDb;Trusted_Connection=True;Encrypt=False;"));
+// Register the typed API Client
+builder.Services.AddHttpClient<LoyaltySystem.App.Services.LoyaltyApiClient>(client => 
+{
+    client.BaseAddress = new Uri("https://localhost:7146/"); // Assuming API runs here
+});
 
 var app = builder.Build();
 

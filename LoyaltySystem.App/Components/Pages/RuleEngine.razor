@@ -1,7 +1,6 @@
 @page "/rules"
-@using LoyaltySystem.Database.AppDbContextModels
-@using Microsoft.EntityFrameworkCore
-@inject AppDbContext Db
+@using LoyaltySystem.App.Services
+@inject LoyaltyApiClient ApiClient
 
 <PageTitle>Rule Engine</PageTitle>
 
@@ -119,8 +118,8 @@
 </dialog>
 
 @code {
-    private List<LoyaltyRule>? Rules;
-    private LoyaltyRule NewRule = new LoyaltyRule() { IsActive = true, CalculationType = "Ratio" };
+    private List<AdminRuleDto>? Rules;
+    private AdminRuleDto NewRule = new AdminRuleDto() { IsActive = true, CalculationType = "Ratio" };
 
     protected override async Task OnInitializedAsync()
     {
@@ -131,7 +130,7 @@
     {
         try
         {
-            Rules = await Db.LoyaltyRules.OrderByDescending(r => r.Id).ToListAsync();
+            Rules = await ApiClient.GetRulesAsync();
         }
         catch { }
     }
@@ -143,31 +142,17 @@
 
         try
         {
-            // Ensure System Exists dynamically
-            var system = await Db.LoyaltySystems.FindAsync(NewRule.SystemId);
-            if(system == null)
+            var created = await ApiClient.CreateRuleAsync(NewRule);
+            if (created != null)
             {
-               Db.LoyaltySystems.Add(new LoyaltySystem { SystemId = NewRule.SystemId, DisplayName = NewRule.SystemId });
-               await Db.SaveChangesAsync();
+                NewRule = new AdminRuleDto() { IsActive = true, CalculationType = "Ratio" }; // Reset
+                await LoadRules();
+                // Need JS interop to close modal in real app, simplified here.
             }
-
-            Db.LoyaltyRules.Add(new LoyaltyRule
-            {
-                SystemId = NewRule.SystemId,
-                EventKey = NewRule.EventKey,
-                CalculationType = NewRule.CalculationType,
-                Value = NewRule.Value,
-                IsActive = true
-            });
-            await Db.SaveChangesAsync();
-            
-            NewRule = new LoyaltyRule() { IsActive = true, CalculationType = "Ratio" }; // Reset
-            await LoadRules();
-            // Need JS interop to close modal in real app, simplified here.
         }
         catch
         {
-            // Handle error uniquely (e.g. Duplicate Key)
+            // Handle error
         }
     }
 }
