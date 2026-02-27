@@ -1,0 +1,194 @@
+@page "/guide"
+
+<PageTitle>User Guide</PageTitle>
+
+<div class="flex-1 space-y-6 p-4 md:p-8 pt-6 max-w-4xl">
+    <div class="mb-8">
+        <h2 class="text-3xl font-bold tracking-tight">User Guide</h2>
+        <p class="text-muted-foreground mt-1">How the Loyalty Engine works — step by step.</p>
+    </div>
+
+    @* === OVERVIEW === *@
+    <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+        <div class="bg-primary/5 border-b px-6 py-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" /></svg>
+                How It Works
+            </h3>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="text-center space-y-2">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary text-xl font-bold">1</div>
+                    <h4 class="font-semibold">Set Up</h4>
+                    <p class="text-sm text-muted-foreground">Create a <strong>System</strong> (tenant), then add <strong>Rules</strong> and <strong>Rewards</strong></p>
+                </div>
+                <div class="text-center space-y-2">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary text-xl font-bold">2</div>
+                    <h4 class="font-semibold">Earn Points</h4>
+                    <p class="text-sm text-muted-foreground">Users trigger <strong>Events</strong> (e.g. PURCHASE). Rules calculate points automatically.</p>
+                </div>
+                <div class="text-center space-y-2">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary text-xl font-bold">3</div>
+                    <h4 class="font-semibold">Redeem</h4>
+                    <p class="text-sm text-muted-foreground">Users <strong>claim rewards</strong>. Staff review and <strong>fulfill</strong> or <strong>cancel</strong>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* === PAGES GUIDE === *@
+    <div class="space-y-4">
+        <h3 class="text-xl font-semibold tracking-tight">Page-by-Page Guide</h3>
+
+        @* Systems *@
+        <details class="rounded-xl border bg-card text-card-foreground shadow-sm group" open>
+            <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
+                <span class="font-semibold">Systems (Tenants)</span>
+                <span class="ml-auto text-xs text-muted-foreground">/systems</span>
+            </summary>
+            <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
+                <p class="pt-4">A <strong class="text-foreground">System</strong> is a tenant — one business or app using the loyalty engine.</p>
+                <ul class="list-disc list-inside space-y-1 ml-2">
+                    <li>Create a new system with a unique <strong class="text-foreground">System ID</strong> and display name</li>
+                    <li>Each system has its own rules, accounts, rewards, and redemptions</li>
+                    <li>An <strong class="text-foreground">API Key</strong> is generated for external integrations</li>
+                </ul>
+            </div>
+        </details>
+
+        @* Rules *@
+        <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
+            <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" /></svg>
+                <span class="font-semibold">Rule Engine</span>
+                <span class="ml-auto text-xs text-muted-foreground">/rules</span>
+            </summary>
+            <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
+                <p class="pt-4">Rules decide <strong class="text-foreground">how many points</strong> a user earns when an event is triggered.</p>
+                <div class="rounded-md bg-muted/50 p-3 space-y-1 mt-2">
+                    <p class="font-medium text-foreground text-xs uppercase tracking-wider">Two Calculation Types</p>
+                    <p>📐 <strong class="text-foreground">Ratio</strong> — Points = Event Value ÷ Rule Value<br/>
+                    <span class="ml-6">Example: Value = 1000 → spend 5000 MMK → earn <strong class="text-primary">5 pts</strong></span></p>
+                    <p>🎯 <strong class="text-foreground">Flat</strong> — Points = Rule Value (fixed)<br/>
+                    <span class="ml-6">Example: Value = 50 → every event → earn <strong class="text-[#26b050]">50 pts</strong></span></p>
+                </div>
+            </div>
+        </details>
+
+        @* Accounts *@
+        <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
+            <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>
+                <span class="font-semibold">Accounts</span>
+                <span class="ml-auto text-xs text-muted-foreground">/accounts</span>
+            </summary>
+            <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
+                <p class="pt-4">Each user in a system is represented by a <strong class="text-foreground">Loyalty Account</strong>.</p>
+                <ul class="list-disc list-inside space-y-1 ml-2">
+                    <li>Accounts are <strong class="text-foreground">auto-created</strong> when a user's first event is processed</li>
+                    <li>You can also create them manually</li>
+                    <li>Each account tracks: <strong class="text-foreground">Current Balance</strong>, <strong class="text-foreground">Lifetime Points</strong>, and <strong class="text-foreground">Tier</strong></li>
+                    <li>Search by User ID, email, or mobile</li>
+                </ul>
+            </div>
+        </details>
+
+        @* Rewards *@
+        <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
+            <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18" /></svg>
+                <span class="font-semibold">Rewards</span>
+                <span class="ml-auto text-xs text-muted-foreground">/rewards</span>
+            </summary>
+            <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
+                <p class="pt-4">Rewards are items users can <strong class="text-foreground">exchange points for</strong>.</p>
+                <ul class="list-disc list-inside space-y-1 ml-2">
+                    <li>Set a <strong class="text-foreground">Point Cost</strong> (how many points needed)</li>
+                    <li>Set <strong class="text-foreground">Stock Quantity</strong> (limited supply)</li>
+                    <li>Toggle <strong class="text-foreground">Active/Inactive</strong></li>
+                </ul>
+            </div>
+        </details>
+
+        @* Redemptions *@
+        <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
+            <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" /></svg>
+                <span class="font-semibold">Redemptions</span>
+                <span class="ml-auto text-xs text-muted-foreground">/redemptions</span>
+            </summary>
+            <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
+                <p class="pt-4">When a user claims a reward, it creates a <strong class="text-foreground">Redemption</strong> with status "Pending".</p>
+                <ul class="list-disc list-inside space-y-1 ml-2">
+                    <li><strong class="text-foreground">Pending tab</strong> — shows claims waiting for staff action</li>
+                    <li>Staff click <strong class="text-[#26b050]">Mark Fulfilled</strong> or <strong class="text-destructive">Cancel</strong></li>
+                    <li><strong class="text-foreground">History tab</strong> — search all redemptions by user, filter by status, with pagination</li>
+                </ul>
+            </div>
+        </details>
+
+        @* Audit *@
+        <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
+            <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+                <span class="font-semibold">Audit Viewer</span>
+                <span class="ml-auto text-xs text-muted-foreground">/audit</span>
+            </summary>
+            <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
+                <p class="pt-4">Search the <strong class="text-foreground">ledger</strong> (point transaction history) for any user.</p>
+                <ul class="list-disc list-inside space-y-1 ml-2">
+                    <li>Type 2+ characters to <strong class="text-foreground">autocomplete</strong> External User IDs</li>
+                    <li>See every point earn and deduction with timestamps</li>
+                    <li>Results are paginated for large histories</li>
+                </ul>
+            </div>
+        </details>
+
+        @* Sandbox *@
+        <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
+            <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" /></svg>
+                <span class="font-semibold">Sandbox</span>
+                <span class="ml-auto text-xs text-muted-foreground">/sandbox</span>
+            </summary>
+            <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
+                <p class="pt-4">A developer testing tool to <strong class="text-foreground">simulate</strong> the full flow.</p>
+                <ol class="list-decimal list-inside space-y-1 ml-2">
+                    <li>Pick a <strong class="text-foreground">System</strong> and <strong class="text-foreground">User</strong></li>
+                    <li><strong class="text-foreground">Trigger an Event</strong> (e.g. PURCHASE worth 5000) → see points earned</li>
+                    <li><strong class="text-foreground">Claim a Reward</strong> → see points deducted, redemption created</li>
+                </ol>
+            </div>
+        </details>
+    </div>
+
+    @* === QUICK REFERENCE === *@
+    <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+        <div class="bg-muted/30 border-b px-6 py-4">
+            <h3 class="text-lg font-semibold">Quick Reference</h3>
+        </div>
+        <div class="p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="text-left py-2 pr-4 font-medium text-muted-foreground">Term</th>
+                            <th class="text-left py-2 font-medium text-muted-foreground">Meaning</th>
+                        </tr>
+                    </thead>
+                    <tbody class="[&_tr]:border-b [&_tr:last-child]:border-0">
+                        <tr><td class="py-2.5 pr-4 font-medium">System</td><td class="py-2.5 text-muted-foreground">A tenant / business using the loyalty engine</td></tr>
+                        <tr><td class="py-2.5 pr-4 font-medium">External User ID</td><td class="py-2.5 text-muted-foreground">Your app's user identifier (e.g. "user_123")</td></tr>
+                        <tr><td class="py-2.5 pr-4 font-medium">Event</td><td class="py-2.5 text-muted-foreground">An action that earns points (e.g. PURCHASE, SIGNUP)</td></tr>
+                        <tr><td class="py-2.5 pr-4 font-medium">Rule</td><td class="py-2.5 text-muted-foreground">Logic that converts an event into points</td></tr>
+                        <tr><td class="py-2.5 pr-4 font-medium">Ledger</td><td class="py-2.5 text-muted-foreground">Full transaction log of all point changes</td></tr>
+                        <tr><td class="py-2.5 pr-4 font-medium">FIFO</td><td class="py-2.5 text-muted-foreground">Oldest points are spent first when redeeming</td></tr>
+                        <tr><td class="py-2.5 pr-4 font-medium">Tier</td><td class="py-2.5 text-muted-foreground">Account grouping (e.g. Silver, Gold, Platinum)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

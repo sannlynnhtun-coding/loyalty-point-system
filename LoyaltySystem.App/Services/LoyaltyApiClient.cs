@@ -83,6 +83,15 @@ public class LoyaltyApiClient
         return await _http.GetFromJsonAsync<List<AdminLedgerEntryDto>>($"api/v1/admin/ledger/search?{query}") ?? new List<AdminLedgerEntryDto>();
     }
 
+    public async Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false)
+    {
+        var query = $"?autoRepair={autoRepair}";
+        if (!string.IsNullOrEmpty(systemId)) query += $"&systemId={Uri.EscapeDataString(systemId)}";
+        var response = await _http.PostAsync($"api/v1/admin/reconcile{query}", null);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<List<ReconciliationReportDto>>() ?? new();
+    }
+
     // --- SYSTEMS ---
     public async Task<List<SystemDto>> GetSystemsAsync()
     {
@@ -413,3 +422,13 @@ public class LedgerSearchFilterDto
     public string UserId { get; set; } = string.Empty;
 }
 
+public class ReconciliationReportDto
+{
+    public string SystemName { get; set; } = string.Empty;
+    public string SystemId { get; set; } = string.Empty;
+    public string ExternalUserId { get; set; } = string.Empty;
+    public int StoredBalance { get; set; }
+    public int LedgerBalance { get; set; }
+    public int Difference { get; set; }
+    public string Status { get; set; } = string.Empty;
+}

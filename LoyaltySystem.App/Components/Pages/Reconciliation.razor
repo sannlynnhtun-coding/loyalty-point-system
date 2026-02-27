@@ -1,0 +1,185 @@
+@page "/reconciliation"
+@using LoyaltySystem.App.Services
+@inject LoyaltyApiClient ApiClient
+@inject SystemStateService SystemState
+@implements IDisposable
+
+<PageTitle>Balance Reconciliation</PageTitle>
+
+<div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <div class="flex items-center justify-between space-y-2 mb-6">
+        <div>
+            <h2 class="text-3xl font-bold tracking-tight">Balance Reconciliation</h2>
+            <p class="text-muted-foreground">
+                Verify account balances against the ledger and auto-repair mismatches.
+            </p>
+        </div>
+    </div>
+
+    @* Controls *@
+    <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+        <div class="bg-muted/30 border-b px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
+                <h3 class="text-sm font-semibold">Run Configuration</h3>
+            </div>
+            <div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors bg-secondary text-secondary-foreground">
+                @(string.IsNullOrEmpty(SystemState.SelectedSystemId) ? "🌐 All Systems" : $"🏢 {SystemState.SelectedSystemId}")
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                @* Auto-Repair Toggle *@
+                <div class="flex items-start gap-4">
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" @bind="autoRepair" class="sr-only peer" />
+                        <div class="w-11 h-6 bg-muted rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-destructive"></div>
+                    </label>
+                    <div>
+                        <p class="text-sm font-medium">Auto-Repair Mismatches</p>
+                        @if (autoRepair)
+                        {
+                            <p class="text-xs text-destructive mt-0.5">⚠️ Mismatched balances will be corrected to match ledger totals</p>
+                        }
+                        else
+                        {
+                            <p class="text-xs text-muted-foreground mt-0.5">Report only — no changes will be made</p>
+                        }
+                    </div>
+                </div>
+
+                @* Run Button *@
+                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-11 px-8 @(autoRepair ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : "bg-primary text-primary-foreground hover:bg-primary/90")" disabled="@isRunning" @onclick="RunReconciliation">
+                    @if (isRunning)
+                    {
+                        <svg class="animate-spin -ml-1 mr-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span>Reconciling...</span>
+                    }
+                    else
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="mr-2 h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" /></svg>
+                        <span>@(autoRepair ? "Run & Repair" : "Run Check")</span>
+                    }
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @* Results *@
+    @if (hasError)
+    {
+        <div class="rounded-lg border border-destructive bg-destructive/10 p-4 text-destructive text-sm">
+            Failed to run reconciliation. Please check the API server is running and try again.
+        </div>
+    }
+    else if (results != null)
+    {
+        @* Summary Cards *@
+        <div class="grid gap-4 md:grid-cols-3">
+            <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
+                <div class="text-sm font-medium text-muted-foreground">Total Accounts</div>
+                <div class="text-2xl font-bold mt-1">@results.Count</div>
+            </div>
+            <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
+                <div class="text-sm font-medium text-muted-foreground">Balanced ✅</div>
+                <div class="text-2xl font-bold text-[#26b050] mt-1">@results.Count(r => r.Status.Contains("Balanced") || r.Status.Contains("✅"))</div>
+            </div>
+            <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
+                <div class="text-sm font-medium text-muted-foreground">Mismatches / Repaired</div>
+                <div class="text-2xl font-bold text-destructive mt-1">@results.Count(r => !r.Status.Contains("Balanced") && !r.Status.Contains("✅"))</div>
+            </div>
+        </div>
+
+        @* Results Table *@
+        <div class="rounded-xl border bg-card text-card-foreground shadow animate-in fade-in-50 duration-500 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full caption-bottom text-sm">
+                    <thead class="[&_tr]:border-b">
+                        <tr class="border-b transition-colors hover:bg-muted/50">
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">User</th>
+                            <th class="h-12 px-4 text-right align-middle font-medium text-muted-foreground uppercase text-xs">Stored</th>
+                            <th class="h-12 px-4 text-right align-middle font-medium text-muted-foreground uppercase text-xs">Ledger</th>
+                            <th class="h-12 px-4 text-right align-middle font-medium text-muted-foreground uppercase text-xs">Diff</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="[&_tr:last-child]:border-0">
+                        @foreach (var row in results)
+                        {
+                            <tr class="border-b transition-colors hover:bg-muted/50 @(row.Difference != 0 && !row.Status.Contains("Repaired") ? "bg-destructive/5" : "")">
+                                <td class="p-4 align-middle">
+                                    <div class="font-medium">@row.SystemName</div>
+                                    <div class="text-xs text-muted-foreground">@row.SystemId</div>
+                                </td>
+                                <td class="p-4 align-middle font-medium">@row.ExternalUserId</td>
+                                <td class="p-4 align-middle text-right tabular-nums">@row.StoredBalance</td>
+                                <td class="p-4 align-middle text-right tabular-nums">@row.LedgerBalance</td>
+                                <td class="p-4 align-middle text-right tabular-nums font-bold @(row.Difference == 0 ? "text-muted-foreground" : "text-destructive")">@row.Difference</td>
+                                <td class="p-4 align-middle">
+                                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold @GetStatusClasses(row.Status)">
+                                        @row.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<ReconciliationReportDto>? results;
+    private bool isRunning = false;
+    private bool autoRepair = false;
+    private bool hasError = false;
+
+    protected override void OnInitialized()
+    {
+        SystemState.OnChange += OnSystemStateChanged;
+    }
+
+    public void Dispose()
+    {
+        SystemState.OnChange -= OnSystemStateChanged;
+    }
+
+    private async void OnSystemStateChanged()
+    {
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RunReconciliation()
+    {
+        isRunning = true;
+        hasError = false;
+        results = null;
+        StateHasChanged();
+
+        try
+        {
+            results = await ApiClient.RunReconciliationAsync(SystemState.SelectedSystemId, autoRepair);
+        }
+        catch
+        {
+            hasError = true;
+        }
+        finally
+        {
+            isRunning = false;
+            StateHasChanged();
+        }
+    }
+
+    private string GetStatusClasses(string status)
+    {
+        if (status.Contains("Balanced") || status.Contains("✅"))
+            return "border-transparent bg-[#26b050]/10 text-[#26b050]";
+        if (status.Contains("Repaired") || status.Contains("🛠"))
+            return "border-transparent bg-blue-500/10 text-blue-600";
+        return "border-transparent bg-destructive/10 text-destructive";
+    }
+}
