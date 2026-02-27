@@ -170,4 +170,3 @@ BEGIN
     DROP TABLE #FullReport;
 END
 go
-
