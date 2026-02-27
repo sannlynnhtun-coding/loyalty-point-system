@@ -20,7 +20,7 @@ public class EventsController : ControllerBase
 
         try
         {
-            var newBalance = await _eventService.ProcessEventAsync(systemId, req.ExternalUserId, req.EventKey, req.EventValue, req.ReferenceId, req.Description);
+            var newBalance = await _eventService.ProcessEventAsync(systemId, req);
             return Ok(new { CurrentBalance = newBalance });
         }
         catch (Exception ex)

@@ -14,16 +14,16 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("stats")]
-    public async Task<IActionResult> GetDashboardStats()
+    public async Task<IActionResult> GetDashboardStats([FromQuery] string? systemId)
     {
-        var stats = await _adminService.GetDashboardStatsAsync();
+        var stats = await _adminService.GetDashboardStatsAsync(systemId);
         return Ok(stats);
     }
 
     [HttpGet("rules")]
-    public async Task<IActionResult> GetRules()
+    public async Task<IActionResult> GetRules([FromHeader(Name = "x-system-id")] string? systemId)
     {
-        var rules = await _adminService.GetRulesAsync();
+        var rules = await _adminService.GetRulesAsync(systemId);
         return Ok(rules);
     }
 
@@ -38,9 +38,9 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("redemptions/pending")]
-    public async Task<IActionResult> GetPendingRedemptions()
+    public async Task<IActionResult> GetPendingRedemptions([FromHeader(Name = "x-system-id")] string? systemId)
     {
-        var redemptions = await _adminService.GetPendingRedemptionsAsync();
+        var redemptions = await _adminService.GetPendingRedemptionsAsync(systemId);
         return Ok(redemptions);
     }
 
@@ -54,11 +54,11 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("ledger/search")]
-    public async Task<IActionResult> SearchLedger([FromQuery] string userId)
+    public async Task<IActionResult> SearchLedger([FromQuery] string userId, [FromQuery] string? systemId)
     {
         if (string.IsNullOrWhiteSpace(userId)) return BadRequest("userId is required.");
 
-        var ledgerEntries = await _adminService.SearchLedgerAsync(userId);
+        var ledgerEntries = await _adminService.SearchLedgerAsync(userId, systemId);
         return Ok(ledgerEntries);
     }
 

@@ -5,7 +5,7 @@ namespace LoyaltySystem.Api.Features.EventProcessing;
 
 public interface ILoyaltyEventService
 {
-    Task<int> ProcessEventAsync(string systemId, string externalUserId, string eventKey, decimal eventValue, string? referenceId, string? description);
+    Task<int> ProcessEventAsync(string systemId, EventProcessRequest req);
 }
 
 public class LoyaltyEventService : ILoyaltyEventService
@@ -17,7 +17,7 @@ public class LoyaltyEventService : ILoyaltyEventService
         _dbContext = dbContext;
     }
 
-    public async Task<int> ProcessEventAsync(string systemId, string externalUserId, string eventKey, decimal eventValue, string? referenceId, string? description)
+    public async Task<int> ProcessEventAsync(string systemId, EventProcessRequest req)
     {
         using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
@@ -25,14 +25,16 @@ public class LoyaltyEventService : ILoyaltyEventService
         {
             // 1. Get Account or Create
             var account = await _dbContext.LoyaltyAccounts
-                .FirstOrDefaultAsync(a => a.SystemId == systemId && a.ExternalUserId == externalUserId);
+                .FirstOrDefaultAsync(a => a.SystemId == systemId && a.ExternalUserId == req.ExternalUserId);
 
             if (account == null)
             {
                 account = new LoyaltyAccount
                 {
                     SystemId = systemId,
-                    ExternalUserId = externalUserId,
+                    ExternalUserId = req.ExternalUserId,
+                    Mobile = req.Mobile,
+                    Email = req.Email,
                     CurrentBalance = 0,
                     LifetimePoints = 0,
                     Tier = "Bronze"
@@ -40,21 +42,37 @@ public class LoyaltyEventService : ILoyaltyEventService
                 _dbContext.LoyaltyAccounts.Add(account);
                 await _dbContext.SaveChangesAsync(); // Save to generate ID
             }
+            
+            // 1.5 Idempotency Check
+            if (!string.IsNullOrEmpty(req.ReferenceId))
+            {
+                var existingLedger = await _dbContext.LoyaltyLedgers
+                    .FirstOrDefaultAsync(l => l.AccountId == account.Id 
+                                           && l.EventKey == req.EventKey 
+                                           && l.ReferenceId == req.ReferenceId);
+                
+                if (existingLedger != null)
+                {
+                    // Already processed, return current balance idempotently
+                    await transaction.RollbackAsync();
+                    return account.CurrentBalance ?? 0;
+                }
+            }
 
             // 2. Calculate Points via Rule
             var rule = await _dbContext.LoyaltyRules
-                .FirstOrDefaultAsync(r => r.SystemId == systemId && r.EventKey == eventKey && (r.IsActive ?? true));
+                .FirstOrDefaultAsync(r => r.SystemId == systemId && r.EventKey == req.EventKey && (r.IsActive ?? true));
 
             if (rule == null)
             {
-                throw new InvalidOperationException($"No active rule found for event {eventKey} in system {systemId}");
+                throw new InvalidOperationException($"No active rule found for event {req.EventKey} in system {systemId}");
             }
 
             int pointsToAward = 0;
             if (rule.CalculationType == "Ratio")
             {
                 // Floor the value
-                pointsToAward = (int)Math.Floor(eventValue / (rule.Value == 0 ? 1 : rule.Value));
+                pointsToAward = (int)Math.Floor(req.EventValue / (rule.Value == 0 ? 1 : rule.Value));
             }
             else if (rule.CalculationType == "Flat")
             {
@@ -73,11 +91,12 @@ public class LoyaltyEventService : ILoyaltyEventService
             {
                 AccountId = account.Id,
                 PointDelta = pointsToAward,
-                EventKey = eventKey,
-                ReferenceId = referenceId,
-                Description = description ?? $"Awarded {pointsToAward} points for {eventKey}",
+                EventKey = req.EventKey,
+                ReferenceId = string.IsNullOrEmpty(req.ReferenceId) ? null : req.ReferenceId,
+                Description = string.IsNullOrEmpty(req.Description) ? $"Awarded {pointsToAward} points for {req.EventKey}" : req.Description,
                 ExpiryDate = DateTime.UtcNow.AddYears(1),
-                RemainingPoints = pointsToAward
+                RemainingPoints = pointsToAward,
+                Metadata = req.Metadata != null ? System.Text.Json.JsonSerializer.Serialize(req.Metadata) : null
             };
             _dbContext.LoyaltyLedgers.Add(ledgerEntry);
 

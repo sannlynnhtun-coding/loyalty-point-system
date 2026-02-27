@@ -20,7 +20,7 @@ public class RedemptionsController : ControllerBase
 
         try
         {
-            var success = await _redemptionService.ClaimRewardAsync(systemId, req.ExternalUserId, req.RewardId);
+            var success = await _redemptionService.ClaimRewardAsync(systemId, req.ExternalUserId, req.RewardId, req.Notes);
             return Ok(new { Success = success });
         }
         catch (Exception ex)

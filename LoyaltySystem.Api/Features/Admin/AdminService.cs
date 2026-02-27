@@ -7,12 +7,12 @@ namespace LoyaltySystem.Api.Features.Admin;
 
 public interface IAdminService
 {
-    Task<DashboardStatsResponse> GetDashboardStatsAsync();
-    Task<List<AdminRuleDto>> GetRulesAsync();
+    Task<DashboardStatsResponse> GetDashboardStatsAsync(string? systemId = null);
+    Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null);
     Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto);
-    Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync();
+    Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null);
     Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus);
-    Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId);
+    Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null);
     Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false);
 }
 
@@ -25,11 +25,11 @@ public class AdminService : IAdminService
         _dbContext = dbContext;
     }
 
-    public async Task<DashboardStatsResponse> GetDashboardStatsAsync()
+    public async Task<DashboardStatsResponse> GetDashboardStatsAsync(string? systemId = null)
     {
         var systemsCount = await _dbContext.LoyaltySystems.CountAsync();
-        var rulesCount = await _dbContext.LoyaltyRules.CountAsync(r => r.IsActive == true);
-        var pendingRedemptions = await _dbContext.LoyaltyRedemptions.CountAsync(r => r.Status == "Pending");
+        var rulesCount = await _dbContext.LoyaltyRules.CountAsync(r => r.IsActive == true && (string.IsNullOrEmpty(systemId) || r.SystemId == systemId));
+        var pendingRedemptions = await _dbContext.LoyaltyRedemptions.Include(r => r.Account).CountAsync(r => r.Status == "Pending" && (string.IsNullOrEmpty(systemId) || (r.Account != null && r.Account.SystemId == systemId)));
 
         return new DashboardStatsResponse
         {
@@ -39,9 +39,10 @@ public class AdminService : IAdminService
         };
     }
 
-    public async Task<List<AdminRuleDto>> GetRulesAsync()
+    public async Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null)
     {
         return await _dbContext.LoyaltyRules
+            .Where(r => string.IsNullOrEmpty(systemId) || r.SystemId == systemId)
             .OrderByDescending(r => r.Id)
             .Select(r => new AdminRuleDto
             {
@@ -85,12 +86,12 @@ public class AdminService : IAdminService
         return dto;
     }
 
-    public async Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync()
+    public async Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null)
     {
         return await _dbContext.LoyaltyRedemptions
             .Include(r => r.Account)
             .Include(r => r.Reward)
-            .Where(r => r.Status == "Pending")
+            .Where(r => r.Status == "Pending" && (string.IsNullOrEmpty(systemId) || (r.Account != null && r.Account.SystemId == systemId)))
             .OrderBy(r => r.RedeemedAt)
             .Select(r => new AdminRedemptionDto
             {
@@ -115,11 +116,11 @@ public class AdminService : IAdminService
         return true;
     }
 
-    public async Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId)
+    public async Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null)
     {
         return await _dbContext.LoyaltyLedgers
             .Include(l => l.Account)
-            .Where(l => l.Account != null && l.Account.ExternalUserId == userId)
+            .Where(l => l.Account != null && l.Account.ExternalUserId == userId && (string.IsNullOrEmpty(systemId) || l.Account.SystemId == systemId))
             .OrderByDescending(l => l.CreatedAt)
             .Select(l => new AdminLedgerEntryDto
             {

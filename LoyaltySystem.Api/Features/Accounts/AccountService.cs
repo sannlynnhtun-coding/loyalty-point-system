@@ -1,3 +1,4 @@
+using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,13 @@ public interface IAccountService
 {
     Task<LoyaltyAccountResponse?> GetAccountAsync(string systemId, string userId);
     Task<List<AccountHistoryDto>> GetAccountHistoryAsync(Guid accountId);
+    
+    // CRUD + Pagination
+    Task<PagedResult<AccountDto>> GetAccountsAsync(AccountSearchFilterDto filter);
+    Task<AccountDto?> GetAccountByIdAsync(Guid id);
+    Task<AccountDto> CreateAccountAsync(CreateAccountDto dto);
+    Task<bool> UpdateAccountAsync(Guid id, UpdateAccountDto dto);
+    Task<bool> DeleteAccountAsync(Guid id);
 }
 
 public class AccountService : IAccountService
@@ -47,8 +55,133 @@ public class AccountService : IAccountService
                 EventKey = l.EventKey,
                 ReferenceId = l.ReferenceId ?? "",
                 Description = l.Description ?? "",
-                CreatedAt = l.CreatedAt
+                CreatedAt = l.CreatedAt ?? DateTime.UtcNow
             })
             .ToListAsync();
+    }
+
+    public async Task<PagedResult<AccountDto>> GetAccountsAsync(AccountSearchFilterDto filter)
+    {
+        var query = _dbContext.LoyaltyAccounts.AsQueryable();
+
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query = query.Where(a => a.SystemId == filter.SystemId);
+        }
+
+        if (!string.IsNullOrEmpty(filter.Tier))
+        {
+            query = query.Where(a => a.Tier == filter.Tier);
+        }
+
+        if (!string.IsNullOrEmpty(filter.SearchTerm))
+        {
+            query = query.Where(a => a.ExternalUserId.Contains(filter.SearchTerm) || 
+                                     (a.Email != null && a.Email.Contains(filter.SearchTerm)) ||
+                                     (a.Mobile != null && a.Mobile.Contains(filter.SearchTerm)));
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(a => a.UpdatedAt)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Select(a => new AccountDto
+            {
+                Id = a.Id,
+                SystemId = a.SystemId,
+                ExternalUserId = a.ExternalUserId,
+                CurrentBalance = a.CurrentBalance ?? 0,
+                LifetimePoints = a.LifetimePoints ?? 0,
+                Tier = a.Tier,
+                Mobile = a.Mobile,
+                Email = a.Email,
+                UpdatedAt = a.UpdatedAt
+            })
+            .ToListAsync();
+
+        return new PagedResult<AccountDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = filter.Page,
+            PageSize = filter.PageSize
+        };
+    }
+
+    public async Task<AccountDto?> GetAccountByIdAsync(Guid id)
+    {
+        var account = await _dbContext.LoyaltyAccounts.FindAsync(id);
+        if (account == null) return null;
+
+        return new AccountDto
+        {
+            Id = account.Id,
+            SystemId = account.SystemId,
+            ExternalUserId = account.ExternalUserId,
+            CurrentBalance = account.CurrentBalance ?? 0,
+            LifetimePoints = account.LifetimePoints ?? 0,
+            Tier = account.Tier,
+            Mobile = account.Mobile,
+            Email = account.Email,
+            UpdatedAt = account.UpdatedAt
+        };
+    }
+
+    public async Task<AccountDto> CreateAccountAsync(CreateAccountDto dto)
+    {
+        var newAccount = new LoyaltyAccount
+        {
+            Id = Guid.NewGuid(),
+            SystemId = dto.SystemId,
+            ExternalUserId = dto.ExternalUserId,
+            CurrentBalance = 0,
+            LifetimePoints = 0,
+            Tier = dto.Tier,
+            Mobile = dto.Mobile,
+            Email = dto.Email,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        _dbContext.LoyaltyAccounts.Add(newAccount);
+        await _dbContext.SaveChangesAsync();
+
+        return new AccountDto
+        {
+            Id = newAccount.Id,
+            SystemId = newAccount.SystemId,
+            ExternalUserId = newAccount.ExternalUserId,
+            CurrentBalance = newAccount.CurrentBalance ?? 0,
+            LifetimePoints = newAccount.LifetimePoints ?? 0,
+            Tier = newAccount.Tier,
+            Mobile = newAccount.Mobile,
+            Email = newAccount.Email,
+            UpdatedAt = newAccount.UpdatedAt
+        };
+    }
+
+    public async Task<bool> UpdateAccountAsync(Guid id, UpdateAccountDto dto)
+    {
+        var account = await _dbContext.LoyaltyAccounts.FindAsync(id);
+        if (account == null) return false;
+
+        account.Tier = dto.Tier;
+        account.Mobile = dto.Mobile;
+        account.Email = dto.Email;
+        account.UpdatedAt = DateTime.UtcNow;
+
+        await _dbContext.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteAccountAsync(Guid id)
+    {
+        var account = await _dbContext.LoyaltyAccounts.FindAsync(id);
+        if (account == null) return false;
+
+        _dbContext.LoyaltyAccounts.Remove(account);
+        await _dbContext.SaveChangesAsync();
+        return true;
     }
 }

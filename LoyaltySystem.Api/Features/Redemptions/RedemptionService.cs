@@ -5,7 +5,7 @@ namespace LoyaltySystem.Api.Features.Redemptions;
 
 public interface IRedemptionService
 {
-    Task<bool> ClaimRewardAsync(string systemId, string externalUserId, Guid rewardId);
+    Task<bool> ClaimRewardAsync(string systemId, string externalUserId, Guid rewardId, string? notes);
 }
 
 public class RedemptionService : IRedemptionService
@@ -17,7 +17,7 @@ public class RedemptionService : IRedemptionService
         _dbContext = dbContext;
     }
 
-    public async Task<bool> ClaimRewardAsync(string systemId, string externalUserId, Guid rewardId)
+    public async Task<bool> ClaimRewardAsync(string systemId, string externalUserId, Guid rewardId, string? notes)
     {
         using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
@@ -34,6 +34,11 @@ public class RedemptionService : IRedemptionService
 
             if (reward == null)
                 throw new InvalidOperationException("Reward not found or inactive.");
+
+            if ((reward.StockQuantity ?? 0) <= 0)
+            {
+                throw new InvalidOperationException("Reward is out of stock.");
+            }
 
             if ((account.CurrentBalance ?? 0) < reward.PointCost)
             {
@@ -65,6 +70,7 @@ public class RedemptionService : IRedemptionService
             }
 
             account.CurrentBalance -= reward.PointCost;
+            reward.StockQuantity = (reward.StockQuantity ?? 0) - 1;
 
             // Ledger Entry
             var ledgerEntry = new LoyaltyLedger
@@ -81,7 +87,8 @@ public class RedemptionService : IRedemptionService
             {
                 AccountId = account.Id,
                 RewardId = reward.Id,
-                Status = "Pending"
+                Status = "Pending",
+                Notes = notes
             };
             _dbContext.LoyaltyRedemptions.Add(redemption);
 

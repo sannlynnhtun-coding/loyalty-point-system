@@ -7,4 +7,7 @@ public class EventProcessRequest
     public decimal EventValue { get; set; }
     public string ReferenceId { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    public string? Mobile { get; set; }
+    public string? Email { get; set; }
+    public object? Metadata { get; set; }
 }
