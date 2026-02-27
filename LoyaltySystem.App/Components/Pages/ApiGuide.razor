@@ -1,0 +1,344 @@
+@page "/api-guide"
+
+<PageTitle>API Integration Guide</PageTitle>
+
+<div class="flex-1 space-y-6 p-4 md:p-8 pt-6 max-w-4xl">
+    <div class="mb-8">
+        <h2 class="text-3xl font-bold tracking-tight">API Integration Guide</h2>
+        <p class="text-muted-foreground mt-1">Step-by-step guide for connecting your app to the Loyalty Engine API.</p>
+    </div>
+
+    @* BASE URL *@
+    <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+        <div class="bg-primary/5 border-b px-6 py-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" /></svg>
+                Before You Start
+            </h3>
+        </div>
+        <div class="p-6 space-y-3">
+            <div>
+                <p class="text-sm font-medium mb-1">Base URL</p>
+                <div class="rounded-md bg-muted px-4 py-2.5 font-mono text-sm select-all">http://your-server:5226/api/v1</div>
+            </div>
+            <div>
+                <p class="text-sm font-medium mb-1">Required Header</p>
+                <p class="text-sm text-muted-foreground">Every request must include your <strong class="text-foreground">System ID</strong> in the header:</p>
+                <div class="rounded-md bg-muted px-4 py-2.5 font-mono text-sm mt-1 select-all">x-system-id: <span class="text-primary">YourSystemId</span></div>
+            </div>
+            <div>
+                <p class="text-sm font-medium mb-1">Content Type</p>
+                <div class="rounded-md bg-muted px-4 py-2.5 font-mono text-sm select-all">Content-Type: application/json</div>
+            </div>
+        </div>
+    </div>
+
+    @* STEP BY STEP *@
+    <div class="space-y-4">
+        <h3 class="text-xl font-semibold tracking-tight">Integration Steps</h3>
+
+        @* STEP 1: Process Event *@
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+            <div class="bg-[#26b050]/5 border-b px-6 py-4 flex items-center gap-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[#26b050] text-white text-sm font-bold">1</div>
+                <div>
+                    <h4 class="font-semibold">Earn Points — Process an Event</h4>
+                    <p class="text-xs text-muted-foreground">Call this when a user does something that should earn points (e.g. purchase, signup)</p>
+                </div>
+            </div>
+            <div class="p-6 space-y-3">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center rounded-md bg-[#26b050]/10 text-[#26b050] px-2 py-0.5 text-xs font-bold">POST</span>
+                    <code class="text-sm font-mono">/api/v1/events/process</code>
+                </div>
+                <p class="text-sm font-medium">Request Body:</p>
+                <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>{
+  "externalUserId": "user_123",
+  "eventKey": "PURCHASE",
+  "eventValue": 50000,
+  "referenceId": "INV-2025-001",
+  "description": "Purchased 50,000 MMK of items",
+  "mobile": "09123456789",
+  "email": "user@example.com"
+}</code></pre>
+                <p class="text-sm font-medium">Response:</p>
+                <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>{
+  "currentBalance": 55
+}</code></pre>
+                <div class="rounded-md bg-primary/5 border border-primary/20 px-3 py-2">
+                    <p class="text-xs text-muted-foreground">
+                        💡 <strong class="text-foreground">eventKey</strong> must match a Rule you created (e.g. <code>PURCHASE</code>, <code>SIGNUP</code>).
+                        <strong class="text-foreground">referenceId</strong> prevents duplicate processing — same reference = ignored.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @* STEP 2: Check Balance *@
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+            <div class="bg-blue-500/5 border-b px-6 py-4 flex items-center gap-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-500 text-white text-sm font-bold">2</div>
+                <div>
+                    <h4 class="font-semibold">Check User Balance</h4>
+                    <p class="text-xs text-muted-foreground">Look up a user's current points, tier, and account info</p>
+                </div>
+            </div>
+            <div class="p-6 space-y-3">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center rounded-md bg-blue-500/10 text-blue-600 px-2 py-0.5 text-xs font-bold">GET</span>
+                    <code class="text-sm font-mono">/api/v1/accounts/lookup/<span class="text-primary">{systemId}</span>/<span class="text-primary">{userId}</span></code>
+                </div>
+                <p class="text-sm font-medium">Example:</p>
+                <div class="rounded-md bg-muted px-4 py-2.5 font-mono text-sm select-all">GET /api/v1/accounts/lookup/GenesisGym/user_123</div>
+                <p class="text-sm font-medium">Response:</p>
+                <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>{
+  "accountId": "a1b2c3d4-...",
+  "externalUserId": "user_123",
+  "currentBalance": 55,
+  "lifetimePoints": 155,
+  "tier": "Silver"
+}</code></pre>
+            </div>
+        </div>
+
+        @* STEP 3: List Rewards *@
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+            <div class="bg-purple-500/5 border-b px-6 py-4 flex items-center gap-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-purple-500 text-white text-sm font-bold">3</div>
+                <div>
+                    <h4 class="font-semibold">List Available Rewards</h4>
+                    <p class="text-xs text-muted-foreground">Show users what they can redeem their points for</p>
+                </div>
+            </div>
+            <div class="p-6 space-y-3">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center rounded-md bg-blue-500/10 text-blue-600 px-2 py-0.5 text-xs font-bold">GET</span>
+                    <code class="text-sm font-mono">/api/v1/rewards/active/<span class="text-primary">{systemId}</span></code>
+                </div>
+                <p class="text-sm font-medium">Response:</p>
+                <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>[
+  {
+    "id": "r1e2w3...",
+    "name": "Protein Shake 500ml",
+    "description": "Available at the front desk.",
+    "pointCost": 50,
+    "stockQuantity": 20,
+    "isActive": true
+  }
+]</code></pre>
+            </div>
+        </div>
+
+        @* STEP 4: Claim Reward *@
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+            <div class="bg-yellow-500/5 border-b px-6 py-4 flex items-center gap-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-500 text-white text-sm font-bold">4</div>
+                <div>
+                    <h4 class="font-semibold">Claim a Reward (Redeem Points)</h4>
+                    <p class="text-xs text-muted-foreground">Spend points to claim a reward — creates a "Pending" redemption for staff to fulfill</p>
+                </div>
+            </div>
+            <div class="p-6 space-y-3">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center rounded-md bg-[#26b050]/10 text-[#26b050] px-2 py-0.5 text-xs font-bold">POST</span>
+                    <code class="text-sm font-mono">/api/v1/redemption/claim</code>
+                </div>
+                <p class="text-sm font-medium">Request Body:</p>
+                <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>{
+  "externalUserId": "user_123",
+  "rewardId": "r1e2w3...",
+  "notes": "Customer requested pickup at counter"
+}</code></pre>
+                <div class="rounded-md bg-primary/5 border border-primary/20 px-3 py-2">
+                    <p class="text-xs text-muted-foreground">
+                        💡 <strong class="text-foreground">x-system-id</strong> header is required.
+                        Points are deducted using <strong class="text-foreground">FIFO</strong> (oldest points spent first).
+                        If user doesn't have enough points, the API returns an error.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @* STEP 5: Check History *@
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+            <div class="bg-muted/50 border-b px-6 py-4 flex items-center gap-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-full bg-muted-foreground text-background text-sm font-bold">5</div>
+                <div>
+                    <h4 class="font-semibold">View Point History (Optional)</h4>
+                    <p class="text-xs text-muted-foreground">Show users their ledger — every point earn and deduction</p>
+                </div>
+            </div>
+            <div class="p-6 space-y-3">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center rounded-md bg-blue-500/10 text-blue-600 px-2 py-0.5 text-xs font-bold">GET</span>
+                    <code class="text-sm font-mono">/api/v1/accounts/<span class="text-primary">{accountId}</span>/history</code>
+                </div>
+                <p class="text-sm font-medium">Response:</p>
+                <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>[
+  {
+    "pointDelta": 50,
+    "eventKey": "PURCHASE",
+    "referenceId": "INV-2025-001",
+    "description": "Purchased 50,000 MMK",
+    "createdAt": "2025-02-28T10:30:00"
+  },
+  {
+    "pointDelta": -50,
+    "eventKey": "REDEMPTION",
+    "description": "Claimed: Protein Shake",
+    "createdAt": "2025-02-28T11:00:00"
+  }
+]</code></pre>
+            </div>
+        </div>
+    </div>
+
+    @* TYPICAL FLOW *@
+    <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+        <div class="bg-muted/30 border-b px-6 py-4">
+            <h3 class="text-lg font-semibold">Typical Integration Flow</h3>
+        </div>
+        <div class="p-6">
+            <div class="relative pl-8 space-y-6">
+                <div class="absolute left-3 top-2 bottom-2 w-0.5 bg-border"></div>  
+                
+                <div class="relative">
+                    <div class="absolute -left-5 top-0.5 h-4 w-4 rounded-full bg-primary border-2 border-background"></div>
+                    <p class="text-sm"><strong>User makes a purchase</strong> in your app</p>
+                    <p class="text-xs text-muted-foreground mt-0.5">Your backend calls → <code class="bg-muted px-1 rounded">POST /events/process</code></p>
+                </div>
+
+                <div class="relative">
+                    <div class="absolute -left-5 top-0.5 h-4 w-4 rounded-full bg-primary border-2 border-background"></div>
+                    <p class="text-sm"><strong>Points are calculated</strong> automatically by your Rule</p>
+                    <p class="text-xs text-muted-foreground mt-0.5">API returns the new balance</p>
+                </div>
+
+                <div class="relative">
+                    <div class="absolute -left-5 top-0.5 h-4 w-4 rounded-full bg-primary border-2 border-background"></div>
+                    <p class="text-sm"><strong>User views rewards</strong> in your app</p>
+                    <p class="text-xs text-muted-foreground mt-0.5">Your frontend calls → <code class="bg-muted px-1 rounded">GET /rewards/active/{systemId}</code></p>
+                </div>
+
+                <div class="relative">
+                    <div class="absolute -left-5 top-0.5 h-4 w-4 rounded-full bg-primary border-2 border-background"></div>
+                    <p class="text-sm"><strong>User claims a reward</strong></p>
+                    <p class="text-xs text-muted-foreground mt-0.5">Your backend calls → <code class="bg-muted px-1 rounded">POST /redemption/claim</code></p>
+                </div>
+
+                <div class="relative">
+                    <div class="absolute -left-5 top-0.5 h-4 w-4 rounded-full bg-[#26b050] border-2 border-background"></div>
+                    <p class="text-sm"><strong>Staff fulfills the reward</strong> via Admin Panel</p>
+                    <p class="text-xs text-muted-foreground mt-0.5">Redemptions page → Mark Fulfilled ✅</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* CODE EXAMPLES *@
+    <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+        <div class="bg-muted/30 border-b px-6 py-4">
+            <h3 class="text-lg font-semibold">Code Examples</h3>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <p class="text-sm font-medium mb-2 flex items-center gap-2">
+                    <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold bg-secondary text-secondary-foreground">C#</span>
+                    HttpClient Example
+                </p>
+                <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>var client = new HttpClient();
+client.BaseAddress = new Uri("http://your-server:5226");
+client.DefaultRequestHeaders.Add("x-system-id", "GenesisGym");
+
+// Earn points
+var eventPayload = new {
+    externalUserId = "user_123",
+    eventKey = "PURCHASE",
+    eventValue = 50000,
+    referenceId = "INV-2025-001",
+    description = "Purchased items"
+};
+
+var response = await client.PostAsJsonAsync(
+    "/api/v1/events/process", eventPayload);
+
+var result = await response.Content
+    .ReadFromJsonAsync&lt;dynamic&gt;();
+
+Console.WriteLine($"Balance: {result.currentBalance}");</code></pre>
+            </div>
+
+            <div>
+                <p class="text-sm font-medium mb-2 flex items-center gap-2">
+                    <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold bg-secondary text-secondary-foreground">JavaScript</span>
+                    fetch() Example
+                </p>
+                <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>const response = await fetch(
+  "http://your-server:5226/api/v1/events/process",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-system-id": "GenesisGym"
+    },
+    body: JSON.stringify({
+      externalUserId: "user_123",
+      eventKey: "PURCHASE",
+      eventValue: 50000,
+      referenceId: "INV-2025-001",
+      description: "Purchased items"
+    })
+  }
+);
+
+const data = await response.json();
+console.log("Balance:", data.currentBalance);</code></pre>
+            </div>
+        </div>
+    </div>
+
+    @* ERROR HANDLING *@
+    <div class="rounded-xl border bg-card text-card-foreground shadow-sm overflow-hidden">
+        <div class="bg-destructive/5 border-b px-6 py-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-destructive"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+                Common Errors
+            </h3>
+        </div>
+        <div class="p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="text-left py-2 pr-4 font-medium text-muted-foreground">Error</th>
+                            <th class="text-left py-2 pr-4 font-medium text-muted-foreground">Cause</th>
+                            <th class="text-left py-2 font-medium text-muted-foreground">Fix</th>
+                        </tr>
+                    </thead>
+                    <tbody class="[&_tr]:border-b [&_tr:last-child]:border-0">
+                        <tr>
+                            <td class="py-2.5 pr-4 font-mono text-xs text-destructive">400 "x-system-id header is required"</td>
+                            <td class="py-2.5 pr-4 text-muted-foreground">Missing header</td>
+                            <td class="py-2.5">Add <code class="bg-muted px-1 rounded text-xs">x-system-id</code> header</td>
+                        </tr>
+                        <tr>
+                            <td class="py-2.5 pr-4 font-mono text-xs text-destructive">400 "No matching rule"</td>
+                            <td class="py-2.5 pr-4 text-muted-foreground">eventKey doesn't match any rule</td>
+                            <td class="py-2.5">Create a Rule for this eventKey in the admin panel</td>
+                        </tr>
+                        <tr>
+                            <td class="py-2.5 pr-4 font-mono text-xs text-destructive">400 "Insufficient balance"</td>
+                            <td class="py-2.5 pr-4 text-muted-foreground">User doesn't have enough points</td>
+                            <td class="py-2.5">Check balance before claiming</td>
+                        </tr>
+                        <tr>
+                            <td class="py-2.5 pr-4 font-mono text-xs text-destructive">404 Not Found</td>
+                            <td class="py-2.5 pr-4 text-muted-foreground">Wrong URL or user/system not found</td>
+                            <td class="py-2.5">Verify the endpoint path and IDs</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
