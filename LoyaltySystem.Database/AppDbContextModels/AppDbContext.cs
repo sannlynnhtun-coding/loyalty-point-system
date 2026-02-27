@@ -66,7 +66,9 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.ExpiryDate, "IX_Ledger_Expiry").HasFilter("([PointDelta]>(0))");
 
-            entity.HasIndex(e => new { e.AccountId, e.EventKey, e.ReferenceId }, "UQ_Ledger_Reference").IsUnique();
+            entity.HasIndex(e => new { e.AccountId, e.EventKey, e.ReferenceId }, "UQ_Ledger_Reference")
+                .IsUnique()
+                .HasFilter("[ReferenceId] IS NOT NULL");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.Description).HasMaxLength(255);
