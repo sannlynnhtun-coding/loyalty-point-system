@@ -1,3 +1,4 @@
+using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 using Dapper;
@@ -11,8 +12,10 @@ public interface IAdminService
     Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null);
     Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto);
     Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null);
+    Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter);
     Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus);
     Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null);
+    Task<PagedResult<AdminLedgerEntryDto>> SearchLedgerPagedAsync(LedgerSearchFilterDto filter);
     Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false);
 }
 
@@ -99,6 +102,7 @@ public class AdminService : IAdminService
                 SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
                 ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
                 RewardName = r.Reward != null ? r.Reward.Name : "",
+                PointCost = r.Reward != null ? r.Reward.PointCost : 0,
                 Status = r.Status ?? "Pending",
                 RedeemedAt = r.RedeemedAt
             })
@@ -114,6 +118,57 @@ public class AdminService : IAdminService
         await _dbContext.SaveChangesAsync();
 
         return true;
+    }
+
+    public async Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter)
+    {
+        var query = _dbContext.LoyaltyRedemptions
+            .Include(r => r.Account)
+            .Include(r => r.Reward)
+            .AsQueryable();
+
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query = query.Where(r => r.Account != null && r.Account.SystemId == filter.SystemId);
+        }
+
+        if (!string.IsNullOrEmpty(filter.Status))
+        {
+            query = query.Where(r => r.Status == filter.Status);
+        }
+
+        if (!string.IsNullOrEmpty(filter.SearchTerm))
+        {
+            query = query.Where(r =>
+                (r.Account != null && r.Account.ExternalUserId.Contains(filter.SearchTerm)) ||
+                (r.Reward != null && r.Reward.Name != null && r.Reward.Name.Contains(filter.SearchTerm)));
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(r => r.RedeemedAt)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Select(r => new AdminRedemptionDto
+            {
+                Id = r.Id,
+                SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
+                ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
+                RewardName = r.Reward != null ? r.Reward.Name : "",
+                PointCost = r.Reward != null ? r.Reward.PointCost : 0,
+                Status = r.Status ?? "Pending",
+                RedeemedAt = r.RedeemedAt
+            })
+            .ToListAsync();
+
+        return new PagedResult<AdminRedemptionDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = filter.Page,
+            PageSize = filter.PageSize
+        };
     }
 
     public async Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null)
@@ -133,6 +188,44 @@ public class AdminService : IAdminService
                 CreatedAt = l.CreatedAt
             })
             .ToListAsync();
+    }
+
+    public async Task<PagedResult<AdminLedgerEntryDto>> SearchLedgerPagedAsync(LedgerSearchFilterDto filter)
+    {
+        var query = _dbContext.LoyaltyLedgers
+            .Include(l => l.Account)
+            .Where(l => l.Account != null && l.Account.ExternalUserId == filter.UserId);
+
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query = query.Where(l => l.Account != null && l.Account.SystemId == filter.SystemId);
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(l => l.CreatedAt)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Select(l => new AdminLedgerEntryDto
+            {
+                Id = l.Id,
+                SystemId = l.Account != null ? l.Account.SystemId ?? "" : "",
+                PointDelta = l.PointDelta,
+                EventKey = l.EventKey,
+                ReferenceId = l.ReferenceId ?? "",
+                Description = l.Description ?? "",
+                CreatedAt = l.CreatedAt
+            })
+            .ToListAsync();
+
+        return new PagedResult<AdminLedgerEntryDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = filter.Page,
+            PageSize = filter.PageSize
+        };
     }
 
     public async Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false)

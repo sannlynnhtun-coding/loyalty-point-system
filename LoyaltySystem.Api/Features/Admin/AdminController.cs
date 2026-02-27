@@ -53,6 +53,13 @@ public class AdminController : ControllerBase
         return Ok();
     }
 
+    [HttpGet("redemptions/history")]
+    public async Task<IActionResult> GetRedemptionHistory([FromQuery] RedemptionSearchFilterDto filter)
+    {
+        var result = await _adminService.GetRedemptionHistoryAsync(filter);
+        return Ok(result);
+    }
+
     [HttpGet("ledger/search")]
     public async Task<IActionResult> SearchLedger([FromQuery] string userId, [FromQuery] string? systemId)
     {
@@ -60,6 +67,15 @@ public class AdminController : ControllerBase
 
         var ledgerEntries = await _adminService.SearchLedgerAsync(userId, systemId);
         return Ok(ledgerEntries);
+    }
+
+    [HttpGet("ledger/search-paged")]
+    public async Task<IActionResult> SearchLedgerPaged([FromQuery] LedgerSearchFilterDto filter)
+    {
+        if (string.IsNullOrWhiteSpace(filter.UserId)) return BadRequest("userId is required.");
+
+        var result = await _adminService.SearchLedgerPagedAsync(filter);
+        return Ok(result);
     }
 
     [HttpPost("reconcile")]
