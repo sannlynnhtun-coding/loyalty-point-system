@@ -34,15 +34,22 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+//if (app.Environment.IsDevelopment())
+//{
+//    app.UseSwagger();
+//    app.UseSwaggerUI();
+//    app.MapScalarApiReference(options =>
+//    {
+//        options.WithOpenApiRoutePattern("/swagger/{documentName}/swagger.json");
+//    });
+//}
+
+app.UseSwagger();
+app.UseSwaggerUI();
+app.MapScalarApiReference(options =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-    app.MapScalarApiReference(options =>
-    {
-        options.WithOpenApiRoutePattern("/swagger/{documentName}/swagger.json");
-    });
-}
+    options.WithOpenApiRoutePattern("/swagger/{documentName}/swagger.json");
+});
 
 app.UseHttpsRedirection();
 
