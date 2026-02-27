@@ -128,6 +128,22 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9"/></svg>
                     </div>
                 </div>
+                @if (NewRule.CalculationType == "Ratio")
+                {
+                    <div class="rounded-md bg-primary/5 border border-primary/20 px-3 py-2 mt-2">
+                        <p class="text-xs text-primary font-medium mb-1">📐 Ratio Mode</p>
+                        <p class="text-xs text-muted-foreground">Points = EventValue ÷ Value</p>
+                        <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">1000</span> → Customer spends <span class="font-semibold">5000 MMK</span>, earns <span class="font-semibold text-primary">5 pts</span></p>
+                    </div>
+                }
+                else if (NewRule.CalculationType == "Flat")
+                {
+                    <div class="rounded-md bg-[#26b050]/5 border border-[#26b050]/20 px-3 py-2 mt-2">
+                        <p class="text-xs text-[#26b050] font-medium mb-1">🎯 Flat Mode</p>
+                        <p class="text-xs text-muted-foreground">Points = Value (fixed amount per event)</p>
+                        <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">50</span> → Every event grants <span class="font-semibold text-[#26b050]">50 pts</span> regardless of amount</p>
+                    </div>
+                }
             </div>
 
             <div class="space-y-2">

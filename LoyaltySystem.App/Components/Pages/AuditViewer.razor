@@ -19,7 +19,29 @@
     <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6 mb-8">
         <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 mb-2 block">Lookup User Transactions</label>
         <div class="flex w-full max-w-sm items-center space-x-2">
-            <input type="text" placeholder="Search by External User ID..." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="SearchUserId" @bind:event="oninput" @onkeyup="HandleKeyUp" />
+            <div class="relative w-full">
+                <input type="text" placeholder="Type 2+ chars to search by External User ID..." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" value="@SearchUserId" @oninput="OnUserIdInput" @onkeyup="HandleKeyUp" autocomplete="off" />
+
+                @if (_isAutoSearching)
+                {
+                    <div class="absolute right-3 top-2.5">
+                        <svg class="animate-spin h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    </div>
+                }
+
+                @if (_userSearchResults.Any())
+                {
+                    <div class="absolute z-10 w-full mt-1 bg-popover text-popover-foreground border rounded-md shadow-md max-h-60 overflow-auto">
+                        @foreach (var user in _userSearchResults)
+                        {
+                            <div class="px-3 py-2 hover:bg-muted cursor-pointer text-sm" @onclick="() => SelectUser(user.ExternalUserId)">
+                                <div class="font-medium">@user.ExternalUserId</div>
+                                <div class="text-xs text-muted-foreground">Balance: @user.CurrentBalance pts</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
             <button type="button" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" @onclick="SearchLedger">
                 Search
             </button>
@@ -32,7 +54,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
         </div>
     }
-    else if (HasSearched && (LedgerEntries == null || LedgerEntries.Count == 0))
+    else if (HasSearched && (pagedResult == null || !pagedResult.Items.Any()))
     {
         <div class="rounded-lg border bg-card text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95 mt-4">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
@@ -40,40 +62,70 @@
             <p class="text-sm text-muted-foreground mt-2">Try searching for a different External User ID.</p>
         </div>
     }
-    else if (LedgerEntries != null && LedgerEntries.Count > 0)
+    else if (pagedResult != null && pagedResult.Items.Any())
     {
-        <div class="rounded-md border mt-4">
-            <table class="w-full caption-bottom text-sm">
-                <thead class="[&_tr]:border-b">
-                    <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Date</th>
-                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Event</th>
-                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">System</th>
-                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Delta</th>
-                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Description</th>
-                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Reference</th>
-                    </tr>
-                </thead>
-                <tbody class="[&_tr:last-child]:border-0">
-                    @foreach (var entry in LedgerEntries)
-                    {
+        <div class="rounded-xl border bg-card text-card-foreground shadow animate-in fade-in-50 duration-500 overflow-hidden mt-4">
+            <div class="overflow-x-auto">
+                <table class="w-full caption-bottom text-sm">
+                    <thead class="[&_tr]:border-b">
                         <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                            <td class="p-4 align-middle">@(entry.CreatedAt?.ToString("g") ?? "-")</td>
-                            <td class="p-4 align-middle">
-                                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
-                                    @entry.EventKey
-                                </span>
-                            </td>
-                            <td class="p-4 align-middle text-muted-foreground">@entry.SystemId</td>
-                            <td class="p-4 align-middle @(entry.PointDelta > 0 ? "font-bold text-[#26b050]" : "font-bold text-destructive")">
-                                @(entry.PointDelta > 0 ? "+" : "")@entry.PointDelta
-                            </td>
-                            <td class="p-4 align-middle">@entry.Description</td>
-                            <td class="p-4 align-middle text-xs text-muted-foreground max-w-[150px] truncate" title="@entry.ReferenceId">@entry.ReferenceId</td>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Date</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Event</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">System</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Delta</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Description</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Reference</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="[&_tr:last-child]:border-0">
+                        @foreach (var entry in pagedResult.Items)
+                        {
+                            <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                                <td class="p-4 align-middle">@(entry.CreatedAt?.ToString("g") ?? "-")</td>
+                                <td class="p-4 align-middle">
+                                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
+                                        @entry.EventKey
+                                    </span>
+                                </td>
+                                <td class="p-4 align-middle text-muted-foreground">@entry.SystemId</td>
+                                <td class="p-4 align-middle @(entry.PointDelta > 0 ? "font-bold text-[#26b050]" : "font-bold text-destructive")">
+                                    @(entry.PointDelta > 0 ? "+" : "")@entry.PointDelta
+                                </td>
+                                <td class="p-4 align-middle">@entry.Description</td>
+                                <td class="p-4 align-middle text-xs text-muted-foreground max-w-[150px] truncate" title="@entry.ReferenceId">@entry.ReferenceId</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @* Pagination *@
+            <div class="flex items-center justify-between px-4 py-3 border-t">
+                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                    <div>
+                        <p class="text-sm text-muted-foreground">
+                            Showing page <span class="font-medium">@ledgerFilter.Page</span> of <span class="font-medium">@(Math.Max(1, (int)Math.Ceiling((double)pagedResult.TotalCount / ledgerFilter.PageSize)))</span>
+                            &nbsp;(<span class="font-medium">@pagedResult.TotalCount</span> total)
+                        </p>
+                    </div>
+                    <div>
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                            <button disabled="@(ledgerFilter.Page <= 1)" @onclick="PrevPage" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-input bg-background text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50">
+                                <span class="sr-only">Previous</span>
+                                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                            <button disabled="@(ledgerFilter.Page * ledgerFilter.PageSize >= pagedResult.TotalCount)" @onclick="NextPage" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-input bg-background text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50">
+                                <span class="sr-only">Next</span>
+                                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                        </nav>
+                    </div>
+                </div>
+            </div>
         </div>
     }
 </div>
@@ -82,7 +134,12 @@
     private string SearchUserId = "";
     private bool IsLoading = false;
     private bool HasSearched = false;
-    private List<AdminLedgerEntryDto>? LedgerEntries;
+    private PagedResult<AdminLedgerEntryDto>? pagedResult;
+    private LedgerSearchFilterDto ledgerFilter = new() { Page = 1, PageSize = 10 };
+
+    // Autocomplete
+    private List<AccountDto> _userSearchResults = new();
+    private bool _isAutoSearching = false;
 
     [SupplyParameterFromQuery(Name = "systemId")]
     public string? QuerySystemId { get; set; }
@@ -109,15 +166,50 @@
     {
         if (HasSearched && !string.IsNullOrWhiteSpace(SearchUserId))
         {
+            ledgerFilter.Page = 1;
             await SearchLedger();
             await InvokeAsync(StateHasChanged);
         }
+    }
+
+    private async Task OnUserIdInput(ChangeEventArgs e)
+    {
+        SearchUserId = e.Value?.ToString() ?? string.Empty;
+
+        if (SearchUserId.Length >= 2)
+        {
+            _isAutoSearching = true;
+            try
+            {
+                var filter = new AccountSearchFilterDto { SearchTerm = SearchUserId, PageSize = 5 };
+                if (!string.IsNullOrEmpty(SystemState.SelectedSystemId))
+                    filter.SystemId = SystemState.SelectedSystemId;
+                var result = await ApiClient.GetAccountsAsync(filter);
+                _userSearchResults = result?.Items.ToList() ?? new();
+            }
+            catch { }
+            finally { _isAutoSearching = false; }
+        }
+        else
+        {
+            _userSearchResults.Clear();
+        }
+    }
+
+    private async Task SelectUser(string userId)
+    {
+        SearchUserId = userId;
+        _userSearchResults.Clear();
+        ledgerFilter.Page = 1;
+        await SearchLedger();
     }
 
     private async Task HandleKeyUp(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
     {
         if (e.Key == "Enter")
         {
+            _userSearchResults.Clear();
+            ledgerFilter.Page = 1;
             await SearchLedger();
         }
     }
@@ -128,19 +220,39 @@
 
         IsLoading = true;
         HasSearched = true;
-        LedgerEntries = null;
+        pagedResult = null;
 
         try
         {
-            LedgerEntries = await ApiClient.SearchLedgerAsync(SearchUserId, SystemState.SelectedSystemId);
+            ledgerFilter.UserId = SearchUserId;
+            ledgerFilter.SystemId = SystemState.SelectedSystemId;
+            pagedResult = await ApiClient.SearchLedgerPagedAsync(ledgerFilter);
         }
         catch
         {
-            LedgerEntries = new List<AdminLedgerEntryDto>();
+            pagedResult = new PagedResult<AdminLedgerEntryDto>();
         }
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    private async Task NextPage()
+    {
+        if (pagedResult != null && ledgerFilter.Page * ledgerFilter.PageSize < pagedResult.TotalCount)
+        {
+            ledgerFilter.Page++;
+            await SearchLedger();
+        }
+    }
+
+    private async Task PrevPage()
+    {
+        if (ledgerFilter.Page > 1)
+        {
+            ledgerFilter.Page--;
+            await SearchLedger();
         }
     }
 }

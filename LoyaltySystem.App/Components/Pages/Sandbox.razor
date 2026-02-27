@@ -10,6 +10,17 @@
         <p class="text-muted-foreground mt-2">
             Test consumer actions like processing events and claiming rewards directly against the API engine.
         </p>
+        <div class="mt-4 p-4 rounded-lg bg-primary/10 border border-primary/20 text-sm text-foreground">
+            <h4 class="font-semibold text-primary mb-2 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" /></svg>
+                Developer Guide
+            </h4>
+            <ol class="list-decimal list-inside space-y-1 ml-1 text-muted-foreground">
+                <li><strong>Context:</strong> Select a system (tenant) and an External User ID (type 2+ chars to search). Fetch their current balance. If they don't exist, they will be auto-created on their first event.</li>
+                <li><strong>Trigger Event:</strong> Fire an event (e.g., USER_SIGNUP) with a value. The engine reads rules for this system, calculates points, and credits the user.</li>
+                <li><strong>Claim Reward:</strong> Deduct points and claim an active reward. The system uses FIFO to deduct the oldest points first.</li>
+            </ol>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -22,12 +33,46 @@
             <div class="p-6 pt-0 space-y-4">
                 <div class="space-y-2">
                     <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID (Tenant)</label>
-                    <input type="text" @bind="_systemId" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. GenesisGym" />
+                    <div class="relative w-full">
+                        <select @bind="_systemId" class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none">
+                            <option value="">-- Select System --</option>
+                            @if (_systems != null)
+                            {
+                                foreach (var sys in _systems)
+                                {
+                                    <option value="@sys.SystemId">@sys.DisplayName</option>
+                                }
+                            }
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </div>
                 </div>
                 
-                <div class="space-y-2">
+                <div class="space-y-2 relative">
                     <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">External User ID</label>
-                    <input type="text" @bind="_userId" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. user-123" />
+                    <input type="text" value="@_userId" @oninput="OnUserIdInput" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="Type at least 2 chars to search..." autocomplete="off" />
+                    
+                    @if (_isSearching)
+                    {
+                        <div class="absolute right-3 top-9">
+                            <svg class="animate-spin h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        </div>
+                    }
+                    
+                    @if (_searchResults.Any())
+                    {
+                        <div class="absolute z-10 w-full mt-1 bg-popover text-popover-foreground border rounded-md shadow-md max-h-60 overflow-auto">
+                            @foreach (var user in _searchResults)
+                            {
+                                <div class="px-3 py-2 hover:bg-muted cursor-pointer text-sm" @onclick="() => SelectUser(user.ExternalUserId)">
+                                    <div class="font-medium">@user.ExternalUserId</div>
+                                    <div class="text-xs text-muted-foreground">Balance: @user.CurrentBalance pts</div>
+                                </div>
+                            }
+                        </div>
+                    }
                 </div>
                 
                 <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full" @onclick="FetchContextData">
@@ -86,7 +131,7 @@
                     
                     @if (_eventMessage != null)
                     {
-                        <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground mt-4 text-sm">
+                        <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground mt-4 text-sm @(_eventSuccess ? "border-[#26b050] text-[#26b050]" : "border-destructive text-destructive")">
                             @_eventMessage
                         </div>
                     }
@@ -142,8 +187,12 @@
     private string _systemId = string.Empty;
     private string _userId = string.Empty;
     
+    private List<SystemDto>? _systems;
     private LoyaltyAccountResponse? _account;
     private List<RewardDto> _rewards = new();
+    
+    private List<AccountDto> _searchResults = new();
+    private bool _isSearching = false;
     
     // UI states
     private bool _isLoadingAccount = false;
@@ -152,6 +201,7 @@
     private EventProcessRequest _eventRequest = new() { EventValue = 1 };
     private bool _isProcessingEvent = false;
     private string? _eventMessage;
+    private bool _eventSuccess = false;
     
     private string _selectedRewardId = string.Empty;
     private bool _isClaiming = false;
@@ -159,6 +209,50 @@
     private bool _claimSuccess = false;
 
     private bool CanInteract => !string.IsNullOrWhiteSpace(_systemId) && !string.IsNullOrWhiteSpace(_userId) && _account != null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _systems = await ApiClient.GetSystemsAsync();
+            if (_systems != null && _systems.Any())
+            {
+                _systemId = _systems.First().SystemId;
+            }
+        }
+        catch { }
+    }
+
+    private async Task OnUserIdInput(ChangeEventArgs e)
+    {
+        _userId = e.Value?.ToString() ?? string.Empty;
+        
+        if (_userId.Length >= 2 && !string.IsNullOrEmpty(_systemId))
+        {
+            _isSearching = true;
+            try
+            {
+                var filter = new AccountSearchFilterDto { SystemId = _systemId, SearchTerm = _userId, PageSize = 5 };
+                var result = await ApiClient.GetAccountsAsync(filter);
+                _searchResults = result.Items.ToList();
+            }
+            catch { }
+            finally
+            {
+                _isSearching = false;
+            }
+        }
+        else
+        {
+            _searchResults.Clear();
+        }
+    }
+
+    private void SelectUser(string userId)
+    {
+        _userId = userId;
+        _searchResults.Clear();
+    }
 
     private async Task FetchContextData()
     {
@@ -212,19 +306,14 @@
             _eventRequest.ExternalUserId = _userId;
             var newBalance = await ApiClient.ProcessEventAsync(_systemId, _eventRequest);
             
-            if (newBalance.HasValue)
-            {
-                _eventMessage = $"Successfully processed! New balance: {newBalance.Value}";
-                // Refresh context immediately
-                await FetchContextData(); 
-            }
-            else
-            {
-                _eventMessage = "Failed to process event (Rule not found or inactive).";
-            }
+            _eventSuccess = true;
+            _eventMessage = $"Successfully processed! New balance: {newBalance} pts";
+            // Refresh context immediately
+            await FetchContextData(); 
         }
         catch (Exception ex)
         {
+            _eventSuccess = false;
             _eventMessage = $"API Error: {ex.Message}";
         }
         finally
@@ -254,10 +343,6 @@
             {
                 _claimMessage = "Reward Claim Successfully queued as Pending for Staff Review!";
                 await FetchContextData();
-            }
-            else
-            {
-                _claimMessage = "Failed to claim reward. Plase check balance and reward cost.";
             }
         }
         catch (Exception ex)

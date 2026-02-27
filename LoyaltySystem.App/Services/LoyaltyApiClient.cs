@@ -58,6 +58,24 @@ public class LoyaltyApiClient
         await _http.PutAsJsonAsync($"api/v1/admin/redemptions/{id}/status", new { Status = newStatus });
     }
 
+    public async Task<PagedResult<AdminRedemptionDto>?> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter)
+    {
+        var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
+        if (!string.IsNullOrEmpty(filter.SystemId)) query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+        if (!string.IsNullOrEmpty(filter.SearchTerm)) query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
+        if (!string.IsNullOrEmpty(filter.Status)) query += $"&status={Uri.EscapeDataString(filter.Status)}";
+
+        return await _http.GetFromJsonAsync<PagedResult<AdminRedemptionDto>>($"api/v1/admin/redemptions/history{query}");
+    }
+
+    public async Task<PagedResult<AdminLedgerEntryDto>?> SearchLedgerPagedAsync(LedgerSearchFilterDto filter)
+    {
+        var query = $"?userId={Uri.EscapeDataString(filter.UserId)}&page={filter.Page}&pageSize={filter.PageSize}";
+        if (!string.IsNullOrEmpty(filter.SystemId)) query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+
+        return await _http.GetFromJsonAsync<PagedResult<AdminLedgerEntryDto>>($"api/v1/admin/ledger/search-paged{query}");
+    }
+
     public async Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null)
     {
         var query = $"userId={Uri.EscapeDataString(userId)}";
@@ -167,7 +185,9 @@ public class LoyaltyApiClient
             var result = await response.Content.ReadFromJsonAsync<ProcessEventResponse>();
             return result?.CurrentBalance;
         }
-        return null;
+        
+        var errorContent = await response.Content.ReadAsStringAsync();
+        throw new Exception(errorContent);
     }
 
     public async Task<bool> ClaimRewardAsync(string systemId, RedemptionClaimRequest request)
@@ -182,7 +202,9 @@ public class LoyaltyApiClient
             var result = await response.Content.ReadFromJsonAsync<ClaimRewardResponse>();
             return result?.Success ?? false;
         }
-        return false;
+
+        var errorContent = await response.Content.ReadAsStringAsync();
+        throw new Exception(errorContent);
     }
 }
 
@@ -230,6 +252,7 @@ public class AdminRedemptionDto
     public string ExternalUserId { get; set; } = string.Empty;
     public string RewardName { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public int PointCost { get; set; }
     public DateTime? RedeemedAt { get; set; }
 }
 
@@ -371,5 +394,22 @@ public class RewardSearchFilterDto
     public string? SystemId { get; set; }
     public string? SearchTerm { get; set; }
     public bool? IsActive { get; set; }
+}
+
+public class RedemptionSearchFilterDto
+{
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public string? SystemId { get; set; }
+    public string? SearchTerm { get; set; }
+    public string? Status { get; set; }
+}
+
+public class LedgerSearchFilterDto
+{
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public string? SystemId { get; set; }
+    public string UserId { get; set; } = string.Empty;
 }
 
