@@ -25,5 +25,7 @@ public partial class LoyaltyLedger
 
     public bool? IsExpired { get; set; }
 
+    public string? Metadata { get; set; }
+
     public virtual LoyaltyAccount? Account { get; set; }
 }

@@ -15,6 +15,8 @@ public partial class LoyaltyRedemption
 
     public DateTime? RedeemedAt { get; set; }
 
+    public string? Notes { get; set; }
+
     public virtual LoyaltyAccount? Account { get; set; }
 
     public virtual LoyaltyReward? Reward { get; set; }
