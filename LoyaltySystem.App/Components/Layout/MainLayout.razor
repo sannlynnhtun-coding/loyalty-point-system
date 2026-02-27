@@ -1,31 +1,50 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="drawer lg:drawer-open">
-    <input id="my-drawer" type="checkbox" class="drawer-toggle" />
+<div class="min-h-screen bg-background text-foreground flex flex-col md:flex-row w-full font-sans selection:bg-primary/30">
     
-    <div class="drawer-content flex flex-col bg-base-200 min-h-screen">
-        <!-- Page content here -->
-        <!-- Mobile navbar -->
-        <div class="navbar bg-base-100 lg:hidden shadow-sm">
-            <div class="flex-none">
-                <label for="my-drawer" aria-label="open sidebar" class="btn btn-square btn-ghost">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                </label>
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex flex-col w-64 border-r border-border/40 bg-card/40 backdrop-blur-2xl px-4 py-6 sticky top-0 h-screen overflow-y-auto shadow-[1px_0_40px_rgba(0,0,0,0.03)] dark:shadow-[1px_0_40px_rgba(255,215,0,0.03)] z-40">
+        <NavMenu />
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="md:hidden flex h-16 items-center justify-between border-b border-border/40 bg-background/60 backdrop-blur-2xl px-4 sticky top-0 z-50 shadow-sm">
+        <div class="flex items-center gap-2 font-bold tracking-tight text-lg">
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="h-5 w-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                </svg>
             </div>
-            <div class="flex-1">
-                <a class="btn btn-ghost text-xl" href="/">Universal Loyalty Engine</a>
-            </div>
+            Loyalty Engine
+        </div>
+        <div class="flex items-center gap-2">
+            <SystemSwitcher />
+            
+            <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground h-10 w-10" @onclick="ToggleNavMenu">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                <span class="sr-only">Toggle menu</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Drawer Content -->
+    <div class="@MobileNavCssClass md:hidden fixed inset-0 top-14 z-40 bg-background/80 backdrop-blur-sm border-b overflow-y-auto" @onclick="CloseNavMenu">
+        <div class="bg-card p-4 h-full border-r w-3/4 max-w-sm shadow-xl" @onclick:stopPropagation="true">
+             <NavMenu />
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col w-full min-w-0">
+        <!-- Desktop Topbar -->
+        <div class="hidden md:flex h-16 items-center justify-end px-8 border-b border-border/40 bg-background/60 backdrop-blur-xl sticky top-0 z-30 shadow-sm">
+            <SystemSwitcher />
         </div>
 
-        <main class="p-6">
+        <div class="flex-1 p-4 md:p-8 overflow-y-auto">
             @Body
-        </main>
-    </div> 
-    
-    <div class="drawer-side z-50">
-        <label for="my-drawer" aria-label="close sidebar" class="drawer-overlay"></label>
-        <NavMenu />
-    </div>
+        </div>
+    </main>
 </div>
 
 <div id="blazor-error-ui">
@@ -35,3 +54,22 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
     </a>
 </div>
+
+@code {
+    private bool collapseNavMenu = true;
+
+    private string? MobileNavCssClass => collapseNavMenu ? "hidden" : null;
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+
+    private void CloseNavMenu()
+    {
+        if (!collapseNavMenu)
+        {
+            collapseNavMenu = true;
+        }
+    }
+}

@@ -1,50 +1,65 @@
 @page "/rules"
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
+@inject SystemStateService SystemState
+@implements IDisposable
 
 <PageTitle>Rule Engine</PageTitle>
 
-<div class="p-6 max-w-7xl mx-auto space-y-6">
-    <div class="flex justify-between items-center">
-        <h1 class="text-3xl font-bold">Rule Engine Dashboard</h1>
-        <button class="btn btn-primary" onclick="add_rule_modal.showModal()">+ Add New Rule</button>
+<div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <div class="flex items-center justify-between space-y-2 mb-6">
+        <div>
+            <h2 class="text-3xl font-bold tracking-tight">Rule Engine Dashboard</h2>
+            <p class="text-muted-foreground">
+                Manage global event multiplier and processing logic.
+            </p>
+        </div>
+        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" onclick="add_rule_modal.showModal()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            Add New Rule
+        </button>
     </div>
 
     @if (Rules == null)
     {
-        <div class="flex justify-center"><span class="loading loading-spinner loading-lg"></span></div>
+        <div class="flex h-[400px] w-full items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        </div>
     }
     else if (Rules.Count == 0)
     {
-        <div class="alert alert-info shadow-lg">
-            <div>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current flex-shrink-0 w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                <span>No active rules found. Click the button to add one.</span>
-            </div>
+        <div class="rounded-lg border bg-card text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <h3 class="text-lg font-semibold">No active rules found.</h3>
+            <p class="text-sm text-muted-foreground mt-2">Click the Add New Rule button to configure your first event multiplier.</p>
         </div>
     }
     else
     {
-        <div class="overflow-x-auto bg-base-100 shadow-xl rounded-box">
-            <table class="table table-zebra w-full">
-                <thead>
-                    <tr class="bg-base-200 text-base-content text-sm">
-                        <th>System ID</th>
-                        <th>Event Key</th>
-                        <th>Calculation</th>
-                        <th>Value</th>
-                        <th>Status</th>
-                        <th>Actions</th>
+        <div class="rounded-md border">
+            <table class="w-full caption-bottom text-sm">
+                <thead class="[&_tr]:border-b">
+                    <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">System ID</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Event Key</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Calculation</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Value</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Status</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="[&_tr:last-child]:border-0">
                     @foreach (var rule in Rules)
                     {
-                        <tr>
-                            <td class="font-semibold">@rule.SystemId</td>
-                            <td><span class="badge badge-accent badge-outline">@rule.EventKey</span></td>
-                            <td>@rule.CalculationType</td>
-                            <td>
+                        <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                            <td class="p-4 align-middle font-semibold">@rule.SystemId</td>
+                            <td class="p-4 align-middle">
+                                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
+                                    @rule.EventKey
+                                </span>
+                            </td>
+                            <td class="p-4 align-middle">@rule.CalculationType</td>
+                            <td class="p-4 align-middle text-muted-foreground">
                                 @if (rule.CalculationType == "Ratio")
                                 {
                                     <span>Ratio (1 : @rule.Value)</span>
@@ -54,21 +69,24 @@
                                     <span>Flat (@rule.Value pts)</span>
                                 }
                             </td>
-                            <td>
+                            <td class="p-4 align-middle">
                                 @if (rule.IsActive == true)
                                 {
-                                    <div class="badge badge-success gap-1 text-white">
-                                        <div class="w-2 h-2 rounded-full bg-white"></div> Active
+                                    <div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-primary text-primary-foreground">
+                                        Active
                                     </div>
                                 }
                                 else
                                 {
-                                    <div class="badge badge-ghost">Inactive</div>
+                                    <div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">
+                                        Inactive
+                                    </div>
                                 }
                             </td>
-                            <td>
-                                <button class="btn btn-sm btn-ghost btn-circle" title="Edit (Not Implemented)">
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-4 h-4 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                            <td class="p-4 align-middle">
+                                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0" title="Edit (Not Implemented)">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                                    <span class="sr-only">Edit rule</span>
                                 </button>
                             </td>
                         </tr>
@@ -80,38 +98,46 @@
 </div>
 
 <!-- Add Rule Modal -->
-<dialog id="add_rule_modal" class="modal">
-    <div class="modal-box">
-        <h3 class="font-bold text-lg mb-4">Create Logic Rule</h3>
-        <form method="dialog" class="space-y-4">
+<dialog id="add_rule_modal" class="backdrop:bg-background/80 relative rounded-lg border bg-background text-foreground shadow-lg p-0 backdrop-blur-sm m-auto max-w-lg w-full">
+    <div class="p-6">
+        <div class="flex flex-col space-y-1.5 text-center sm:text-left mb-4">
+            <h3 class="text-lg font-semibold leading-none tracking-tight">Create Logic Rule</h3>
+            <p class="text-sm text-muted-foreground">Configure a new loyalty point generation rule.</p>
+        </div>
+        <form method="dialog" class="space-y-4 py-4">
             
-            <div class="form-control">
-                <label class="label"><span class="label-text">System ID</span></label>
-                <input type="text" placeholder="e.g. GenesisGym" class="input input-bordered w-full" @bind="NewRule.SystemId" />
+            <div class="space-y-2">
+                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID</label>
+                <input type="text" placeholder="e.g. GenesisGym" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="NewRule.SystemId" />
             </div>
 
-            <div class="form-control">
-                <label class="label"><span class="label-text">Event Key</span></label>
-                <input type="text" placeholder="e.g. PURCHASE, SIGNUP" class="input input-bordered w-full" @bind="NewRule.EventKey" />
+            <div class="space-y-2">
+                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Event Key</label>
+                <input type="text" placeholder="e.g. PURCHASE, SIGNUP" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="NewRule.EventKey" />
             </div>
 
-            <div class="form-control">
-                <label class="label"><span class="label-text">Calculation Type</span></label>
-                <select class="select select-bordered" @bind="NewRule.CalculationType">
-                    <option value="" disabled selected>Select type</option>
-                    <option value="Ratio">Ratio (Amount / Value)</option>
-                    <option value="Flat">Flat (Fixed Points)</option>
-                </select>
+            <div class="space-y-2">
+                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Calculation Type</label>
+                <div class="relative w-full">
+                    <select class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none" @bind="NewRule.CalculationType">
+                        <option value="" disabled selected>Select type</option>
+                        <option value="Ratio">Ratio (Amount / Value)</option>
+                        <option value="Flat">Flat (Fixed Points)</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9"/></svg>
+                    </div>
+                </div>
             </div>
 
-            <div class="form-control">
-                <label class="label"><span class="label-text">Value</span></label>
-                <input type="number" placeholder="1000 or 50" class="input input-bordered w-full" @bind="NewRule.Value" step="0.01" />
+            <div class="space-y-2">
+                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Value</label>
+                <input type="number" placeholder="1000 or 50" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="NewRule.Value" step="0.01" />
             </div>
 
-            <div class="modal-action">
-                <button class="btn" type="button" onclick="add_rule_modal.close()">Cancel</button>
-                <button class="btn btn-primary" type="button" @onclick="CreateRule">Save Rule</button>
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4">
+                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 mt-2 sm:mt-0" type="button" onclick="add_rule_modal.close()">Cancel</button>
+                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" type="button" @onclick="CreateRule">Save Rule</button>
             </div>
         </form>
     </div>
@@ -121,16 +147,48 @@
     private List<AdminRuleDto>? Rules;
     private AdminRuleDto NewRule = new AdminRuleDto() { IsActive = true, CalculationType = "Ratio" };
 
+    [SupplyParameterFromQuery(Name = "systemId")]
+    public string? QuerySystemId { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrEmpty(QuerySystemId) && SystemState.SelectedSystemId != QuerySystemId)
+        {
+            SystemState.SetSystemId(QuerySystemId);
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        SystemState.OnChange += OnSystemStateChanged;
+        
+        // Auto-fill form if system is selected
+        if (!string.IsNullOrEmpty(SystemState.SelectedSystemId)) {
+            NewRule.SystemId = SystemState.SelectedSystemId;
+        }
+
         await LoadRules();
+    }
+
+    public void Dispose()
+    {
+        SystemState.OnChange -= OnSystemStateChanged;
+    }
+
+    private async void OnSystemStateChanged()
+    {
+        if (!string.IsNullOrEmpty(SystemState.SelectedSystemId)) {
+            NewRule.SystemId = SystemState.SelectedSystemId;
+        }
+        await LoadRules();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadRules()
     {
         try
         {
-            Rules = await ApiClient.GetRulesAsync();
+            Rules = await ApiClient.GetRulesAsync(SystemState.SelectedSystemId);
         }
         catch { }
     }

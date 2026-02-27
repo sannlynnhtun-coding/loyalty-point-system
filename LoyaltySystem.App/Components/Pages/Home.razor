@@ -1,47 +1,60 @@
 ﻿@page "/"
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
+@inject SystemStateService SystemState
+@implements IDisposable
 
 <PageTitle>Dashboard</PageTitle>
 
-<div class="p-6 max-w-7xl mx-auto space-y-6">
-    <div class="flex justify-between items-center bg-gradient-to-r from-primary to-secondary p-8 rounded-3xl shadow-xl text-white">
+<div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <div class="flex items-center justify-between space-y-2 mb-6">
         <div>
-            <h1 class="text-4xl font-extrabold tracking-tight">Universal Loyalty Engine</h1>
-            <p class="text-xl mt-2 opacity-90">Manage systems, users, and rewards globally.</p>
-        </div>
-        <div class="hidden md:block">
-            <svg class="w-24 h-24 opacity-80" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            <h2 class="text-3xl font-bold tracking-tight">Dashboard</h2>
+            <p class="text-muted-foreground">
+                Universal Loyalty Engine Overview.
+            </p>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="stat bg-base-100 shadow-lg rounded-2xl border border-base-200 hover:-translate-y-1 transition-transform duration-300">
-            <div class="stat-figure text-primary">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-8 h-8 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+    <!-- Cards Grid -->
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        
+        <!-- Total Systems Card -->
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm">
+            <div class="flex flex-col space-y-1.5 p-6 flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="tracking-tight text-sm font-medium">Total Systems</h3>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             </div>
-            <div class="stat-title font-semibold text-base-content/70">Total Systems</div>
-            <div class="stat-value text-primary">@SystemsCount</div>
-            <div class="stat-desc">Connected tenant systems</div>
+            <div class="p-6 pt-0">
+                <div class="text-2xl font-bold">@SystemsCount</div>
+                <p class="text-xs text-muted-foreground mt-1">Connected tenant systems</p>
+            </div>
         </div>
 
-        <div class="stat bg-base-100 shadow-lg rounded-2xl border border-base-200 hover:-translate-y-1 transition-transform duration-300">
-            <div class="stat-figure text-secondary">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-8 h-8 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+        <!-- Active Rules Card -->
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm">
+            <div class="flex flex-col space-y-1.5 p-6 flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="tracking-tight text-sm font-medium">Active Rules</h3>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
-            <div class="stat-title font-semibold text-base-content/70">Active Rules</div>
-            <div class="stat-value text-secondary">@RulesCount</div>
-            <div class="stat-desc">System multiplier logic</div>
+            <div class="p-6 pt-0">
+                <div class="text-2xl font-bold">@RulesCount</div>
+                <p class="text-xs text-muted-foreground mt-1">System multiplier logic</p>
+            </div>
         </div>
 
-        <div class="stat bg-base-100 shadow-lg rounded-2xl border border-base-200 hover:-translate-y-1 transition-transform duration-300">
-            <div class="stat-figure text-accent">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-8 h-8 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+        <!-- Pending Redemptions Card -->
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm">
+            <div class="flex flex-col space-y-1.5 p-6 flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="tracking-tight text-sm font-medium">Pending Redemptions</h3>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>
             </div>
-            <div class="stat-title font-semibold text-base-content/70">Pending Redemptions</div>
-            <div class="stat-value text-accent">@PendingRedemptions</div>
-            <div class="stat-desc">Awaiting fulfillment</div>
+            <div class="p-6 pt-0">
+                <div class="text-2xl font-bold">@PendingRedemptions</div>
+                <p class="text-xs text-muted-foreground mt-1">Awaiting fulfillment</p>
+            </div>
         </div>
+
     </div>
 </div>
 
@@ -50,11 +63,39 @@
     private int RulesCount;
     private int PendingRedemptions;
 
+    [SupplyParameterFromQuery(Name = "systemId")]
+    public string? QuerySystemId { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrEmpty(QuerySystemId) && SystemState.SelectedSystemId != QuerySystemId)
+        {
+            SystemState.SetSystemId(QuerySystemId);
+        }
+    }
+
     protected override async Task OnInitializedAsync()
+    {
+        SystemState.OnChange += OnSystemStateChanged;
+        await LoadStats();
+    }
+
+    public void Dispose()
+    {
+        SystemState.OnChange -= OnSystemStateChanged;
+    }
+
+    private async void OnSystemStateChanged()
+    {
+        await LoadStats();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadStats()
     {
         try
         {
-            var stats = await ApiClient.GetDashboardStatsAsync();
+            var stats = await ApiClient.GetDashboardStatsAsync(SystemState.SelectedSystemId);
             if (stats != null)
             {
                 SystemsCount = stats.SystemsCount;

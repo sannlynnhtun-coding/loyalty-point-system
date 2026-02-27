@@ -1,60 +1,75 @@
 @page "/audit"
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
+@inject SystemStateService SystemState
+@implements IDisposable
 
 <PageTitle>Audit Viewer</PageTitle>
 
-<div class="p-6 max-w-7xl mx-auto space-y-6">
-    <div class="flex justify-between items-center">
-        <h1 class="text-3xl font-bold">Audit Viewer</h1>
+<div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <div class="flex items-center justify-between space-y-2 mb-6">
+        <div>
+            <h2 class="text-3xl font-bold tracking-tight">Audit Viewer</h2>
+            <p class="text-muted-foreground">
+                Search and review loyalty ledger transactions by user.
+            </p>
+        </div>
     </div>
 
-    <div class="bg-base-100 shadow-xl rounded-box p-6">
-        <div class="form-control w-full max-w-md flex-row gap-4">
-            <input type="text" placeholder="Search by External User ID..." class="input input-bordered w-full" @bind="SearchUserId" @bind:event="oninput" @onkeyup="HandleKeyUp" />
-            <button class="btn btn-primary" @onclick="SearchLedger">Search</button>
+    <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6 mb-8">
+        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 mb-2 block">Lookup User Transactions</label>
+        <div class="flex w-full max-w-sm items-center space-x-2">
+            <input type="text" placeholder="Search by External User ID..." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="SearchUserId" @bind:event="oninput" @onkeyup="HandleKeyUp" />
+            <button type="button" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" @onclick="SearchLedger">
+                Search
+            </button>
         </div>
     </div>
 
     @if (IsLoading)
     {
-        <div class="flex justify-center"><span class="loading loading-spinner loading-lg"></span></div>
+        <div class="flex h-[200px] w-full items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        </div>
     }
     else if (HasSearched && (LedgerEntries == null || LedgerEntries.Count == 0))
     {
-        <div class="alert alert-info shadow-lg">
-            <div>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current flex-shrink-0 w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                <span>No ledger entries found for this user.</span>
-            </div>
+        <div class="rounded-lg border bg-card text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95 mt-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            <h3 class="text-lg font-semibold">No ledger entries found.</h3>
+            <p class="text-sm text-muted-foreground mt-2">Try searching for a different External User ID.</p>
         </div>
     }
     else if (LedgerEntries != null && LedgerEntries.Count > 0)
     {
-        <div class="overflow-x-auto bg-base-100 shadow-xl rounded-box">
-            <table class="table table-zebra w-full">
-                <thead>
-                    <tr class="bg-base-200 text-base-content text-sm">
-                        <th>Date</th>
-                        <th>Event</th>
-                        <th>System</th>
-                        <th>Delta</th>
-                        <th>Description</th>
-                        <th>Reference</th>
+        <div class="rounded-md border mt-4">
+            <table class="w-full caption-bottom text-sm">
+                <thead class="[&_tr]:border-b">
+                    <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Date</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Event</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">System</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Delta</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Description</th>
+                        <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Reference</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="[&_tr:last-child]:border-0">
                     @foreach (var entry in LedgerEntries)
                     {
-                        <tr>
-                            <td>@(entry.CreatedAt?.ToString("g") ?? "-")</td>
-                            <td><span class="badge badge-outline">@entry.EventKey</span></td>
-                            <td>@entry.SystemId</td>
-                            <td class="@(entry.PointDelta > 0 ? "text-success font-bold" : "text-error font-bold")">
+                        <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                            <td class="p-4 align-middle">@(entry.CreatedAt?.ToString("g") ?? "-")</td>
+                            <td class="p-4 align-middle">
+                                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
+                                    @entry.EventKey
+                                </span>
+                            </td>
+                            <td class="p-4 align-middle text-muted-foreground">@entry.SystemId</td>
+                            <td class="p-4 align-middle @(entry.PointDelta > 0 ? "font-bold text-[#26b050]" : "font-bold text-destructive")">
                                 @(entry.PointDelta > 0 ? "+" : "")@entry.PointDelta
                             </td>
-                            <td>@entry.Description</td>
-                            <td class="text-xs opacity-70">@entry.ReferenceId</td>
+                            <td class="p-4 align-middle">@entry.Description</td>
+                            <td class="p-4 align-middle text-xs text-muted-foreground max-w-[150px] truncate" title="@entry.ReferenceId">@entry.ReferenceId</td>
                         </tr>
                     }
                 </tbody>
@@ -68,6 +83,36 @@
     private bool IsLoading = false;
     private bool HasSearched = false;
     private List<AdminLedgerEntryDto>? LedgerEntries;
+
+    [SupplyParameterFromQuery(Name = "systemId")]
+    public string? QuerySystemId { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (!string.IsNullOrEmpty(QuerySystemId) && SystemState.SelectedSystemId != QuerySystemId)
+        {
+            SystemState.SetSystemId(QuerySystemId);
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        SystemState.OnChange += OnSystemStateChanged;
+    }
+
+    public void Dispose()
+    {
+        SystemState.OnChange -= OnSystemStateChanged;
+    }
+
+    private async void OnSystemStateChanged()
+    {
+        if (HasSearched && !string.IsNullOrWhiteSpace(SearchUserId))
+        {
+            await SearchLedger();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
 
     private async Task HandleKeyUp(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
     {
@@ -87,7 +132,7 @@
 
         try
         {
-            LedgerEntries = await ApiClient.SearchLedgerAsync(SearchUserId);
+            LedgerEntries = await ApiClient.SearchLedgerAsync(SearchUserId, SystemState.SelectedSystemId);
         }
         catch
         {

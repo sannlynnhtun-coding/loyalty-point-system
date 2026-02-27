@@ -4,89 +4,104 @@
 
 <PageTitle>System Management</PageTitle>
 
-<div class="flex justify-between items-center mb-6">
-    <h1 class="text-3xl font-bold">Tenant Systems</h1>
-    <button class="btn btn-primary" onclick="createSystemModal.showModal()">+ New System</button>
-</div>
-
-@if (_isLoading)
-{
-    <div class="flex justify-center mt-10">
-        <span class="loading loading-spinner loading-lg"></span>
-    </div>
-}
-else if (_systems.Count == 0)
-{
-    <div class="alert alert-info shadow-lg">
+<div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <div class="flex items-center justify-between space-y-2 mb-6">
         <div>
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current flex-shrink-0 w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <span>No tenant systems found. Create one to begin.</span>
+            <h2 class="text-3xl font-bold tracking-tight">Tenant Systems</h2>
+            <p class="text-muted-foreground">
+                Manage registered loyalty systems and clients.
+            </p>
         </div>
+        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" onclick="createSystemModal.showModal()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            New System
+        </button>
     </div>
-}
-else
-{
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        @foreach (var sys in _systems)
-        {
-            <div class="card bg-base-100 shadow-xl border border-base-300">
-                <div class="card-body">
-                    <h2 class="card-title text-primary">@sys.DisplayName</h2>
-                    <div class="text-sm opacity-70 mb-4 whitespace-nowrap overflow-hidden text-ellipsis">
-                        ID: <span class="font-mono">@sys.SystemId</span>
+
+    @if (_isLoading)
+    {
+        <div class="flex h-[400px] w-full items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        </div>
+    }
+    else if (_systems.Count == 0)
+    {
+        <div class="rounded-lg border bg-card text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95 mt-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <h3 class="text-lg font-semibold">No tenant systems found.</h3>
+            <p class="text-sm text-muted-foreground mt-2">Create one to begin managing rules and accounts.</p>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            @foreach (var sys in _systems)
+            {
+                <div class="rounded-xl border bg-card text-card-foreground shadow-sm flex flex-col">
+                    <div class="flex flex-col space-y-1.5 p-6 pb-2">
+                        <h3 class="font-semibold leading-none tracking-tight text-primary">@sys.DisplayName</h3>
+                        <p class="text-sm text-muted-foreground font-mono mt-1 opacity-70 whitespace-nowrap overflow-hidden text-ellipsis">ID: @sys.SystemId</p>
                     </div>
                     
-                    <div class="bg-base-200 p-3 rounded-lg flex flex-col gap-2">
-                        <div>
-                            <span class="text-xs uppercase font-bold opacity-50">API Key</span>
-                            <div class="font-mono text-sm">@(sys.ApiKey?.ToString() ?? "N/A")</div>
-                        </div>
-                        <div>
-                            <span class="text-xs uppercase font-bold opacity-50">Created</span>
-                            <div class="text-sm">@(sys.CreatedAt?.ToString("MMM dd, yyyy") ?? "N/A")</div>
+                    <div class="p-6 pt-0 flex-grow">
+                        <div class="rounded-lg border bg-muted/50 p-4 space-y-3 mt-2">
+                            <div>
+                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">API Key</p>
+                                <p class="font-mono text-sm">@(sys.ApiKey?.ToString() ?? "N/A")</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Created</p>
+                                <p class="text-sm">@(sys.CreatedAt?.ToString("MMM dd, yyyy") ?? "N/A")</p>
+                            </div>
                         </div>
                     </div>
                     
-                    <div class="card-actions justify-end mt-4">
-                        <a href="/rules?systemId=@sys.SystemId" class="btn btn-sm btn-outline">View Rules</a>
+                    <div class="flex items-center p-6 pt-0 justify-end">
+                        <a href="/rules?systemId=@sys.SystemId" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3">
+                            View Rules
+                        </a>
                     </div>
                 </div>
-            </div>
-        }
-    </div>
-}
+            }
+        </div>
+    }
+</div>
 
 <!-- Create System Modal -->
-<dialog id="createSystemModal" class="modal">
-    <div class="modal-box">
-        <h3 class="font-bold text-lg mb-4">Register New System</h3>
+<dialog id="createSystemModal" class="backdrop:bg-background/80 relative rounded-lg border bg-background text-foreground shadow-lg p-0 backdrop-blur-sm m-auto max-w-lg w-full">
+    <div class="p-6">
+        <div class="flex flex-col space-y-1.5 text-center sm:text-left mb-4">
+            <h3 class="text-lg font-semibold leading-none tracking-tight">Register New System</h3>
+            <p class="text-sm text-muted-foreground">Add a new tenant to the universal loyalty engine.</p>
+        </div>
         
-        <EditForm Model="@_newSystemRequest" OnValidSubmit="HandleValidSubmit">
+        <EditForm Model="@_newSystemRequest" OnValidSubmit="HandleValidSubmit" class="space-y-4 py-4">
             <DataAnnotationsValidator />
             
-            <div class="form-control mb-4">
-                <label class="label"><span class="label-text">System ID</span></label>
-                <InputText class="input input-bordered w-full" @bind-Value="_newSystemRequest.SystemId" placeholder="e.g. GenesisGym" />
+            <div class="space-y-2">
+                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID</label>
+                <InputText class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind-Value="_newSystemRequest.SystemId" placeholder="e.g. GenesisGym" />
             </div>
 
-            <div class="form-control mb-6">
-                <label class="label"><span class="label-text">Display Name</span></label>
-                <InputText class="input input-bordered w-full" @bind-Value="_newSystemRequest.DisplayName" placeholder="e.g. Genesis Gym International" />
+            <div class="space-y-2">
+                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Display Name</label>
+                <InputText class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind-Value="_newSystemRequest.DisplayName" placeholder="e.g. Genesis Gym International" />
             </div>
 
             @if (!string.IsNullOrEmpty(_errorMessage))
             {
-                <div class="alert alert-error mb-4 text-sm">
-                    <span>@_errorMessage</span>
+                <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground mt-4 text-sm border-destructive text-destructive">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                    @_errorMessage
                 </div>
             }
 
-            <div class="modal-action">
-                <button type="button" class="btn" onclick="createSystemModal.close()">Cancel</button>
-                <button type="submit" class="btn btn-primary" disabled="@_isSubmitting">
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4">
+                <button type="button" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 mt-2 sm:mt-0" onclick="createSystemModal.close()">Cancel</button>
+                <button type="submit" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" disabled="@_isSubmitting">
                     @if (_isSubmitting)
                     {
-                        <span class="loading loading-spinner loading-xs"></span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
                     }
                     else
                     {
@@ -96,9 +111,6 @@ else
             </div>
         </EditForm>
     </div>
-    <form method="dialog" class="modal-backdrop">
-        <button>close</button>
-    </form>
 </dialog>
 
 @code {

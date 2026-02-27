@@ -4,122 +4,135 @@
 
 <PageTitle>Loyalty Sandbox</PageTitle>
 
-<div class="mb-6">
-    <h1 class="text-3xl font-bold">Loyalty Developer Sandbox</h1>
-    <p class="text-base-content/70 mt-2">Test consumer actions like processing events and claiming rewards directly against the API engine.</p>
-</div>
-
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-    
-    <!-- Account Context Tool -->
-    <div class="card bg-base-100 shadow-xl border border-base-300 h-fit">
-        <div class="card-body">
-            <h2 class="card-title">1. Context</h2>
-            <div class="divider mt-0"></div>
-            
-            <div class="form-control mb-4">
-                <label class="label"><span class="label-text font-bold">System ID (Tenant)</span></label>
-                <input type="text" @bind="_systemId" class="input input-bordered" placeholder="e.g. GenesisGym" />
-            </div>
-            
-            <div class="form-control mb-4">
-                <label class="label"><span class="label-text font-bold">External User ID</span></label>
-                <input type="text" @bind="_userId" class="input input-bordered" placeholder="e.g. user-123" />
-            </div>
-            
-            <button class="btn btn-primary w-full" @onclick="FetchContextData">
-                @if(_isLoadingAccount) { <span class="loading loading-spinner"></span> } else { <span>Fetch Account Details</span> }
-            </button>
-            
-            @if (_lookupMessage != null)
-            {
-                <div class="alert @(_account == null ? "alert-warning" : "alert-success") mt-4 shadow-sm text-sm p-3">
-                    @_lookupMessage
-                </div>
-            }
-
-            @if (_account != null)
-            {
-                <div class="stats bg-base-200 shadow mt-4">
-                    <div class="stat p-4">
-                        <div class="stat-title text-xs">Current Balance</div>
-                        <div class="stat-value text-2xl text-primary">@_account.CurrentBalance</div>
-                    </div>
-                    <div class="stat p-4">
-                        <div class="stat-title text-xs">Tier</div>
-                        <div class="stat-value text-2xl">@_account.Tier</div>
-                    </div>
-                </div>
-            }
-        </div>
+<div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <div class="mb-6">
+        <h2 class="text-3xl font-bold tracking-tight">Loyalty Developer Sandbox</h2>
+        <p class="text-muted-foreground mt-2">
+            Test consumer actions like processing events and claiming rewards directly against the API engine.
+        </p>
     </div>
 
-    <div class="flex flex-col gap-8">
-        <!-- Process Event Tool -->
-        <div class="card bg-base-100 shadow-xl border border-base-300">
-            <div class="card-body">
-                <h2 class="card-title">2. Trigger Event</h2>
-                <div class="divider mt-0"></div>
-                
-                <div class="flex gap-4 mb-4">
-                    <div class="form-control w-1/2">
-                        <label class="label"><span class="label-text font-bold">Event Key</span></label>
-                        <input type="text" @bind="_eventRequest.EventKey" class="input input-bordered" placeholder="e.g. USER_SIGNUP" />
-                    </div>
-                    <div class="form-control w-1/2">
-                        <label class="label"><span class="label-text font-bold">Event Value</span></label>
-                        <input type="number" step="0.01" @bind="_eventRequest.EventValue" class="input input-bordered" />
-                    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        
+        <!-- Account Context Tool -->
+        <div class="rounded-xl border bg-card text-card-foreground shadow-sm">
+            <div class="flex flex-col space-y-1.5 p-6">
+                <h3 class="font-semibold leading-none tracking-tight">1. Context</h3>
+            </div>
+            <div class="p-6 pt-0 space-y-4">
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID (Tenant)</label>
+                    <input type="text" @bind="_systemId" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. GenesisGym" />
                 </div>
                 
-                <div class="form-control mb-4">
-                    <label class="label"><span class="label-text">Description (Optional)</span></label>
-                    <input type="text" @bind="_eventRequest.Description" class="input input-bordered input-sm" placeholder="Audit log details" />
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">External User ID</label>
+                    <input type="text" @bind="_userId" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. user-123" />
                 </div>
                 
-                <button class="btn btn-secondary w-full" @onclick="TriggerEvent" disabled="@(!CanInteract)">
-                    @if(_isProcessingEvent) { <span class="loading loading-spinner"></span> } else { <span>Process Event</span> }
+                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 w-full" @onclick="FetchContextData">
+                    @if(_isLoadingAccount) { <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> } else { <span>Fetch Account Details</span> }
                 </button>
                 
-                @if (_eventMessage != null)
+                @if (_lookupMessage != null)
                 {
-                    <div class="alert alert-info mt-4 shadow-sm text-sm p-3">@_eventMessage</div>
+                    <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground mt-4 text-sm @(_account == null ? "border-yellow-500 text-yellow-600" : "border-[#26b050] text-[#26b050]")">
+                        @_lookupMessage
+                    </div>
+                }
+
+                @if (_account != null)
+                {
+                    <div class="grid gap-4 md:grid-cols-2 mt-4 pt-4 border-t">
+                        <div>
+                            <p class="text-sm font-medium text-muted-foreground">Current Balance</p>
+                            <p class="text-2xl font-bold text-primary">@_account.CurrentBalance</p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-muted-foreground">Tier</p>
+                            <p class="text-2xl font-bold">@_account.Tier</p>
+                        </div>
+                    </div>
                 }
             </div>
         </div>
 
-        <!-- Claim Reward Tool -->
-        <div class="card bg-base-100 shadow-xl border border-base-300">
-            <div class="card-body">
-                <h2 class="card-title">3. Claim Reward</h2>
-                <div class="divider mt-0"></div>
-                
-                @if (_rewards.Count == 0 && _account != null)
-                {
-                    <div class="alert alert-warning text-sm p-3">No active rewards available for this system.</div>
-                }
-                else
-                {
-                    <div class="form-control mb-4">
-                        <label class="label"><span class="label-text font-bold">Select Reward</span></label>
-                        <select @bind="_selectedRewardId" class="select select-bordered w-full">
-                            <option value="">-- Choose a reward --</option>
-                            @foreach (var r in _rewards)
-                            {
-                                <option value="@r.Id">@r.Name (@r.PointCost pts)</option>
-                            }
-                        </select>
+        <div class="flex flex-col gap-8">
+            <!-- Process Event Tool -->
+            <div class="rounded-xl border bg-card text-card-foreground shadow-sm">
+                <div class="flex flex-col space-y-1.5 p-6">
+                    <h3 class="font-semibold leading-none tracking-tight">2. Trigger Event</h3>
+                </div>
+                <div class="p-6 pt-0 space-y-4">
+                    <div class="flex gap-4">
+                        <div class="space-y-2 w-1/2">
+                            <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Event Key</label>
+                            <input type="text" @bind="_eventRequest.EventKey" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. USER_SIGNUP" />
+                        </div>
+                        <div class="space-y-2 w-1/2">
+                            <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Event Value</label>
+                            <input type="number" step="0.01" @bind="_eventRequest.EventValue" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
+                        </div>
                     </div>
                     
-                    <button class="btn btn-accent w-full" @onclick="ClaimReward" disabled="@(!CanInteract || string.IsNullOrEmpty(_selectedRewardId))">
-                        @if(_isClaiming) { <span class="loading loading-spinner"></span> } else { <span>Submit Claim</span> }
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Description (Optional)</label>
+                        <input type="text" @bind="_eventRequest.Description" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="Audit log details" />
+                    </div>
+                    
+                    <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground hover:bg-secondary/80 h-10 px-4 py-2 w-full" @onclick="TriggerEvent" disabled="@(!CanInteract)">
+                        @if(_isProcessingEvent) { <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> } else { <span>Process Event</span> }
                     </button>
                     
-                    @if (_claimMessage != null)
+                    @if (_eventMessage != null)
                     {
-                        <div class="alert mt-4 shadow-sm text-sm p-3 @(_claimSuccess ? "alert-success" : "alert-error")">@_claimMessage</div>
+                        <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground mt-4 text-sm">
+                            @_eventMessage
+                        </div>
                     }
-                }
+                </div>
+            </div>
+
+            <!-- Claim Reward Tool -->
+            <div class="rounded-xl border bg-card text-card-foreground shadow-sm">
+                <div class="flex flex-col space-y-1.5 p-6">
+                    <h3 class="font-semibold leading-none tracking-tight">3. Claim Reward</h3>
+                </div>
+                <div class="p-6 pt-0 space-y-4">
+                    @if (_rewards.Count == 0 && _account != null)
+                    {
+                        <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground text-sm border-yellow-500 text-yellow-600">No active rewards available for this system.</div>
+                    }
+                    else
+                    {
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Select Reward</label>
+                            <div class="relative w-full">
+                                <select @bind="_selectedRewardId" class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none">
+                                    <option value="">-- Choose a reward --</option>
+                                    @foreach (var r in _rewards)
+                                    {
+                                        <option value="@r.Id">@r.Name (@r.PointCost pts)</option>
+                                    }
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9"/></svg>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-[#26b050] text-white hover:bg-[#26b050]/90 h-10 px-4 py-2 w-full" @onclick="ClaimReward" disabled="@(!CanInteract || string.IsNullOrEmpty(_selectedRewardId))">
+                            @if(_isClaiming) { <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> } else { <span>Submit Claim</span> }
+                        </button>
+                        
+                        @if (_claimMessage != null)
+                        {
+                            <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground mt-4 text-sm @(_claimSuccess ? "border-[#26b050] text-[#26b050]" : "border-destructive text-destructive")">
+                                @_claimMessage
+                            </div>
+                        }
+                    }
+                </div>
             </div>
         </div>
     </div>

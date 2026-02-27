@@ -1,0 +1,55 @@
+@using LoyaltySystem.App.Services
+@inject LoyaltyApiClient ApiClient
+@inject SystemStateService SystemState
+@inject NavigationManager NavManager
+@implements IDisposable
+
+<div class="relative w-full max-w-[220px]">
+    <select class="flex h-10 w-full items-center justify-between whitespace-nowrap rounded-lg border border-border/50 bg-background/50 backdrop-blur-md px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:cursor-not-allowed disabled:opacity-50 appearance-none pr-8 transition-all hover:bg-background font-medium" @onchange="OnSystemChanged">
+        <option value="">All Systems</option>
+        @if (Systems != null)
+        {
+            @foreach (var system in Systems)
+            {
+                <option value="@system.SystemId" selected="@(SystemState.SelectedSystemId == system.SystemId)">
+                    @system.DisplayName
+                </option>
+            }
+        }
+    </select>
+    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+</div>
+
+@code {
+    private List<SystemDto>? Systems;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SystemState.OnChange += StateHasChanged;
+        try
+        {
+            Systems = await ApiClient.GetSystemsAsync();
+        }
+        catch { }
+    }
+
+    public void Dispose()
+    {
+        SystemState.OnChange -= StateHasChanged;
+    }
+
+    private void OnSystemChanged(ChangeEventArgs e)
+    {
+        var val = e.Value?.ToString();
+        if (SystemState.SelectedSystemId != val)
+        {
+            SystemState.SetSystemId(string.IsNullOrEmpty(val) ? null : val);
+            
+            // Sync the URL so it can be shared or bookmarked
+            var newUri = NavManager.GetUriWithQueryParameter("systemId", string.IsNullOrEmpty(val) ? null : val);
+            NavManager.NavigateTo(newUri, replace: true);
+        }
+    }
+}

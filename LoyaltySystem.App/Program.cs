@@ -10,8 +10,10 @@ builder.Services.AddRazorComponents()
 // Register the typed API Client
 builder.Services.AddHttpClient<LoyaltySystem.App.Services.LoyaltyApiClient>(client => 
 {
-    client.BaseAddress = new Uri("https://localhost:7146/"); // Assuming API runs here
+    client.BaseAddress = new Uri("https://localhost:7176/   "); // Assuming API runs here
 });
+
+builder.Services.AddScoped<LoyaltySystem.App.Services.SystemStateService>();
 
 var app = builder.Build();
 
