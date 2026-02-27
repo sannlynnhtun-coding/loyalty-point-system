@@ -58,8 +58,8 @@
         </div>
 
         <div class="rounded-xl border bg-card text-card-foreground shadow animate-in fade-in-50 duration-500 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full caption-bottom text-sm">
+            <div class="overflow-x-auto md:overflow-visible">
+                <table class="w-full caption-bottom text-sm responsive-table">
                     <thead class="[&_tr]:border-b">
                         <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System ID</th>
@@ -68,32 +68,36 @@
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Balances</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Contact</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Last Updated</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Actions</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="[&_tr:last-child]:border-0">
                         @foreach (var account in pagedResult.Items)
                         {
                             <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                                <td class="p-4 align-middle font-medium text-muted-foreground text-xs">@account.SystemId</td>
-                                <td class="p-4 align-middle font-medium">@account.ExternalUserId</td>
-                                <td class="p-4 align-middle">
+                                <td class="p-4 align-middle font-medium text-muted-foreground text-xs" data-label="System ID">@account.SystemId</td>
+                                <td class="p-4 align-middle font-medium" data-label="External ID">@account.ExternalUserId</td>
+                                <td class="p-4 align-middle" data-label="Tier">
                                     @if (!string.IsNullOrEmpty(account.Tier))
                                     {
                                         <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary/10 text-primary border-primary/20">@account.Tier</span>
                                     }
+                                    else
+                                    {
+                                        <span class="text-muted-foreground text-xs">None</span>
+                                    }
                                 </td>
-                                <td class="p-4 align-middle">
+                                <td class="p-4 align-middle" data-label="Balances">
                                     <div class="font-medium text-emerald-600 dark:text-emerald-400">@account.CurrentBalance pts</div>
                                     <div class="text-xs text-muted-foreground">Lifetime: @account.LifetimePoints</div>
                                 </td>
-                                <td class="p-4 align-middle text-muted-foreground">
-                                    <div class="truncate max-w-[150px]">@account.Email</div>
-                                    <div class="truncate max-w-[150px]">@account.Mobile</div>
+                                <td class="p-4 align-middle text-muted-foreground" data-label="Contact">
+                                    <div class="truncate max-w-[200px] md:max-w-[150px]">@account.Email</div>
+                                    <div class="truncate max-w-[200px] md:max-w-[150px]">@account.Mobile</div>
                                 </td>
-                                <td class="p-4 align-middle text-muted-foreground">@(account.UpdatedAt?.ToString("dd MMM yyyy") ?? "-")</td>
-                                <td class="p-4 align-middle">
-                                    <div class="flex items-center gap-2">
+                                <td class="p-4 align-middle text-muted-foreground" data-label="Last Updated">@(account.UpdatedAt?.ToString("dd MMM yyyy") ?? "-")</td>
+                                <td class="p-4 align-middle" data-label="Actions">
+                                    <div class="flex items-center gap-2 justify-end">
                                         <button @onclick="() => OpenEditModal(account)" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8">
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
                                               <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
@@ -101,7 +105,7 @@
                                         </button>
                                         <button @onclick="() => ConfirmDelete(account)" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-destructive/10 text-destructive h-8 w-8">
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                                              <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                              <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
                                             </svg>
                                         </button>
                                     </div>
@@ -326,7 +330,7 @@
         {
             var createDto = new CreateAccountDto
             {
-                SystemId = currentSystemId,
+                SystemId = currentSystemId ?? string.Empty,
                 ExternalUserId = modalAccount.ExternalUserId,
                 Tier = modalAccount.Tier,
                 Mobile = modalAccount.Mobile,

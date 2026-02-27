@@ -148,8 +148,8 @@
         else
         {
             <div class="rounded-xl border bg-card text-card-foreground shadow animate-in fade-in-50 duration-500 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full caption-bottom text-sm">
+                <div class="overflow-x-auto md:overflow-visible">
+                    <table class="w-full caption-bottom text-sm responsive-table">
                         <thead class="[&_tr]:border-b">
                             <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                                 <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">User</th>
@@ -163,15 +163,15 @@
                             @foreach (var item in historyResult.Items)
                             {
                                 <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                                    <td class="p-4 align-middle font-medium">@item.ExternalUserId</td>
-                                    <td class="p-4 align-middle">@item.RewardName</td>
-                                    <td class="p-4 align-middle font-bold text-destructive">-@item.PointCost</td>
-                                    <td class="p-4 align-middle">
+                                    <td class="p-4 align-middle font-medium" data-label="User">@item.ExternalUserId</td>
+                                    <td class="p-4 align-middle" data-label="Reward">@item.RewardName</td>
+                                    <td class="p-4 align-middle font-bold text-destructive" data-label="Points">-@item.PointCost</td>
+                                    <td class="p-4 align-middle" data-label="Status">
                                         <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold @GetStatusClasses(item.Status)">
                                             @item.Status
                                         </span>
                                     </td>
-                                    <td class="p-4 align-middle text-muted-foreground">@(item.RedeemedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
+                                    <td class="p-4 align-middle text-muted-foreground" data-label="Date">@(item.RedeemedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
                                 </tr>
                             }
                         </tbody>

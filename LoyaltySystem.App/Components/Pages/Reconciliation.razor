@@ -93,8 +93,8 @@
 
         @* Results Table *@
         <div class="rounded-xl border bg-card text-card-foreground shadow animate-in fade-in-50 duration-500 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full caption-bottom text-sm">
+            <div class="overflow-x-auto md:overflow-visible">
+                <table class="w-full caption-bottom text-sm responsive-table">
                     <thead class="[&_tr]:border-b">
                         <tr class="border-b transition-colors hover:bg-muted/50">
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
@@ -109,15 +109,15 @@
                         @foreach (var row in results)
                         {
                             <tr class="border-b transition-colors hover:bg-muted/50 @(row.Difference != 0 && !row.Status.Contains("Repaired") ? "bg-destructive/5" : "")">
-                                <td class="p-4 align-middle">
+                                <td class="p-4 align-middle" data-label="System">
                                     <div class="font-medium">@row.SystemName</div>
                                     <div class="text-xs text-muted-foreground">@row.SystemId</div>
                                 </td>
-                                <td class="p-4 align-middle font-medium">@row.ExternalUserId</td>
-                                <td class="p-4 align-middle text-right tabular-nums">@row.StoredBalance</td>
-                                <td class="p-4 align-middle text-right tabular-nums">@row.LedgerBalance</td>
-                                <td class="p-4 align-middle text-right tabular-nums font-bold @(row.Difference == 0 ? "text-muted-foreground" : "text-destructive")">@row.Difference</td>
-                                <td class="p-4 align-middle">
+                                <td class="p-4 align-middle font-medium" data-label="User">@row.ExternalUserId</td>
+                                <td class="p-4 align-middle text-right tabular-nums" data-label="Stored">@row.StoredBalance</td>
+                                <td class="p-4 align-middle text-right tabular-nums" data-label="Ledger">@row.LedgerBalance</td>
+                                <td class="p-4 align-middle text-right tabular-nums font-bold @(row.Difference == 0 ? "text-muted-foreground" : "text-destructive")" data-label="Diff">@row.Difference</td>
+                                <td class="p-4 align-middle" data-label="Status">
                                     <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold @GetStatusClasses(row.Status)">
                                         @row.Status
                                     </span>

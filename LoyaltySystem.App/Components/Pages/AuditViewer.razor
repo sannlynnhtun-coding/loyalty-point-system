@@ -65,34 +65,34 @@
     else if (pagedResult != null && pagedResult.Items.Any())
     {
         <div class="rounded-xl border bg-card text-card-foreground shadow animate-in fade-in-50 duration-500 overflow-hidden mt-4">
-            <div class="overflow-x-auto">
-                <table class="w-full caption-bottom text-sm">
+            <div class="overflow-x-auto md:overflow-visible">
+                <table class="w-full caption-bottom text-sm responsive-table">
                     <thead class="[&_tr]:border-b">
                         <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Date</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Event</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">System</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Delta</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Description</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Reference</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Date</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Event</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Delta</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Description</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Reference</th>
                         </tr>
                     </thead>
                     <tbody class="[&_tr:last-child]:border-0">
                         @foreach (var entry in pagedResult.Items)
                         {
                             <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                                <td class="p-4 align-middle">@(entry.CreatedAt?.ToString("g") ?? "-")</td>
-                                <td class="p-4 align-middle">
+                                <td class="p-4 align-middle" data-label="Date">@(entry.CreatedAt?.ToString("g") ?? "-")</td>
+                                <td class="p-4 align-middle" data-label="Event">
                                     <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
                                         @entry.EventKey
                                     </span>
                                 </td>
-                                <td class="p-4 align-middle text-muted-foreground">@entry.SystemId</td>
-                                <td class="p-4 align-middle @(entry.PointDelta > 0 ? "font-bold text-[#26b050]" : "font-bold text-destructive")">
+                                <td class="p-4 align-middle text-muted-foreground text-xs" data-label="System">@entry.SystemId</td>
+                                <td class="p-4 align-middle @(entry.PointDelta > 0 ? "font-bold text-[#26b050]" : "font-bold text-destructive")" data-label="Delta">
                                     @(entry.PointDelta > 0 ? "+" : "")@entry.PointDelta
                                 </td>
-                                <td class="p-4 align-middle">@entry.Description</td>
-                                <td class="p-4 align-middle text-xs text-muted-foreground max-w-[150px] truncate" title="@entry.ReferenceId">@entry.ReferenceId</td>
+                                <td class="p-4 align-middle" data-label="Description">@entry.Description</td>
+                                <td class="p-4 align-middle text-xs text-muted-foreground max-w-[150px] truncate" data-label="Reference" title="@entry.ReferenceId">@entry.ReferenceId</td>
                             </tr>
                         }
                     </tbody>
