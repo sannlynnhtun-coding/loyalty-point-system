@@ -16,6 +16,8 @@ public interface IAdminService
     Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus);
     Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null);
     Task<PagedResult<AdminLedgerEntryDto>> SearchLedgerPagedAsync(LedgerSearchFilterDto filter);
+    Task<bool> DeleteRuleAsync(int ruleId);
+    Task<PagedResult<AdminRuleDto>> GetRulesPagedAsync(RuleSearchFilterDto filter);
     Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false);
 }
 
@@ -237,5 +239,55 @@ public class AdminService : IAdminService
             commandType: CommandType.StoredProcedure);
 
         return results.ToList();
+    }
+
+    public async Task<bool> DeleteRuleAsync(int ruleId)
+    {
+        var rule = await _dbContext.LoyaltyRules.FindAsync(ruleId);
+        if (rule == null) return false;
+
+        _dbContext.LoyaltyRules.Remove(rule);
+        await _dbContext.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<PagedResult<AdminRuleDto>> GetRulesPagedAsync(RuleSearchFilterDto filter)
+    {
+        var query = _dbContext.LoyaltyRules.AsQueryable();
+
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query = query.Where(r => r.SystemId == filter.SystemId);
+        }
+
+        if (!string.IsNullOrEmpty(filter.EventKey))
+        {
+            query = query.Where(r => r.EventKey.Contains(filter.EventKey));
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(r => r.Id)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .Select(r => new AdminRuleDto
+            {
+                Id = r.Id,
+                SystemId = r.SystemId ?? string.Empty,
+                EventKey = r.EventKey,
+                CalculationType = r.CalculationType,
+                Value = r.Value,
+                IsActive = r.IsActive ?? false
+            })
+            .ToListAsync();
+
+        return new PagedResult<AdminRuleDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = filter.Page,
+            PageSize = filter.PageSize
+        };
     }
 }

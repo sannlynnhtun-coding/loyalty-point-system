@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace LoyaltySystem.Database.AppDbContextModels;
@@ -12,6 +12,8 @@ public partial class LoyaltySystem
     public Guid? ApiKey { get; set; }
 
     public DateTime? CreatedAt { get; set; }
+    public string? Password { get; set; }
+
 
     public virtual ICollection<LoyaltyAccount> LoyaltyAccounts { get; set; } = new List<LoyaltyAccount>();
 

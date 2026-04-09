@@ -1,0 +1,110 @@
+@namespace LoyaltySystem.App.Components.Layout
+
+<div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 pb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div class="text-sm text-muted-foreground order-2 sm:order-1">
+        Showing 
+        <span class="font-semibold text-foreground">@(_totalCount == 0 ? 0 : (_currentPage - 1) * _pageSize + 1)</span> 
+        to 
+        <span class="font-semibold text-foreground">@(Math.Min(_currentPage * _pageSize, _totalCount))</span> 
+        of 
+        <span class="font-semibold text-foreground">@_totalCount</span> entries
+    </div>
+    
+    <div class="flex items-center space-x-1.5 order-1 sm:order-2">
+        <button @onclick="() => OnPageChanged.InvokeAsync(_currentPage - 1)" 
+                disabled="@(_currentPage <= 1 || IsLoading)"
+                class="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 w-9 shadow-sm active:scale-95"
+                title="Previous Page">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+
+        <div class="flex items-center gap-1">
+            @foreach (var pageNum in GetPageNumbers())
+            {
+                if (pageNum == -1)
+                {
+                    <span class="flex items-center justify-center w-8 h-9 text-muted-foreground select-none">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="opacity-50"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                    </span>
+                }
+                else
+                {
+                    var isCurrent = pageNum == _currentPage;
+                    <button @onclick="() => OnPageChanged.InvokeAsync(pageNum)"
+                            disabled="@IsLoading"
+                            class="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-9 min-w-[36px] px-2 shadow-sm active:scale-95 @(isCurrent ? "bg-primary text-primary-foreground shadow-primary/20 shadow-md ring-1 ring-primary/20" : "border border-input bg-background hover:bg-accent hover:text-accent-foreground")">
+                        @pageNum
+                    </button>
+                }
+            }
+        </div>
+
+        <button @onclick="() => OnPageChanged.InvokeAsync(_currentPage + 1)" 
+                disabled="@(_currentPage * _pageSize >= _totalCount || IsLoading)"
+                class="inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 w-9 shadow-sm active:scale-95"
+                title="Next Page">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int CurrentPage { get; set; }
+    [Parameter] public int TotalCount { get; set; }
+    [Parameter] public int PageSize { get; set; }
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+
+    private int _currentPage => CurrentPage;
+    private int _totalCount => TotalCount;
+    private int _pageSize => PageSize;
+
+    private List<int> GetPageNumbers()
+    {
+        var totalPages = (int)Math.Ceiling((double)_totalCount / Math.Max(1, _pageSize));
+        var pages = new List<int>();
+        
+        if (totalPages <= 7)
+        {
+            for (int i = 1; i <= totalPages; i++) pages.Add(i);
+        }
+        else
+        {
+            // Always show first page
+            pages.Add(1);
+
+            if (_currentPage > 4)
+            {
+                pages.Add(-1); // Start ellipsis
+            }
+
+            var start = Math.Max(2, _currentPage - 2);
+            var end = Math.Min(totalPages - 1, _currentPage + 2);
+
+            // Adjust start/end to ensure we always show at least a certain number of pages
+            if (_currentPage <= 4)
+            {
+                end = 5;
+            }
+            if (_currentPage >= totalPages - 3)
+            {
+                start = totalPages - 4;
+            }
+
+            for (int i = start; i <= end; i++)
+            {
+                if (!pages.Contains(i)) pages.Add(i);
+            }
+
+            if (_currentPage < totalPages - 3)
+            {
+                pages.Add(-1); // End ellipsis
+            }
+
+            // Always show last page
+            if (!pages.Contains(totalPages)) pages.Add(totalPages);
+        }
+        
+        return pages;
+    }
+}

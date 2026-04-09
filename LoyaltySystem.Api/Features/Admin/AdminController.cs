@@ -27,6 +27,13 @@ public class AdminController : ControllerBase
         return Ok(rules);
     }
 
+    [HttpGet("rules/paged")]
+    public async Task<IActionResult> GetRulesPaged([FromQuery] RuleSearchFilterDto filter)
+    {
+        var result = await _adminService.GetRulesPagedAsync(filter);
+        return Ok(result);
+    }
+
     [HttpPost("rules")]
     public async Task<IActionResult> CreateRule([FromBody] AdminRuleDto dto)
     {
@@ -35,6 +42,15 @@ public class AdminController : ControllerBase
 
         var newRule = await _adminService.CreateRuleAsync(dto);
         return Created("", newRule);
+    }
+
+    [HttpDelete("rules/{id}")]
+    public async Task<IActionResult> DeleteRule(int id)
+    {
+        var success = await _adminService.DeleteRuleAsync(id);
+        if (!success) return NotFound("Rule not found.");
+
+        return Ok();
     }
 
     [HttpGet("redemptions/pending")]

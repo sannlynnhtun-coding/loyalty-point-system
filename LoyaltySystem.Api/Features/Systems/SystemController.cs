@@ -20,6 +20,13 @@ public class SystemController : ControllerBase
         return Ok(systems);
     }
 
+    [HttpGet("paged")]
+    public async Task<IActionResult> GetSystemsPaged([FromQuery] SystemSearchFilterDto filter)
+    {
+        var result = await _systemService.GetSystemsPagedAsync(filter);
+        return Ok(result);
+    }
+
     [HttpPost]
     public async Task<IActionResult> CreateSystem([FromBody] CreateSystemRequest request)
     {
@@ -33,7 +40,33 @@ public class SystemController : ControllerBase
         {
             return Conflict($"System with ID '{request.SystemId}' already exists.");
         }
+        return Ok(newSystem);
+    }
 
-        return CreatedAtAction(nameof(GetSystems), new { id = newSystem.SystemId }, newSystem);
+    [HttpPut("{systemId}")]
+    public async Task<IActionResult> UpdateSystem(string systemId, [FromBody] UpdateSystemRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.DisplayName))
+        {
+            return BadRequest("DisplayName is required.");
+        }
+
+        var updated = await _systemService.UpdateSystemAsync(systemId, request);
+        if (!updated)
+        {
+            return NotFound($"System with ID '{systemId}' not found.");
+        }
+        return NoContent();
+    }
+
+    [HttpDelete("{systemId}")]
+    public async Task<IActionResult> DeleteSystem(string systemId)
+    {
+        var deleted = await _systemService.DeleteSystemAsync(systemId);
+        if (!deleted)
+        {
+            return NotFound($"System with ID '{systemId}' not found.");
+        }
+        return NoContent();
     }
 }

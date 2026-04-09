@@ -40,6 +40,21 @@ public class LoyaltyApiClient
         return null;
     }
 
+    public async Task<bool> DeleteRuleAsync(int ruleId)
+    {
+        var response = await _http.DeleteAsync($"api/v1/admin/rules/{ruleId}");
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<PagedResult<AdminRuleDto>?> GetRulesPagedAsync(RuleSearchFilterDto filter)
+    {
+        var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
+        if (!string.IsNullOrEmpty(filter.SystemId)) query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+        if (!string.IsNullOrEmpty(filter.EventKey)) query += $"&eventKey={Uri.EscapeDataString(filter.EventKey)}";
+
+        return await _http.GetFromJsonAsync<PagedResult<AdminRuleDto>>($"api/v1/admin/rules/paged{query}");
+    }
+
     public async Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/admin/redemptions/pending");
@@ -106,6 +121,26 @@ public class LoyaltyApiClient
             return await response.Content.ReadFromJsonAsync<SystemDto>();
         }
         return null;
+    }
+
+    public async Task<bool> DeleteSystemAsync(string systemId)
+    {
+        var response = await _http.DeleteAsync($"api/v1/systems/{Uri.EscapeDataString(systemId)}");
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<PagedResult<SystemDto>?> GetSystemsPagedAsync(SystemSearchFilterDto filter)
+    {
+        var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
+        if (!string.IsNullOrEmpty(filter.SearchTerm)) query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
+
+        return await _http.GetFromJsonAsync<PagedResult<SystemDto>>($"api/v1/systems/paged{query}");
+    }
+
+    public async Task<bool> UpdateSystemAsync(string systemId, UpdateSystemRequest request)
+    {
+        var response = await _http.PutAsJsonAsync($"api/v1/systems/{Uri.EscapeDataString(systemId)}", request);
+        return response.IsSuccessStatusCode;
     }
 
     // --- ACCOUNTS ---
@@ -282,12 +317,27 @@ public class SystemDto
     public string DisplayName { get; set; } = string.Empty;
     public Guid? ApiKey { get; set; }
     public DateTime? CreatedAt { get; set; }
+    public string? Password { get; set; }
 }
 
 public class CreateSystemRequest
 {
     public string SystemId { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
+    public string? Password { get; set; }
+}
+
+public class UpdateSystemRequest
+{
+    public string DisplayName { get; set; } = string.Empty;
+    public string? Password { get; set; }
+}
+
+public class SystemSearchFilterDto
+{
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 12;
+    public string? SearchTerm { get; set; }
 }
 
 // === GENERIC DATATYPES ===
@@ -420,6 +470,14 @@ public class LedgerSearchFilterDto
     public int PageSize { get; set; } = 10;
     public string? SystemId { get; set; }
     public string UserId { get; set; } = string.Empty;
+}
+
+public class RuleSearchFilterDto
+{
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public string? SystemId { get; set; }
+    public string? EventKey { get; set; }
 }
 
 public class ReconciliationReportDto

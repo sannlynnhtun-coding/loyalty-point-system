@@ -32,7 +32,7 @@ public class RewardService : IRewardService
             .Select(r => new RewardDto
             {
                 Id = r.Id,
-                SystemId = r.SystemId,
+                SystemId = r.SystemId ?? "",
                 Name = r.Name,
                 Description = r.Description ?? "",
                 PointCost = r.PointCost,
@@ -70,7 +70,7 @@ public class RewardService : IRewardService
             .Select(r => new RewardDto
             {
                 Id = r.Id,
-                SystemId = r.SystemId,
+                SystemId = r.SystemId ?? "",
                 Name = r.Name,
                 Description = r.Description ?? "",
                 PointCost = r.PointCost,
@@ -96,7 +96,7 @@ public class RewardService : IRewardService
         return new RewardDto
         {
             Id = reward.Id,
-            SystemId = reward.SystemId,
+            SystemId = reward.SystemId ?? "",
             Name = reward.Name,
             Description = reward.Description ?? "",
             PointCost = reward.PointCost,

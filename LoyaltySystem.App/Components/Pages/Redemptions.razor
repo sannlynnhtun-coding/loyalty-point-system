@@ -178,32 +178,12 @@
                     </table>
                 </div>
 
-                @* Pagination *@
-                <div class="flex items-center justify-between px-4 py-3 border-t">
-                    <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                        <div>
-                            <p class="text-sm text-muted-foreground">
-                                Showing page <span class="font-medium">@historyFilter.Page</span> of <span class="font-medium">@(Math.Max(1, (int)Math.Ceiling((double)historyResult.TotalCount / historyFilter.PageSize)))</span>
-                                &nbsp;(<span class="font-medium">@historyResult.TotalCount</span> total)
-                            </p>
-                        </div>
-                        <div>
-                            <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                                <button disabled="@(historyFilter.Page <= 1)" @onclick="HistoryPrevPage" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-input bg-background text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50">
-                                    <span class="sr-only">Previous</span>
-                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                        <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
-                                    </svg>
-                                </button>
-                                <button disabled="@(historyFilter.Page * historyFilter.PageSize >= historyResult.TotalCount)" @onclick="HistoryNextPage" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-input bg-background text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50">
-                                    <span class="sr-only">Next</span>
-                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
-                                    </svg>
-                                </button>
-                            </nav>
-                        </div>
-                    </div>
+                <div class="px-4 border-t">
+                    <Pagination CurrentPage="@historyFilter.Page" 
+                                TotalCount="@(historyResult?.TotalCount ?? 0)" 
+                                PageSize="@historyFilter.PageSize" 
+                                IsLoading="@isHistoryLoading" 
+                                OnPageChanged="ChangeHistoryPage" />
                 </div>
             </div>
         }
@@ -364,22 +344,10 @@
         await LoadHistory();
     }
 
-    private async Task HistoryNextPage()
+    private async Task ChangeHistoryPage(int newPage)
     {
-        if (historyResult != null && historyFilter.Page * historyFilter.PageSize < historyResult.TotalCount)
-        {
-            historyFilter.Page++;
-            await LoadHistory();
-        }
-    }
-
-    private async Task HistoryPrevPage()
-    {
-        if (historyFilter.Page > 1)
-        {
-            historyFilter.Page--;
-            await LoadHistory();
-        }
+        historyFilter.Page = newPage;
+        await LoadHistory();
     }
 
     private string GetStatusClasses(string status) => status switch

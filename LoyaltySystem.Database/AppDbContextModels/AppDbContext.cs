@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,10 +6,6 @@ namespace LoyaltySystem.Database.AppDbContextModels;
 
 public partial class AppDbContext : DbContext
 {
-    public AppDbContext()
-    {
-    }
-
     public AppDbContext(DbContextOptions<AppDbContext> options)
         : base(options)
     {
@@ -68,7 +64,7 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => new { e.AccountId, e.EventKey, e.ReferenceId }, "UQ_Ledger_Reference")
                 .IsUnique()
-                .HasFilter("[ReferenceId] IS NOT NULL");
+                .HasFilter("([ReferenceId] IS NOT NULL)");
 
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.Description).HasMaxLength(255);
@@ -87,6 +83,7 @@ public partial class AppDbContext : DbContext
             entity.HasKey(e => e.Id).HasName("PK__LoyaltyR__3214EC07FF0D0E7B");
 
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.Notes).HasMaxLength(500);
             entity.Property(e => e.RedeemedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.Status)
                 .HasMaxLength(20)
@@ -142,6 +139,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.ApiKey).HasDefaultValueSql("(newid())");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.DisplayName).HasMaxLength(100);
+            entity.Property(e => e.Password).IsUnicode(true);
         });
 
         OnModelCreatingPartial(modelBuilder);

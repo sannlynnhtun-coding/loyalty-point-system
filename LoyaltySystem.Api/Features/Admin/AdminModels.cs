@@ -71,3 +71,11 @@ public class LedgerSearchFilterDto
     public string? SystemId { get; set; }
     public string UserId { get; set; } = string.Empty;
 }
+
+public class RuleSearchFilterDto
+{
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public string? SystemId { get; set; }
+    public string? EventKey { get; set; }
+}
