@@ -5,13 +5,13 @@
 @implements IDisposable
 
 <div class="relative w-full max-w-[220px]">
-    <select class="flex h-10 w-full items-center justify-between whitespace-nowrap rounded-lg border border-border/50 bg-background/50 backdrop-blur-md px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:cursor-not-allowed disabled:opacity-50 appearance-none pr-8 transition-all hover:bg-background font-medium" @onchange="OnSystemChanged">
+    <select class="flex h-10 w-full items-center justify-between whitespace-nowrap rounded-lg border border-border/50 bg-background/50 backdrop-blur-md px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:cursor-not-allowed disabled:opacity-50 appearance-none pr-8 transition-all hover:bg-background font-medium" @onchange="OnSystemChanged" value="@(SystemState.SelectedSystemId ?? string.Empty)">
         <option value="">All Systems</option>
         @if (Systems != null)
         {
             @foreach (var system in Systems)
             {
-                <option value="@system.SystemId" selected="@(SystemState.SelectedSystemId == system.SystemId)">
+                <option value="@system.SystemId">
                     @system.DisplayName
                 </option>
             }
@@ -27,17 +27,41 @@
 
     protected override async Task OnInitializedAsync()
     {
-        SystemState.OnChange += StateHasChanged;
-        try
-        {
-            Systems = await ApiClient.GetSystemsAsync();
-        }
-        catch { }
+        SystemState.OnChange += HandleStateChanged;
+        SystemState.OnSystemsChanged += HandleSystemsChanged;
+        await LoadSystemsAsync();
     }
 
     public void Dispose()
     {
-        SystemState.OnChange -= StateHasChanged;
+        SystemState.OnChange -= HandleStateChanged;
+        SystemState.OnSystemsChanged -= HandleSystemsChanged;
+    }
+
+    private async Task LoadSystemsAsync()
+    {
+        try
+        {
+            Systems = await ApiClient.GetSystemsAsync();
+        }
+        catch
+        {
+            Systems = new List<SystemDto>();
+        }
+    }
+
+    private void HandleStateChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void HandleSystemsChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadSystemsAsync();
+            StateHasChanged();
+        });
     }
 
     private void OnSystemChanged(ChangeEventArgs e)

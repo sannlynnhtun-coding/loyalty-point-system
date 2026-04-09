@@ -5,6 +5,7 @@ public class SystemStateService
     public string? SelectedSystemId { get; private set; }
 
     public event Action? OnChange;
+    public event Action? OnSystemsChanged;
 
     public void SetSystemId(string? systemId)
     {
@@ -16,4 +17,6 @@ public class SystemStateService
     }
 
     private void NotifyStateChanged() => OnChange?.Invoke();
+
+    public void NotifySystemsChanged() => OnSystemsChanged?.Invoke();
 }

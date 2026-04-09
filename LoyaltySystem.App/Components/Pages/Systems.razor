@@ -1,6 +1,7 @@
 @page "/systems"
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
+@inject SystemStateService SystemState
 
 <PageTitle>System Management</PageTitle>
 
@@ -155,9 +156,15 @@
             var result = await ApiClient.CreateSystemAsync(_newSystemRequest);
             if (result != null)
             {
+                var createdSystemId = string.IsNullOrWhiteSpace(result.SystemId)
+                    ? _newSystemRequest.SystemId
+                    : result.SystemId;
+
                 // Close modal and reset
                 _newSystemRequest = new();
                 await LoadSystems();
+                SystemState.SetSystemId(createdSystemId);
+                SystemState.NotifySystemsChanged();
                 // JS Interop to close modal programmatically omitted for brevity; 
                 // Using a hacky form submit approach works in Blazor SSR if interactive but Server side requires JS.
                 // Assuming InteractiveServer mode, we'll reload collection, user can close modal manually or we use JS.
