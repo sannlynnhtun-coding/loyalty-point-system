@@ -39,6 +39,9 @@ public class SystemService : ISystemService
 
     public async Task<PagedResult<SystemDto>> GetSystemsPagedAsync(SystemSearchFilterDto filter)
     {
+        if (filter.Page < 1) filter.Page = 1;
+        if (filter.PageSize < 1) filter.PageSize = 10;
+
         var query = _dbContext.LoyaltySystems.AsQueryable();
 
         if (!string.IsNullOrEmpty(filter.SearchTerm))

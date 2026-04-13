@@ -305,6 +305,7 @@
 
     private async Task ChangePage(int newPage)
     {
+        if (newPage < 1) return;
         _filter.Page = newPage;
         await LoadSystems();
     }
