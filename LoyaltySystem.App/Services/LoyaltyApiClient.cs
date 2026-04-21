@@ -33,17 +33,22 @@ public class LoyaltyApiClient
     public async Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto rule)
     {
         var response = await _http.PostAsJsonAsync("api/v1/admin/rules", rule);
-        if (response.IsSuccessStatusCode)
-        {
-            return await response.Content.ReadFromJsonAsync<AdminRuleDto>();
-        }
-        return null;
+        await EnsureSuccessAsync(response, "Failed to create rule.");
+        return await response.Content.ReadFromJsonAsync<AdminRuleDto>();
+    }
+
+    public async Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto rule)
+    {
+        var response = await _http.PutAsJsonAsync($"api/v1/admin/rules/{ruleId}", rule);
+        await EnsureSuccessAsync(response, "Failed to update rule.");
+        return true;
     }
 
     public async Task<bool> DeleteRuleAsync(int ruleId)
     {
         var response = await _http.DeleteAsync($"api/v1/admin/rules/{ruleId}");
-        return response.IsSuccessStatusCode;
+        await EnsureSuccessAsync(response, "Failed to delete rule.");
+        return true;
     }
 
     public async Task<PagedResult<AdminRuleDto>?> GetRulesPagedAsync(RuleSearchFilterDto filter)
@@ -201,19 +206,22 @@ public class LoyaltyApiClient
     public async Task<RewardDto?> CreateRewardAsync(CreateRewardDto request)
     {
         var response = await _http.PostAsJsonAsync("api/v1/rewards", request);
-        return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<RewardDto>() : null;
+        await EnsureSuccessAsync(response, "Failed to create reward.");
+        return await response.Content.ReadFromJsonAsync<RewardDto>();
     }
 
     public async Task<bool> UpdateRewardAsync(Guid id, UpdateRewardDto request)
     {
         var response = await _http.PutAsJsonAsync($"api/v1/rewards/{id}", request);
-        return response.IsSuccessStatusCode;
+        await EnsureSuccessAsync(response, "Failed to update reward.");
+        return true;
     }
 
     public async Task<bool> DeleteRewardAsync(Guid id)
     {
         var response = await _http.DeleteAsync($"api/v1/rewards/{id}");
-        return response.IsSuccessStatusCode;
+        await EnsureSuccessAsync(response, "Failed to delete reward.");
+        return true;
     }
 
     // --- CONSUMER ACTIONS (Events & Redemptions) ---
@@ -250,6 +258,28 @@ public class LoyaltyApiClient
         var errorContent = await response.Content.ReadAsStringAsync();
         throw new Exception(errorContent);
     }
+
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response, string fallbackMessage)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            return;
+        }
+
+        var message = await ReadErrorMessageAsync(response, fallbackMessage);
+        throw new InvalidOperationException(message);
+    }
+
+    private static async Task<string> ReadErrorMessageAsync(HttpResponseMessage response, string fallbackMessage)
+    {
+        var content = await response.Content.ReadAsStringAsync();
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return fallbackMessage;
+        }
+
+        return content.Trim().Trim('"');
+    }
 }
 
 // Wrapper responses for simple anonymous types returned by endpoints
@@ -282,6 +312,15 @@ public class DashboardStatsResponse
 public class AdminRuleDto
 {
     public int Id { get; set; }
+    public string SystemId { get; set; } = string.Empty;
+    public string EventKey { get; set; } = string.Empty;
+    public string CalculationType { get; set; } = string.Empty;
+    public decimal Value { get; set; }
+    public bool IsActive { get; set; }
+}
+
+public class UpdateRuleDto
+{
     public string SystemId { get; set; } = string.Empty;
     public string EventKey { get; set; } = string.Empty;
     public string CalculationType { get; set; } = string.Empty;

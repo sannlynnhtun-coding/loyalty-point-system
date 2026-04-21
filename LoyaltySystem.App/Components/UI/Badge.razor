@@ -1,0 +1,18 @@
+<span class="@BadgeClass" @attributes="AdditionalAttributes">
+    @ChildContent
+</span>
+
+@code {
+    [Parameter] public string Variant { get; set; } = "default";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string BadgeClass => $"{ResolveVariantClass()} {Class}".Trim();
+
+    private string ResolveVariantClass() => Variant.ToLowerInvariant() switch
+    {
+        "secondary" => "ui-badge-secondary",
+        _ => "ui-badge-default"
+    };
+}

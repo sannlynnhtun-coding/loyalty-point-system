@@ -1,0 +1,265 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 24 20% 98%;
+    --foreground: 355 18% 13%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 355 18% 13%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 355 18% 13%;
+
+    --primary: 357 68% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 24 14% 94%;
+    --secondary-foreground: 355 16% 22%;
+
+    --muted: 20 16% 95%;
+    --muted-foreground: 355 10% 43%;
+
+    --accent: 356 60% 95%;
+    --accent-foreground: 357 56% 28%;
+
+    --destructive: 0 78% 53%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 20 12% 88%;
+    --input: 20 12% 88%;
+    --ring: 357 68% 45%;
+
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 355 16% 9%;
+    --foreground: 24 18% 96%;
+
+    --card: 355 14% 11%;
+    --card-foreground: 24 18% 96%;
+
+    --popover: 355 14% 11%;
+    --popover-foreground: 24 18% 96%;
+
+    --primary: 357 74% 58%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 355 10% 17%;
+    --secondary-foreground: 24 18% 96%;
+
+    --muted: 355 10% 15%;
+    --muted-foreground: 24 10% 72%;
+
+    --accent: 357 28% 18%;
+    --accent-foreground: 357 72% 84%;
+
+    --destructive: 0 70% 52%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 355 10% 20%;
+    --input: 355 10% 20%;
+    --ring: 357 74% 58%;
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    background-image:
+      radial-gradient(circle at top left, hsl(var(--primary) / 0.07), transparent 26%),
+      radial-gradient(circle at bottom right, hsl(var(--accent-foreground) / 0.05), transparent 22%);
+  }
+}
+
+@layer components {
+  .premium-sidebar {
+    background-image:
+      linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.88)),
+      radial-gradient(circle at top, hsl(var(--primary) / 0.09), transparent 42%);
+  }
+
+  .premium-nav-link {
+    @apply relative overflow-hidden border border-transparent;
+  }
+
+  .premium-brand-title {
+    @apply text-primary;
+  }
+
+  .premium-nav-link::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    border-radius: 9999px;
+    background: hsl(var(--primary));
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .premium-nav-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, hsl(var(--primary) / 0.1), transparent 68%);
+    opacity: 0;
+    transition: opacity 200ms ease;
+    pointer-events: none;
+  }
+
+  .premium-nav-link.active::before,
+  .premium-nav-link.active::after {
+    opacity: 1;
+  }
+
+  .premium-nav-link.active {
+    color: hsl(var(--primary));
+    border-color: hsl(var(--primary) / 0.2);
+    background: linear-gradient(90deg, hsl(var(--primary) / 0.16), hsl(var(--primary) / 0.08));
+    box-shadow: 0 18px 40px hsl(var(--primary) / 0.12);
+  }
+
+  .ui-surface {
+    @apply rounded-2xl border border-border/60 bg-card/95 text-card-foreground shadow-soft backdrop-blur-sm;
+  }
+
+  .ui-card {
+    @apply ui-surface p-6;
+  }
+
+  .ui-card-header {
+    @apply mb-5 flex flex-col gap-1;
+  }
+
+  .ui-card-title {
+    @apply text-lg font-semibold tracking-tight;
+  }
+
+  .ui-card-description {
+    @apply text-sm text-muted-foreground;
+  }
+
+  .ui-input {
+    @apply flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .ui-label {
+    @apply text-sm font-medium text-foreground;
+  }
+
+  .ui-button {
+    @apply inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ring-offset-background;
+  }
+
+  .ui-button-default {
+    @apply ui-button h-10 bg-primary px-4 py-2 text-primary-foreground shadow-sm hover:bg-primary/90;
+  }
+
+  .ui-button-secondary {
+    @apply ui-button h-10 border border-input bg-background px-4 py-2 hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .ui-button-ghost {
+    @apply ui-button h-10 px-4 py-2 hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .ui-button-destructive {
+    @apply ui-button h-10 bg-destructive px-4 py-2 text-destructive-foreground hover:bg-destructive/90;
+  }
+
+  .ui-badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors;
+  }
+
+  .ui-badge-default {
+    @apply ui-badge border-transparent bg-primary/10 text-primary;
+  }
+
+  .ui-badge-secondary {
+    @apply ui-badge border-border bg-secondary text-secondary-foreground;
+  }
+}
+
+.valid.modified:not([type=checkbox]) {
+  outline: 1px solid #26b050;
+}
+
+.invalid {
+  outline: 1px solid #e50000;
+}
+
+.validation-message {
+  color: #e50000;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .responsive-table thead {
+    display: none;
+  }
+
+  .responsive-table tr {
+    display: block;
+    border: 1px solid hsl(var(--border));
+    margin-bottom: 1rem;
+    border-radius: var(--radius);
+    background: hsl(var(--card));
+    overflow: hidden;
+  }
+
+  .responsive-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid hsl(var(--border));
+    text-align: right;
+  }
+
+  .responsive-table td:last-child {
+    border-bottom: 0;
+    justify-content: flex-end;
+    background: hsl(var(--muted));
+  }
+
+  .responsive-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    text-align: left;
+    margin-right: 1rem;
+    color: hsl(var(--muted-foreground));
+    text-transform: uppercase;
+    font-size: 0.7rem;
+  }
+}
+
+#blazor-error-ui {
+  background: #ffdbdb;
+  bottom: 0;
+  box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+  color: #000;
+  display: none;
+  left: 0;
+  padding: 0.6rem 1.25rem;
+  position: fixed;
+  width: 100%;
+  z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+  cursor: pointer;
+  position: absolute;
+  right: 0.75rem;
+  top: 0.5rem;
+}

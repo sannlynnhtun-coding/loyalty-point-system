@@ -1,15 +1,16 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@inject IJSRuntime JSRuntime
 
 <div class="min-h-screen bg-background text-foreground flex flex-col md:flex-row w-full font-sans selection:bg-primary/30">
     
     <!-- Desktop Sidebar -->
-    <aside class="hidden md:flex flex-col w-64 border-r border-border/40 bg-card/40 backdrop-blur-2xl px-4 py-6 sticky top-0 h-screen overflow-y-auto shadow-[1px_0_40px_rgba(0,0,0,0.03)] dark:shadow-[1px_0_40px_rgba(255,215,0,0.03)] z-40">
+    <aside class="premium-sidebar hidden md:flex flex-col w-64 border-r border-border/40 backdrop-blur-2xl px-4 py-6 sticky top-0 h-screen overflow-y-auto shadow-[1px_0_40px_rgba(0,0,0,0.03)] dark:shadow-[1px_0_40px_hsla(357,78%,58%,0.08)] z-40">
         <NavMenu />
     </aside>
 
     <!-- Mobile Header -->
     <header class="md:hidden flex h-16 items-center justify-between border-b border-border/40 bg-background/60 backdrop-blur-2xl px-4 sticky top-0 z-50 shadow-sm">
-        <div class="flex items-center gap-2 font-bold tracking-tight text-lg">
+        <div class="flex items-center gap-2 font-bold tracking-tight text-lg premium-brand-title">
             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="h-5 w-5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
@@ -19,6 +20,16 @@
         </div>
         <div class="flex items-center gap-2">
             <SystemSwitcher />
+            <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground h-10 w-10 active:scale-95 border border-border/60 bg-background/70 backdrop-blur-sm" @onclick="ToggleThemeAsync" title="@ThemeToggleLabel" aria-label="@ThemeToggleLabel">
+                @if (isDarkMode)
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+                }
+                else
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+                }
+            </button>
             
             <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground h-10 w-10 active:scale-95" @onclick="ToggleNavMenu">
                 @if (collapseNavMenu)
@@ -40,10 +51,10 @@
         <div class="absolute inset-0 bg-background/80 backdrop-blur-sm transition-opacity duration-300 ease-in-out @(collapseNavMenu ? "opacity-0 invisible" : "opacity-100 visible pointer-events-auto")" @onclick="CloseNavMenu"></div>
         
         <!-- Drawer -->
-        <div class="absolute inset-y-0 left-0 w-[280px] bg-card border-r shadow-2xl transition-transform duration-300 ease-in-out transform @(collapseNavMenu ? "-translate-x-full" : "translate-x-0 pointer-events-auto")">
+        <div class="premium-sidebar absolute inset-y-0 left-0 w-[280px] border-r shadow-2xl transition-transform duration-300 ease-in-out transform @(collapseNavMenu ? "-translate-x-full" : "translate-x-0 pointer-events-auto")">
             <div class="flex flex-col h-full">
                 <div class="flex h-16 items-center px-6 border-b">
-                    <div class="flex items-center gap-2 font-bold tracking-tight text-lg">
+                    <div class="flex items-center gap-2 font-bold tracking-tight text-lg premium-brand-title">
                         <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="h-5 w-5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
@@ -66,7 +77,19 @@
     <main class="flex-1 flex flex-col w-full min-w-0">
         <!-- Desktop Topbar -->
         <div class="hidden md:flex h-16 items-center justify-end px-8 border-b border-border/40 bg-background/60 backdrop-blur-xl sticky top-0 z-30 shadow-sm">
-            <SystemSwitcher />
+            <div class="flex items-center gap-3">
+                <SystemSwitcher />
+                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground h-10 w-10 active:scale-95 border border-border/60 bg-background/70 backdrop-blur-sm" @onclick="ToggleThemeAsync" title="@ThemeToggleLabel" aria-label="@ThemeToggleLabel">
+                    @if (isDarkMode)
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+                    }
+                    else
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+                    }
+                </button>
+            </div>
         </div>
 
         <div class="flex-1 p-4 md:p-8 overflow-y-auto">
@@ -85,6 +108,27 @@
 
 @code {
     private bool collapseNavMenu = true;
+    private bool isDarkMode = true;
+    private string ThemeToggleLabel => isDarkMode ? "Switch to light mode" : "Switch to dark mode";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var currentTheme = await JSRuntime.InvokeAsync<string>("themeManager.getTheme");
+            isDarkMode = currentTheme != "light";
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            isDarkMode = true;
+        }
+    }
 
     private void ToggleNavMenu()
     {
@@ -96,6 +140,19 @@
         if (!collapseNavMenu)
         {
             collapseNavMenu = true;
+        }
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        try
+        {
+            var theme = await JSRuntime.InvokeAsync<string>("themeManager.toggleTheme");
+            isDarkMode = theme != "light";
+        }
+        catch
+        {
+            isDarkMode = !isDarkMode;
         }
     }
 }

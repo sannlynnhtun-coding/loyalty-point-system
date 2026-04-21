@@ -2,7 +2,6 @@
 @using LoyaltySystem.App.Services
 @using LoyaltySystem.App.Components.Layout
 @inject LoyaltyApiClient ApiClient
-@inject NavigationManager NavManager
 @inject SystemStateService SystemState
 @implements IDisposable
 
@@ -17,21 +16,45 @@
         <div class="flex items-center gap-2">
             <button @onclick="OpenCreateModal" class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 mr-2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                 </svg>
                 Create Reward
             </button>
         </div>
     </div>
 
-    @if (!string.IsNullOrWhiteSpace(deleteResultMessage))
+    @if (!string.IsNullOrWhiteSpace(resultMessage))
     {
-        <div class="rounded-md border px-3 py-2 text-sm @(isDeleteResultError ? "border-destructive/50 bg-destructive/5 text-destructive" : "border-[#26b050]/30 bg-[#26b050]/5 text-[#26b050]")">
-            @deleteResultMessage
+        <div class="rounded-md border px-3 py-2 text-sm @(isResultError ? "border-destructive/50 bg-destructive/5 text-destructive" : "border-[#26b050]/30 bg-[#26b050]/5 text-[#26b050]")">
+            @resultMessage
         </div>
     }
 
-    @if (isLoading)
+    @if (!string.IsNullOrWhiteSpace(loadErrorMessage))
+    {
+        <div class="rounded-md border border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            @loadErrorMessage
+        </div>
+    }
+
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="relative flex-1 md:max-w-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+            <input type="text" @bind="filter.SearchTerm" @bind:event="oninput" @onkeyup="HandleSearchKeyUp" placeholder="Search rewards..." class="flex h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
+        </div>
+        <div class="flex items-center gap-2">
+            <select value="@rewardStatusFilter" @onchange="OnRewardStatusChanged" class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                <option value="active">Active Only</option>
+                <option value="all">All Statuses</option>
+                <option value="inactive">Inactive Only</option>
+            </select>
+            <button @onclick="ReloadRewards" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground border border-input h-10 w-10">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading && pagedResult == null)
     {
         <div class="flex items-center justify-center p-8 text-muted-foreground">
             <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -45,7 +68,7 @@
     {
         <div class="rounded-xl border border-dashed p-8 text-center animate-in fade-in-50 duration-500">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="mx-auto h-12 w-12 text-muted-foreground/50 mb-4">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18" />
             </svg>
             <h3 class="text-lg font-medium">No rewards found</h3>
             <p class="text-sm text-muted-foreground mt-1 mb-4">Create a new reward to get started.</p>
@@ -91,7 +114,7 @@
                                     <div class="flex items-center gap-2 justify-end">
                                         <button @onclick="() => OpenEditModal(reward)" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8">
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                                              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
                                             </svg>
                                         </button>
                                         <button @onclick="() => OpenDeleteModal(reward)" title="Delete reward" aria-label="Delete reward" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-destructive/10 text-destructive h-8 w-8">
@@ -110,12 +133,12 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div class="px-4 border-t">
-                <Pagination CurrentPage="@filter.Page" 
-                            TotalCount="@(pagedResult?.TotalCount ?? 0)" 
-                            PageSize="@filter.PageSize" 
-                            IsLoading="@isLoading" 
+                <Pagination CurrentPage="@filter.Page"
+                            TotalCount="@(pagedResult?.TotalCount ?? 0)"
+                            PageSize="@filter.PageSize"
+                            IsLoading="@isLoading"
                             OnPageChanged="ChangePage" />
             </div>
         </div>
@@ -127,7 +150,7 @@
         <div class="flex flex-col space-y-1.5 p-6 border-b">
             <h3 class="font-semibold tracking-tight text-xl">@(isEditing ? "Edit Reward" : "Create New Reward")</h3>
         </div>
-        
+
         <div class="p-6 space-y-4">
             @if (!string.IsNullOrWhiteSpace(rewardFormError))
             {
@@ -136,11 +159,18 @@
                 </div>
             }
 
-            @if (!isEditing)
+            @if (isEditing)
             {
                 <div class="rounded-md bg-muted/50 border px-3 py-2">
                     <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">System ID</p>
-                    <p class="text-sm font-semibold">@(string.IsNullOrWhiteSpace(createSystemId) ? "No system selected" : createSystemId)</p>
+                    <p class="text-sm font-semibold">@modalReward.SystemId</p>
+                </div>
+            }
+            else
+            {
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID</label>
+                    <input type="text" value="@createSystemId" @oninput="OnRewardSystemIdInput" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. GenesisGym" />
                 </div>
             }
 
@@ -148,7 +178,7 @@
                 <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Name</label>
                 <input type="text" @bind="modalReward.Name" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. Free Coffee" />
             </div>
-            
+
             <div class="space-y-2">
                 <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Description</label>
                 <textarea @bind="modalReward.Description" class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="Description of the reward..."></textarea>
@@ -157,21 +187,36 @@
             <div class="grid grid-cols-2 gap-4">
                 <div class="space-y-2">
                     <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Point Cost</label>
-                    <input type="number" @bind="modalReward.PointCost" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
+                    <input type="number" @bind="modalReward.PointCost" min="1" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
                 </div>
                 <div class="space-y-2">
                     <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Stock Quantity</label>
-                    <input type="number" @bind="modalReward.StockQuantity" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
+                    <input type="number" @bind="modalReward.StockQuantity" min="0" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
                 </div>
             </div>
+
+            @if (isEditing)
+            {
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Status</label>
+                    <select @bind="modalReward.IsActive" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                        <option value="true">Active</option>
+                        <option value="false">Inactive</option>
+                    </select>
+                </div>
+            }
         </div>
-        
+
         <div class="flex items-center p-6 border-t gap-2 justify-end bg-muted/20">
-            <button type="button" @onclick="CloseModal" class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
+            <button type="button" @onclick="CloseModal" disabled="@isSavingReward" class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
                 Cancel
             </button>
-            <button type="button" @onclick="SaveReward" class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
-                @(isEditing ? "Save Changes" : "Create Reward")
+            <button type="button" @onclick="SaveReward" disabled="@isSavingReward" class="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
+                @if (isSavingReward)
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+                }
+                <span>@(isEditing ? "Save Changes" : "Create Reward")</span>
             </button>
         </div>
     </div>
@@ -208,7 +253,7 @@
             <button type="button" @onclick="ConfirmDeleteAsync" disabled="@isDeletingReward" class="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground hover:bg-destructive/90 h-10 px-4 py-2">
                 @if (isDeletingReward)
                 {
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
                 }
                 else
                 {
@@ -232,18 +277,21 @@
     private bool isEditing = false;
     private bool isDeleteModalOpen = false;
     private bool isDeletingReward = false;
+    private bool isSavingReward = false;
     private string? currentSystemId;
     private string createSystemId = string.Empty;
     private bool isRewardSystemIdOverridden = false;
+    private string rewardStatusFilter = "active";
     private string? rewardFormError;
     private string? deleteModalMessage;
-    private string? deleteResultMessage;
-    private bool isDeleteResultError = false;
+    private string? resultMessage;
+    private bool isResultError = false;
+    private string? loadErrorMessage;
     private RewardDto? rewardToDelete;
-    
+
     private PagedResult<RewardDto>? pagedResult;
-    private RewardSearchFilterDto filter = new() { Page = 1, PageSize = 10 };
-    
+    private readonly RewardSearchFilterDto filter = new() { Page = 1, PageSize = 10, IsActive = true };
+
     private RewardDto modalReward = new();
 
     protected override async Task OnInitializedAsync()
@@ -252,6 +300,7 @@
         currentSystemId = SystemState.SelectedSystemId;
         createSystemId = currentSystemId ?? string.Empty;
         filter.SystemId = currentSystemId;
+        filter.IsActive = true;
         await LoadData();
     }
 
@@ -267,6 +316,7 @@
         {
             createSystemId = currentSystemId ?? string.Empty;
         }
+
         filter.SystemId = currentSystemId;
         filter.Page = 1;
         await LoadData();
@@ -276,11 +326,29 @@
     private async Task LoadData()
     {
         isLoading = true;
+        loadErrorMessage = null;
         StateHasChanged();
-        
+
         try
         {
-            pagedResult = await ApiClient.GetRewardsAsync(filter);
+            pagedResult = await ApiClient.GetRewardsAsync(filter) ?? new PagedResult<RewardDto>
+            {
+                Items = Array.Empty<RewardDto>(),
+                TotalCount = 0,
+                Page = filter.Page,
+                PageSize = filter.PageSize
+            };
+        }
+        catch (Exception ex)
+        {
+            pagedResult = new PagedResult<RewardDto>
+            {
+                Items = Array.Empty<RewardDto>(),
+                TotalCount = 0,
+                Page = filter.Page,
+                PageSize = filter.PageSize
+            };
+            loadErrorMessage = GetFriendlyMessage(ex, "Failed to load rewards.");
         }
         finally
         {
@@ -288,10 +356,37 @@
             StateHasChanged();
         }
     }
-    
+
+    private async Task ReloadRewards()
+    {
+        filter.Page = 1;
+        await LoadData();
+    }
+
     private async Task ChangePage(int newPage)
     {
         filter.Page = newPage;
+        await LoadData();
+    }
+
+    private async Task HandleSearchKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await ReloadRewards();
+        }
+    }
+
+    private async Task OnRewardStatusChanged(ChangeEventArgs e)
+    {
+        rewardStatusFilter = e.Value?.ToString() ?? "active";
+        filter.IsActive = rewardStatusFilter switch
+        {
+            "inactive" => false,
+            "all" => null,
+            _ => true
+        };
+        filter.Page = 1;
         await LoadData();
     }
 
@@ -301,12 +396,13 @@
         rewardFormError = null;
         isRewardSystemIdOverridden = false;
         createSystemId = SystemState.SelectedSystemId ?? string.Empty;
-        modalReward = new RewardDto 
-        { 
-            PointCost = 100, 
+        modalReward = new RewardDto
+        {
+            PointCost = 100,
             StockQuantity = 100,
             IsActive = true
         };
+        isSavingReward = false;
         isModalOpen = true;
     }
 
@@ -314,22 +410,27 @@
     {
         isEditing = true;
         rewardFormError = null;
-        
-        // clone
         modalReward = new RewardDto
         {
             Id = reward.Id,
+            SystemId = reward.SystemId,
             Name = reward.Name,
             Description = reward.Description,
             PointCost = reward.PointCost,
             StockQuantity = reward.StockQuantity,
             IsActive = reward.IsActive
         };
+        isSavingReward = false;
         isModalOpen = true;
     }
 
     private void CloseModal()
     {
+        if (isSavingReward)
+        {
+            return;
+        }
+
         isModalOpen = false;
         rewardFormError = null;
     }
@@ -363,44 +464,58 @@
 
     private async Task SaveReward()
     {
-        rewardFormError = null;
-        
-        if (isEditing)
+        rewardFormError = ValidateRewardForm();
+        if (!string.IsNullOrWhiteSpace(rewardFormError))
         {
-            var updateDto = new UpdateRewardDto
-            {
-                Name = modalReward.Name,
-                Description = modalReward.Description,
-                PointCost = modalReward.PointCost,
-                StockQuantity = modalReward.StockQuantity,
-                IsActive = modalReward.IsActive
-            };
-            await ApiClient.UpdateRewardAsync(modalReward.Id, updateDto);
+            return;
         }
-        else
+
+        isSavingReward = true;
+
+        try
         {
-            var systemIdToUse = createSystemId.Trim();
-            if (string.IsNullOrWhiteSpace(systemIdToUse))
+            var trimmedName = modalReward.Name.Trim();
+            var trimmedDescription = string.IsNullOrWhiteSpace(modalReward.Description) ? null : modalReward.Description.Trim();
+
+            if (isEditing)
             {
-                rewardFormError = "System ID is required to create a reward.";
-                return;
+                await ApiClient.UpdateRewardAsync(modalReward.Id, new UpdateRewardDto
+                {
+                    Name = trimmedName,
+                    Description = trimmedDescription,
+                    PointCost = modalReward.PointCost,
+                    StockQuantity = modalReward.StockQuantity,
+                    IsActive = modalReward.IsActive
+                });
+                resultMessage = $"Reward \"{trimmedName}\" updated successfully.";
+            }
+            else
+            {
+                await ApiClient.CreateRewardAsync(new CreateRewardDto
+                {
+                    SystemId = createSystemId.Trim(),
+                    Name = trimmedName,
+                    Description = trimmedDescription,
+                    PointCost = modalReward.PointCost,
+                    StockQuantity = modalReward.StockQuantity
+                });
+                resultMessage = $"Reward \"{trimmedName}\" created successfully.";
             }
 
-            var createDto = new CreateRewardDto
-            {
-                SystemId = systemIdToUse,
-                Name = modalReward.Name,
-                Description = modalReward.Description,
-                PointCost = modalReward.PointCost,
-                StockQuantity = modalReward.StockQuantity
-            };
-            await ApiClient.CreateRewardAsync(createDto);
+            isResultError = false;
+            isModalOpen = false;
+            isRewardSystemIdOverridden = false;
+            createSystemId = SystemState.SelectedSystemId ?? string.Empty;
+            await ReloadRewardsAfterMutationAsync();
         }
-
-        isModalOpen = false;
-        isRewardSystemIdOverridden = false;
-        createSystemId = SystemState.SelectedSystemId ?? string.Empty;
-        await LoadData();
+        catch (Exception ex)
+        {
+            rewardFormError = GetFriendlyMessage(ex, isEditing ? "Failed to update reward." : "Failed to create reward.");
+        }
+        finally
+        {
+            isSavingReward = false;
+        }
     }
 
     private async Task ConfirmDeleteAsync()
@@ -415,38 +530,74 @@
 
         try
         {
-            var deleted = await ApiClient.DeleteRewardAsync(rewardToDelete.Id);
-            if (!deleted)
-            {
-                deleteModalMessage = "Failed to delete reward. Please try again.";
-                return;
-            }
-
             var deletedRewardName = rewardToDelete.Name;
-            var isLastItemOnPage = pagedResult?.Items?.Count() == 1;
+            var isLastItemOnPage = pagedResult?.Items.Count() == 1;
 
+            await ApiClient.DeleteRewardAsync(rewardToDelete.Id);
             isDeleteModalOpen = false;
             rewardToDelete = null;
+            deleteModalMessage = null;
 
             if (isLastItemOnPage && filter.Page > 1)
             {
                 filter.Page--;
             }
 
-            await LoadData();
-            deleteResultMessage = $"Reward \"{deletedRewardName}\" deleted successfully.";
-            isDeleteResultError = false;
+            await ReloadRewardsAfterMutationAsync();
+            resultMessage = $"Reward \"{deletedRewardName}\" deleted successfully.";
+            isResultError = false;
         }
         catch (Exception ex)
         {
-            deleteModalMessage = $"An error occurred while deleting reward: {ex.Message}";
-            deleteResultMessage = "Delete failed.";
-            isDeleteResultError = true;
+            deleteModalMessage = GetFriendlyMessage(ex, "Failed to delete reward.");
+            resultMessage = "Delete failed.";
+            isResultError = true;
         }
         finally
         {
             isDeletingReward = false;
         }
     }
-}
 
+    private async Task ReloadRewardsAfterMutationAsync()
+    {
+        await LoadData();
+
+        while (filter.Page > 1 && (pagedResult?.Items.Any() != true) && (pagedResult?.TotalCount ?? 0) > 0)
+        {
+            filter.Page--;
+            await LoadData();
+        }
+    }
+
+    private string? ValidateRewardForm()
+    {
+        if (!isEditing && string.IsNullOrWhiteSpace(createSystemId))
+        {
+            return "System ID is required to create a reward.";
+        }
+
+        if (string.IsNullOrWhiteSpace(modalReward.Name))
+        {
+            return "Reward name is required.";
+        }
+
+        if (modalReward.PointCost <= 0)
+        {
+            return "Point Cost must be greater than zero.";
+        }
+
+        if (modalReward.StockQuantity < 0)
+        {
+            return "Stock Quantity cannot be negative.";
+        }
+
+        return null;
+    }
+
+    private static string GetFriendlyMessage(Exception ex, string fallback)
+    {
+        var message = ex.Message?.Trim().Trim('"');
+        return string.IsNullOrWhiteSpace(message) ? fallback : message;
+    }
+}

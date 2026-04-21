@@ -1,71 +1,41 @@
-﻿<!DOCTYPE html>
-<html lang="en" data-theme="corporate">
+<!DOCTYPE html>
+<html lang="en" class="dark" data-theme="dark">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <!-- Tailwind CSS with custom Shadcn configuration -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio"></script>
     <script>
-      tailwind.config = {
-        darkMode: ["class"],
-        theme: {
-          extend: {
-            colors: {
-              border: "hsl(var(--border))",
-              input: "hsl(var(--input))",
-              ring: "hsl(var(--ring))",
-              background: "hsl(var(--background))",
-              foreground: "hsl(var(--foreground))",
-              primary: {
-                DEFAULT: "hsl(var(--primary))",
-                foreground: "hsl(var(--primary-foreground))",
-              },
-              secondary: {
-                DEFAULT: "hsl(var(--secondary))",
-                foreground: "hsl(var(--secondary-foreground))",
-              },
-              destructive: {
-                DEFAULT: "hsl(var(--destructive))",
-                foreground: "hsl(var(--destructive-foreground))",
-              },
-              muted: {
-                DEFAULT: "hsl(var(--muted))",
-                foreground: "hsl(var(--muted-foreground))",
-              },
-              accent: {
-                DEFAULT: "hsl(var(--accent))",
-                foreground: "hsl(var(--accent-foreground))",
-              },
-              popover: {
-                DEFAULT: "hsl(var(--popover))",
-                foreground: "hsl(var(--popover-foreground))",
-              },
-              card: {
-                DEFAULT: "hsl(var(--card))",
-                foreground: "hsl(var(--card-foreground))",
-              },
-            },
-            borderRadius: {
-              lg: "var(--radius)",
-              md: "calc(var(--radius) - 2px)",
-              sm: "calc(var(--radius) - 4px)",
-            }
+      (() => {
+        const storageKey = "loyalty-theme";
+        const root = document.documentElement;
+
+        const applyTheme = (theme) => {
+          const isDark = theme !== "light";
+          root.classList.toggle("dark", isDark);
+          root.setAttribute("data-theme", isDark ? "dark" : "light");
+          root.style.colorScheme = isDark ? "dark" : "light";
+          return isDark ? "dark" : "light";
+        };
+
+        const savedTheme = localStorage.getItem(storageKey);
+        const initialTheme = savedTheme === "light" ? "light" : "dark";
+        applyTheme(initialTheme);
+
+        window.themeManager = {
+          getTheme: () => root.classList.contains("dark") ? "dark" : "light",
+          setTheme: (theme) => {
+            const appliedTheme = applyTheme(theme);
+            localStorage.setItem(storageKey, appliedTheme);
+            return appliedTheme;
+          },
+          toggleTheme: () => {
+            const nextTheme = root.classList.contains("dark") ? "light" : "dark";
+            return window.themeManager.setTheme(nextTheme);
           }
-        }
-      }
+        };
+      })();
     </script>
-    <style type="text/tailwindcss">
-        @@layer base {
-            * {
-                @@apply border-border outline-ring/50;
-            }
-            body {
-                @@apply bg-background text-foreground;
-            }
-        }
-    </style>
     <link rel="stylesheet" href="app.css" />
     @* <link rel="stylesheet" href="LoyaltySystem.App.styles.css" /> *@
     <link rel="icon" type="image/png" href="favicon.png" />

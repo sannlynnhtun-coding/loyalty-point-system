@@ -2,7 +2,6 @@
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
-@inject IJSRuntime JS
 @implements IDisposable
 
 <PageTitle>Rule Engine</PageTitle>
@@ -15,36 +14,53 @@
                 Manage global event multiplier and processing logic.
             </p>
         </div>
-        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" @onpointerdown="PrepareRuleCreate" onclick="add_rule_modal.showModal()">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" @onclick="OpenCreateModal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
             Add New Rule
         </button>
     </div>
 
+    @if (!string.IsNullOrWhiteSpace(_resultMessage))
+    {
+        <div class="rounded-md border px-3 py-2 text-sm @(_isResultError ? "border-destructive/50 bg-destructive/5 text-destructive" : "border-[#26b050]/30 bg-[#26b050]/5 text-[#26b050]")">
+            @_resultMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_loadErrorMessage))
+    {
+        <div class="rounded-md border border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            @_loadErrorMessage
+        </div>
+    }
+
     <div class="flex items-center gap-4 mb-6">
         <div class="relative flex-1 max-w-sm">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" 
-                   class="flex h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" 
-                   placeholder="Search by event key..." 
-                   @bind="_filter.EventKey" 
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+            <input type="text"
+                   class="flex h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                   placeholder="Search by event key..."
+                   @bind="_filter.EventKey"
                    @bind:event="oninput"
                    @onkeyup="HandleSearchKeyUp" />
         </div>
+        <button class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground border border-input h-10 w-10" @onclick="ReloadRules">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+        </button>
     </div>
 
-    @if (_pagedResult == null)
+    @if (_isLoading && _pagedResult == null)
     {
         <div class="flex h-[400px] w-full items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
         </div>
     }
-    else if (!_pagedResult.Items.Any())
+    else if (_pagedResult == null || !_pagedResult.Items.Any())
     {
         <div class="rounded-lg border bg-card text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-            <h3 class="text-lg font-semibold">No active rules found.</h3>
-            <p class="text-sm text-muted-foreground mt-2">Click the Add New Rule button to configure your first event multiplier.</p>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
+            <h3 class="text-lg font-semibold">No rules found.</h3>
+            <p class="text-sm text-muted-foreground mt-2">Click Add New Rule to configure your first event multiplier.</p>
         </div>
     }
     else
@@ -84,7 +100,7 @@
                                     }
                                 </td>
                                 <td class="p-4 align-middle" data-label="Status">
-                                    @if (rule.IsActive == true)
+                                    @if (rule.IsActive)
                                     {
                                         <div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-primary text-primary-foreground">
                                             Active
@@ -99,12 +115,12 @@
                                 </td>
                                 <td class="p-4 align-middle" data-label="Actions">
                                     <div class="flex items-center gap-2 justify-end">
-                                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0" title="Edit (Not Implemented)">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0" title="Edit Rule" @onclick="() => OpenEditModal(rule)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>
                                             <span class="sr-only">Edit rule</span>
                                         </button>
-                                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-destructive/10 text-destructive h-8 w-8 p-0" title="Delete Rule" @onclick="() => DeleteRule(rule)">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-destructive/10 text-destructive h-8 w-8 p-0" title="Delete Rule" @onclick="() => OpenDeleteModal(rule)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>
                                             <span class="sr-only">Delete rule</span>
                                         </button>
                                     </div>
@@ -116,91 +132,168 @@
             </div>
 
             <div class="px-4 border-t">
-                <Pagination CurrentPage="@_filter.Page" 
-                            TotalCount="@(_pagedResult?.TotalCount ?? 0)" 
-                            PageSize="@_filter.PageSize" 
-                            IsLoading="@_isLoading" 
+                <Pagination CurrentPage="@_filter.Page"
+                            TotalCount="@(_pagedResult?.TotalCount ?? 0)"
+                            PageSize="@_filter.PageSize"
+                            IsLoading="@_isLoading"
                             OnPageChanged="ChangePage" />
             </div>
         </div>
     }
 </div>
 
-<!-- Add Rule Modal -->
-<dialog id="add_rule_modal" class="backdrop:bg-background/80 relative rounded-lg border bg-background text-foreground shadow-lg p-0 backdrop-blur-sm m-auto max-w-lg w-full">
-    <div class="p-6">
-        <div class="flex flex-col space-y-1.5 text-center sm:text-left mb-4">
-            <h3 class="text-lg font-semibold leading-none tracking-tight">Create Logic Rule</h3>
-            <p class="text-sm text-muted-foreground">Configure a new loyalty point generation rule.</p>
+@if (_isRuleModalOpen)
+{
+    <div class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-background border shadow-lg rounded-lg w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
+            <div class="flex flex-col space-y-1.5 p-6 border-b">
+                <h3 class="font-semibold tracking-tight text-xl">@(_isEditingRule ? "Edit Rule" : "Create Logic Rule")</h3>
+                <p class="text-sm text-muted-foreground">Configure loyalty point generation logic for a system event.</p>
+            </div>
+
+            <div class="p-6 space-y-4">
+                @if (!string.IsNullOrWhiteSpace(ruleFormError))
+                {
+                    <div class="rounded-md border border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                        @ruleFormError
+                    </div>
+                }
+
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID</label>
+                    <input type="text" placeholder="e.g. GenesisGym" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" value="@_ruleForm.SystemId" @oninput="OnRuleSystemIdInput" />
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Event Key</label>
+                    <input type="text" placeholder="e.g. PURCHASE, SIGNUP" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="_ruleForm.EventKey" />
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Calculation Type</label>
+                    <div class="relative w-full">
+                        <select class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none" @bind="_ruleForm.CalculationType">
+                            <option value="">Select type</option>
+                            <option value="Ratio">Ratio (Amount / Value)</option>
+                            <option value="Flat">Flat (Fixed Points)</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9" /></svg>
+                        </div>
+                    </div>
+                    @if (_ruleForm.CalculationType == "Ratio")
+                    {
+                        <div class="rounded-md bg-primary/5 border border-primary/20 px-3 py-2 mt-2">
+                            <p class="text-xs text-primary font-medium mb-1">Ratio Mode</p>
+                            <p class="text-xs text-muted-foreground">Points = EventValue / Value</p>
+                            <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">1000</span> means a customer spending <span class="font-semibold">5000 MMK</span> earns <span class="font-semibold text-primary">5 pts</span>.</p>
+                        </div>
+                    }
+                    else if (_ruleForm.CalculationType == "Flat")
+                    {
+                        <div class="rounded-md bg-[#26b050]/5 border border-[#26b050]/20 px-3 py-2 mt-2">
+                            <p class="text-xs text-[#26b050] font-medium mb-1">Flat Mode</p>
+                            <p class="text-xs text-muted-foreground">Points = Value (fixed amount per event)</p>
+                            <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">50</span> means every event grants <span class="font-semibold text-[#26b050]">50 pts</span>.</p>
+                        </div>
+                    }
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Value</label>
+                        <input type="number" placeholder="1000 or 50" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="_ruleForm.Value" step="0.01" min="0.01" />
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Status</label>
+                        <select class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="_ruleForm.IsActive">
+                            <option value="true">Active</option>
+                            <option value="false">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center p-6 border-t gap-2 justify-end bg-muted/20">
+                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2" type="button" @onclick="CloseRuleModal" disabled="@_isSavingRule">Cancel</button>
+                <button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" type="button" @onclick="SaveRule" disabled="@_isSavingRule">
+                    @if (_isSavingRule)
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+                    }
+                    <span>@(_isEditingRule ? "Save Changes" : "Create Rule")</span>
+                </button>
+            </div>
         </div>
-        <form method="dialog" class="space-y-4 py-4">
-            @if (!string.IsNullOrWhiteSpace(ruleFormError))
+    </div>
+}
+
+<div class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm transition-all duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in items-center justify-center p-4 @(_isDeleteModalOpen ? "flex" : "hidden")">
+    <div class="bg-background border shadow-lg rounded-lg w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+        <div class="flex flex-col space-y-1.5 p-6 border-b">
+            <h3 class="font-semibold tracking-tight text-xl text-destructive">Delete Rule</h3>
+            <p class="text-sm text-muted-foreground">This action cannot be undone.</p>
+        </div>
+
+        <div class="p-6 space-y-4">
+            @if (_ruleToDelete != null)
             {
-                <div class="rounded-md border border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-                    @ruleFormError
+                <div class="rounded-md border bg-muted/30 px-3 py-2 text-sm">
+                    <p><span class="font-medium">Event Key:</span> @_ruleToDelete.EventKey</p>
+                    <p><span class="font-medium">System:</span> @_ruleToDelete.SystemId</p>
                 </div>
             }
-            
-            <div class="space-y-2">
-                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID</label>
-                <input type="text" placeholder="e.g. GenesisGym" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" value="@NewRule.SystemId" @oninput="OnRuleSystemIdInput" />
-            </div>
 
-            <div class="space-y-2">
-                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Event Key</label>
-                <input type="text" placeholder="e.g. PURCHASE, SIGNUP" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="NewRule.EventKey" />
-            </div>
-
-            <div class="space-y-2">
-                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Calculation Type</label>
-                <div class="relative w-full">
-                    <select class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none" @bind="NewRule.CalculationType">
-                        <option value="" disabled selected>Select type</option>
-                        <option value="Ratio">Ratio (Amount / Value)</option>
-                        <option value="Flat">Flat (Fixed Points)</option>
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9"/></svg>
-                    </div>
+            @if (!string.IsNullOrWhiteSpace(_deleteModalMessage))
+            {
+                <div class="rounded-md border border-destructive/50 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                    @_deleteModalMessage
                 </div>
-                @if (NewRule.CalculationType == "Ratio")
-                {
-                    <div class="rounded-md bg-primary/5 border border-primary/20 px-3 py-2 mt-2">
-                        <p class="text-xs text-primary font-medium mb-1">📐 Ratio Mode</p>
-                        <p class="text-xs text-muted-foreground">Points = EventValue ÷ Value</p>
-                        <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">1000</span> → Customer spends <span class="font-semibold">5000 MMK</span>, earns <span class="font-semibold text-primary">5 pts</span></p>
-                    </div>
-                }
-                else if (NewRule.CalculationType == "Flat")
-                {
-                    <div class="rounded-md bg-[#26b050]/5 border border-[#26b050]/20 px-3 py-2 mt-2">
-                        <p class="text-xs text-[#26b050] font-medium mb-1">🎯 Flat Mode</p>
-                        <p class="text-xs text-muted-foreground">Points = Value (fixed amount per event)</p>
-                        <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">50</span> → Every event grants <span class="font-semibold text-[#26b050]">50 pts</span> regardless of amount</p>
-                    </div>
-                }
-            </div>
+            }
+        </div>
 
-            <div class="space-y-2">
-                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Value</label>
-                <input type="number" placeholder="1000 or 50" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="NewRule.Value" step="0.01" />
-            </div>
-
-            <div class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-4">
-                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 mt-2 sm:mt-0" type="button" onclick="add_rule_modal.close()">Cancel</button>
-                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" type="button" @onclick="CreateRule">Save Rule</button>
-            </div>
-        </form>
+        <div class="flex items-center p-6 border-t gap-2 justify-end bg-muted/20">
+            <button type="button" @onclick="CloseDeleteModal" disabled="@_isDeletingRule" class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
+                Cancel
+            </button>
+            <button type="button" @onclick="ConfirmDeleteAsync" disabled="@_isDeletingRule" class="inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground hover:bg-destructive/90 h-10 px-4 py-2">
+                @if (_isDeletingRule)
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+                }
+                else
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="14" y1="11" x2="14" y2="17" />
+                    </svg>
+                    <span>Delete</span>
+                }
+            </button>
+        </div>
     </div>
-</dialog>
+</div>
 
 @code {
     private PagedResult<AdminRuleDto>? _pagedResult;
-    private RuleSearchFilterDto _filter = new() { Page = 1, PageSize = 10 };
+    private readonly RuleSearchFilterDto _filter = new() { Page = 1, PageSize = 10 };
     private bool _isLoading;
-    private AdminRuleDto NewRule = new AdminRuleDto() { IsActive = true, CalculationType = "Ratio" };
-    private bool isRuleSystemIdOverridden = false;
+    private bool _isRuleModalOpen;
+    private bool _isEditingRule;
+    private bool _isSavingRule;
+    private bool _isRuleSystemIdOverridden;
+    private bool _isDeleteModalOpen;
+    private bool _isDeletingRule;
+    private AdminRuleDto _ruleForm = new() { IsActive = true, CalculationType = "Ratio" };
+    private AdminRuleDto? _ruleToDelete;
     private string? ruleFormError;
+    private string? _resultMessage;
+    private bool _isResultError;
+    private string? _loadErrorMessage;
+    private string? _deleteModalMessage;
 
     [SupplyParameterFromQuery(Name = "systemId")]
     public string? QuerySystemId { get; set; }
@@ -216,9 +309,7 @@
     protected override async Task OnInitializedAsync()
     {
         SystemState.OnChange += OnSystemStateChanged;
-
-        ResetRuleCreateForm();
-
+        ResetRuleForm();
         await LoadRules();
     }
 
@@ -229,10 +320,11 @@
 
     private async void OnSystemStateChanged()
     {
-        if (!isRuleSystemIdOverridden)
+        if (!_isEditingRule && !_isRuleSystemIdOverridden)
         {
-            NewRule.SystemId = SystemState.SelectedSystemId ?? string.Empty;
+            _ruleForm.SystemId = SystemState.SelectedSystemId ?? string.Empty;
         }
+
         _filter.SystemId = SystemState.SelectedSystemId;
         _filter.Page = 1;
         await LoadRules();
@@ -249,95 +341,256 @@
     {
         if (e.Key == "Enter")
         {
-            _filter.Page = 1;
-            await LoadRules();
+            await ReloadRules();
         }
+    }
+
+    private async Task ReloadRules()
+    {
+        _filter.Page = 1;
+        await LoadRules();
     }
 
     private async Task LoadRules()
     {
+        _isLoading = true;
+        _loadErrorMessage = null;
+        StateHasChanged();
+
         try
         {
-            _isLoading = true;
             _filter.SystemId = SystemState.SelectedSystemId;
-            _pagedResult = await ApiClient.GetRulesPagedAsync(_filter);
+            _pagedResult = await ApiClient.GetRulesPagedAsync(_filter) ?? new PagedResult<AdminRuleDto>
+            {
+                Items = Array.Empty<AdminRuleDto>(),
+                TotalCount = 0,
+                Page = _filter.Page,
+                PageSize = _filter.PageSize
+            };
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _pagedResult = new PagedResult<AdminRuleDto>
+            {
+                Items = Array.Empty<AdminRuleDto>(),
+                TotalCount = 0,
+                Page = _filter.Page,
+                PageSize = _filter.PageSize
+            };
+            _loadErrorMessage = GetFriendlyMessage(ex, "Failed to load rules.");
+        }
         finally
         {
             _isLoading = false;
+            StateHasChanged();
         }
     }
 
-    private async Task CreateRule()
+    private void OpenCreateModal()
     {
+        ResetRuleForm();
+        _isEditingRule = false;
+        _isRuleModalOpen = true;
+    }
+
+    private void OpenEditModal(AdminRuleDto rule)
+    {
+        _isEditingRule = true;
+        _isRuleModalOpen = true;
+        _isSavingRule = false;
         ruleFormError = null;
-
-        if (string.IsNullOrWhiteSpace(NewRule.SystemId))
+        _ruleForm = new AdminRuleDto
         {
-            ruleFormError = "System ID is required to create a rule.";
+            Id = rule.Id,
+            SystemId = rule.SystemId,
+            EventKey = rule.EventKey,
+            CalculationType = rule.CalculationType,
+            Value = rule.Value,
+            IsActive = rule.IsActive
+        };
+        _isRuleSystemIdOverridden = !string.Equals(_ruleForm.SystemId, SystemState.SelectedSystemId ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    private void CloseRuleModal()
+    {
+        if (_isSavingRule)
+        {
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(NewRule.EventKey) || NewRule.Value <= 0)
+        _isRuleModalOpen = false;
+        ruleFormError = null;
+    }
+
+    private async Task SaveRule()
+    {
+        ruleFormError = ValidateRuleForm();
+        if (!string.IsNullOrWhiteSpace(ruleFormError))
         {
-            ruleFormError = "Event Key and Value are required to create a rule.";
             return;
         }
+
+        _isSavingRule = true;
 
         try
         {
-            var created = await ApiClient.CreateRuleAsync(NewRule);
-            if (created != null)
+            var trimmedSystemId = _ruleForm.SystemId.Trim();
+            var trimmedEventKey = _ruleForm.EventKey.Trim();
+
+            if (_isEditingRule)
             {
-                ResetRuleCreateForm();
-                await LoadRules();
-                // Need JS interop to close modal in real app, simplified here.
+                await ApiClient.UpdateRuleAsync(_ruleForm.Id, new UpdateRuleDto
+                {
+                    SystemId = trimmedSystemId,
+                    EventKey = trimmedEventKey,
+                    CalculationType = _ruleForm.CalculationType,
+                    Value = _ruleForm.Value,
+                    IsActive = _ruleForm.IsActive
+                });
+                _resultMessage = $"Rule \"{trimmedEventKey}\" updated successfully.";
             }
             else
             {
-                ruleFormError = "Failed to create rule.";
+                await ApiClient.CreateRuleAsync(new AdminRuleDto
+                {
+                    SystemId = trimmedSystemId,
+                    EventKey = trimmedEventKey,
+                    CalculationType = _ruleForm.CalculationType,
+                    Value = _ruleForm.Value,
+                    IsActive = _ruleForm.IsActive
+                });
+                _resultMessage = $"Rule \"{trimmedEventKey}\" created successfully.";
             }
+
+            _isResultError = false;
+            _isRuleModalOpen = false;
+            await ReloadRulesAfterMutationAsync();
         }
-        catch
+        catch (Exception ex)
         {
-            ruleFormError = "An unexpected error occurred while creating the rule.";
+            ruleFormError = GetFriendlyMessage(ex, _isEditingRule ? "Failed to update rule." : "Failed to create rule.");
+        }
+        finally
+        {
+            _isSavingRule = false;
         }
     }
 
-    private async Task DeleteRule(AdminRuleDto rule)
+    private void OpenDeleteModal(AdminRuleDto rule)
     {
-        bool confirmed = await JS.InvokeAsync<bool>("confirm", $"Are you sure you want to delete the rule for '{rule.EventKey}' in system '{rule.SystemId}'?");
-        if (!confirmed) return;
+        _ruleToDelete = rule;
+        _deleteModalMessage = null;
+        _isDeletingRule = false;
+        _isDeleteModalOpen = true;
+    }
+
+    private void CloseDeleteModal()
+    {
+        if (_isDeletingRule)
+        {
+            return;
+        }
+
+        _isDeleteModalOpen = false;
+        _ruleToDelete = null;
+        _deleteModalMessage = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_ruleToDelete == null || _isDeletingRule)
+        {
+            return;
+        }
+
+        _isDeletingRule = true;
+        _deleteModalMessage = null;
 
         try
         {
-            var success = await ApiClient.DeleteRuleAsync(rule.Id);
-            if (success)
+            await ApiClient.DeleteRuleAsync(_ruleToDelete.Id);
+            if ((_pagedResult?.Items.Count() ?? 0) == 1 && _filter.Page > 1)
             {
-                await LoadRules();
-                await InvokeAsync(StateHasChanged);
+                _filter.Page--;
             }
+
+            var deletedEventKey = _ruleToDelete.EventKey;
+            _isDeleteModalOpen = false;
+            _ruleToDelete = null;
+
+            await ReloadRulesAfterMutationAsync();
+            _resultMessage = $"Rule \"{deletedEventKey}\" deleted successfully.";
+            _isResultError = false;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _deleteModalMessage = GetFriendlyMessage(ex, "Failed to delete rule.");
+        }
+        finally
+        {
+            _isDeletingRule = false;
+        }
     }
 
-    private void PrepareRuleCreate()
+    private async Task ReloadRulesAfterMutationAsync()
     {
-        ResetRuleCreateForm();
+        await LoadRules();
+
+        while (_filter.Page > 1 && (_pagedResult?.Items.Any() != true) && (_pagedResult?.TotalCount ?? 0) > 0)
+        {
+            _filter.Page--;
+            await LoadRules();
+        }
     }
 
-    private void ResetRuleCreateForm()
+    private void ResetRuleForm()
     {
-        NewRule = new AdminRuleDto { IsActive = true, CalculationType = "Ratio", SystemId = SystemState.SelectedSystemId ?? string.Empty };
-        isRuleSystemIdOverridden = false;
+        _ruleForm = new AdminRuleDto
+        {
+            IsActive = true,
+            CalculationType = "Ratio",
+            SystemId = SystemState.SelectedSystemId ?? string.Empty
+        };
+        _isRuleSystemIdOverridden = false;
+        _isSavingRule = false;
         ruleFormError = null;
     }
 
     private void OnRuleSystemIdInput(ChangeEventArgs e)
     {
-        NewRule.SystemId = e.Value?.ToString() ?? string.Empty;
-        isRuleSystemIdOverridden = true;
+        _ruleForm.SystemId = e.Value?.ToString() ?? string.Empty;
+        _isRuleSystemIdOverridden = true;
         ruleFormError = null;
+    }
+
+    private string? ValidateRuleForm()
+    {
+        if (string.IsNullOrWhiteSpace(_ruleForm.SystemId))
+        {
+            return "System ID is required.";
+        }
+
+        if (string.IsNullOrWhiteSpace(_ruleForm.EventKey))
+        {
+            return "Event Key is required.";
+        }
+
+        if (_ruleForm.CalculationType is not "Ratio" and not "Flat")
+        {
+            return "Calculation Type must be Ratio or Flat.";
+        }
+
+        if (_ruleForm.Value <= 0)
+        {
+            return "Value must be greater than zero.";
+        }
+
+        return null;
+    }
+
+    private static string GetFriendlyMessage(Exception ex, string fallback)
+    {
+        var message = ex.Message?.Trim().Trim('"');
+        return string.IsNullOrWhiteSpace(message) ? fallback : message;
     }
 }
