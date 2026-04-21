@@ -11,6 +11,7 @@ public interface IAdminService
     Task<DashboardStatsResponse> GetDashboardStatsAsync(string? systemId = null);
     Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null);
     Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto);
+    Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto dto);
     Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null);
     Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter);
     Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus);
@@ -63,17 +64,7 @@ public class AdminService : IAdminService
 
     public async Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto)
     {
-        // Ensure System Exists dynamically
-        var system = await _dbContext.LoyaltySystems.FindAsync(dto.SystemId);
-        if (system == null)
-        {
-            _dbContext.LoyaltySystems.Add(new LoyaltySystem.Database.AppDbContextModels.LoyaltySystem 
-            { 
-                SystemId = dto.SystemId, 
-                DisplayName = dto.SystemId 
-            });
-            await _dbContext.SaveChangesAsync();
-        }
+        await EnsureSystemExistsAsync(dto.SystemId);
 
         var newRule = new LoyaltyRule
         {
@@ -89,6 +80,23 @@ public class AdminService : IAdminService
 
         dto.Id = newRule.Id;
         return dto;
+    }
+
+    public async Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto dto)
+    {
+        var rule = await _dbContext.LoyaltyRules.FindAsync(ruleId);
+        if (rule == null) return false;
+
+        await EnsureSystemExistsAsync(dto.SystemId);
+
+        rule.SystemId = dto.SystemId;
+        rule.EventKey = dto.EventKey;
+        rule.CalculationType = dto.CalculationType;
+        rule.Value = dto.Value;
+        rule.IsActive = dto.IsActive;
+
+        await _dbContext.SaveChangesAsync();
+        return true;
     }
 
     public async Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null)
@@ -289,5 +297,22 @@ public class AdminService : IAdminService
             Page = filter.Page,
             PageSize = filter.PageSize
         };
+    }
+
+    private async Task EnsureSystemExistsAsync(string systemId)
+    {
+        var system = await _dbContext.LoyaltySystems.FindAsync(systemId);
+        if (system != null)
+        {
+            return;
+        }
+
+        _dbContext.LoyaltySystems.Add(new LoyaltySystem.Database.AppDbContextModels.LoyaltySystem
+        {
+            SystemId = systemId,
+            DisplayName = systemId
+        });
+
+        await _dbContext.SaveChangesAsync();
     }
 }

@@ -37,11 +37,23 @@ public class AdminController : ControllerBase
     [HttpPost("rules")]
     public async Task<IActionResult> CreateRule([FromBody] AdminRuleDto dto)
     {
-        if (string.IsNullOrEmpty(dto.SystemId) || string.IsNullOrEmpty(dto.EventKey) || dto.Value <= 0)
+        if (!IsValidRule(dto.SystemId, dto.EventKey, dto.CalculationType, dto.Value))
             return BadRequest("Invalid rule data.");
 
         var newRule = await _adminService.CreateRuleAsync(dto);
         return Created("", newRule);
+    }
+
+    [HttpPut("rules/{id}")]
+    public async Task<IActionResult> UpdateRule(int id, [FromBody] UpdateRuleDto dto)
+    {
+        if (!IsValidRule(dto.SystemId, dto.EventKey, dto.CalculationType, dto.Value))
+            return BadRequest("Invalid rule data.");
+
+        var success = await _adminService.UpdateRuleAsync(id, dto);
+        if (!success) return NotFound("Rule not found.");
+
+        return NoContent();
     }
 
     [HttpDelete("rules/{id}")]
@@ -99,5 +111,15 @@ public class AdminController : ControllerBase
     {
         var result = await _adminService.RunReconciliationAsync(systemId, autoRepair);
         return Ok(result);
+    }
+
+    private static bool IsValidRule(string? systemId, string? eventKey, string? calculationType, decimal value)
+    {
+        if (string.IsNullOrWhiteSpace(systemId) || string.IsNullOrWhiteSpace(eventKey) || value <= 0)
+        {
+            return false;
+        }
+
+        return calculationType is "Ratio" or "Flat";
     }
 }
