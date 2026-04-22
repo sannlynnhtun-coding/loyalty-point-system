@@ -169,6 +169,21 @@ public class LoyaltyApiClient
         return await _http.GetFromJsonAsync<PagedResult<AccountDto>>($"api/v1/accounts{query}");
     }
 
+    public async Task<AccountDto?> GetAccountByIdAsync(Guid id)
+    {
+        var response = await _http.GetAsync($"api/v1/accounts/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            return await response.Content.ReadFromJsonAsync<AccountDto>();
+        }
+        return null;
+    }
+
+    public async Task<List<AccountHistoryDto>> GetAccountHistoryAsync(Guid accountId)
+    {
+        return await _http.GetFromJsonAsync<List<AccountHistoryDto>>($"api/v1/accounts/{accountId}/history") ?? new List<AccountHistoryDto>();
+    }
+
     public async Task<AccountDto?> CreateAccountAsync(CreateAccountDto request)
     {
         var response = await _http.PostAsJsonAsync("api/v1/accounts", request);
@@ -416,6 +431,10 @@ public class AccountHistoryDto
     public string ReferenceId { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    public Guid? RewardId { get; set; }
+    public string? RewardName { get; set; }
+    public string? RedemptionStatus { get; set; }
+    public DateTime? RedeemedAt { get; set; }
 }
 
 public class AccountDto

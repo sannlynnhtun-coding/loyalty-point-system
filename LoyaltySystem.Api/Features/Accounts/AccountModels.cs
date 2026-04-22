@@ -17,6 +17,10 @@ public class AccountHistoryDto
     public string ReferenceId { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    public Guid? RewardId { get; set; }
+    public string? RewardName { get; set; }
+    public string? RedemptionStatus { get; set; }
+    public DateTime? RedeemedAt { get; set; }
 }
 
 public class AccountDto

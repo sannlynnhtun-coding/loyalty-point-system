@@ -95,6 +95,13 @@
                                 <td class="p-4 align-middle text-muted-foreground" data-label="Last Updated">@(account.UpdatedAt?.ToString("dd MMM yyyy") ?? "-")</td>
                                 <td class="p-4 align-middle" data-label="Actions">
                                     <div class="flex items-center gap-2 justify-end">
+                                        <a href="@BuildHistoryUrl(account)" title="View account history" aria-label="View account history" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-primary/10 text-primary h-8 w-8">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+                                                <path d="M3 3v5h5"></path>
+                                                <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
+                                                <path d="M12 7v5l4 2"></path>
+                                            </svg>
+                                        </a>
                                         <button @onclick="() => OpenEditModal(account)" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
                                                 <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>
@@ -313,6 +320,24 @@
     {
         filter.Page = newPage;
         await LoadData();
+    }
+
+    private static string BuildHistoryUrl(AccountDto account)
+    {
+        var baseUrl = $"/accounts/{account.Id}/history";
+        var queryParts = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(account.ExternalUserId))
+        {
+            queryParts.Add($"externalUserId={Uri.EscapeDataString(account.ExternalUserId)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(account.SystemId))
+        {
+            queryParts.Add($"systemId={Uri.EscapeDataString(account.SystemId)}");
+        }
+
+        return queryParts.Count == 0 ? baseUrl : $"{baseUrl}?{string.Join("&", queryParts)}";
     }
 
     private void OpenCreateModal()

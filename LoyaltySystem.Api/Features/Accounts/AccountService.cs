@@ -45,7 +45,7 @@ public class AccountService : IAccountService
 
     public async Task<List<AccountHistoryDto>> GetAccountHistoryAsync(Guid accountId)
     {
-        return await _dbContext.LoyaltyLedgers
+        var history = await _dbContext.LoyaltyLedgers
             .Where(l => l.AccountId == accountId)
             .OrderByDescending(l => l.CreatedAt)
             .Select(l => new AccountHistoryDto
@@ -58,6 +58,43 @@ public class AccountService : IAccountService
                 CreatedAt = l.CreatedAt ?? DateTime.UtcNow
             })
             .ToListAsync();
+
+        var redemptionIds = history
+            .Where(h => h.EventKey.Equals("REDEEM", StringComparison.OrdinalIgnoreCase) &&
+                        Guid.TryParse(h.ReferenceId, out _))
+            .Select(h => Guid.Parse(h.ReferenceId))
+            .Distinct()
+            .ToList();
+
+        if (redemptionIds.Count == 0)
+        {
+            return history;
+        }
+
+        var redemptions = await _dbContext.LoyaltyRedemptions
+            .Where(r => r.AccountId == accountId && redemptionIds.Contains(r.Id))
+            .Include(r => r.Reward)
+            .ToDictionaryAsync(r => r.Id);
+
+        foreach (var item in history)
+        {
+            if (!Guid.TryParse(item.ReferenceId, out var redemptionId))
+            {
+                continue;
+            }
+
+            if (!redemptions.TryGetValue(redemptionId, out var redemption))
+            {
+                continue;
+            }
+
+            item.RewardId = redemption.RewardId;
+            item.RewardName = redemption.Reward?.Name;
+            item.RedemptionStatus = redemption.Status;
+            item.RedeemedAt = redemption.RedeemedAt;
+        }
+
+        return history;
     }
 
     public async Task<PagedResult<AccountDto>> GetAccountsAsync(AccountSearchFilterDto filter)

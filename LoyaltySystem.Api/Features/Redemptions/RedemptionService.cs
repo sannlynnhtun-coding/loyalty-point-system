@@ -72,25 +72,27 @@ public class RedemptionService : IRedemptionService
             account.CurrentBalance -= reward.PointCost;
             reward.StockQuantity = (reward.StockQuantity ?? 0) - 1;
 
-            // Ledger Entry
-            var ledgerEntry = new LoyaltyLedger
-            {
-                AccountId = account.Id,
-                PointDelta = -reward.PointCost,
-                EventKey = "REDEEM",
-                Description = $"Exchanged points for {reward.Name}"
-            };
-            _dbContext.LoyaltyLedgers.Add(ledgerEntry);
-
             // Redemption Record
             var redemption = new LoyaltyRedemption
             {
+                Id = Guid.NewGuid(),
                 AccountId = account.Id,
                 RewardId = reward.Id,
                 Status = "Pending",
                 Notes = notes
             };
             _dbContext.LoyaltyRedemptions.Add(redemption);
+
+            // Ledger Entry
+            var ledgerEntry = new LoyaltyLedger
+            {
+                AccountId = account.Id,
+                PointDelta = -reward.PointCost,
+                EventKey = "REDEEM",
+                ReferenceId = redemption.Id.ToString(),
+                Description = $"Exchanged points for {reward.Name}"
+            };
+            _dbContext.LoyaltyLedgers.Add(ledgerEntry);
 
             await _dbContext.SaveChangesAsync();
             await transaction.CommitAsync();
