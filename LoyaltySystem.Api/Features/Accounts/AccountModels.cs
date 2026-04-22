@@ -12,6 +12,8 @@ public class LoyaltyAccountResponse
 public class AccountHistoryDto
 {
     public long Id { get; set; }
+    public Guid AccountId { get; set; }
+    public string ExternalUserId { get; set; } = string.Empty;
     public int PointDelta { get; set; }
     public string EventKey { get; set; } = string.Empty;
     public string ReferenceId { get; set; } = string.Empty;

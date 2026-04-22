@@ -24,9 +24,14 @@ public class AccountsController : ControllerBase
     }
 
     [HttpGet("{id}/history")]
-    public async Task<IActionResult> GetAccountHistory(Guid id)
+    public async Task<IActionResult> GetAccountHistory(string id, [FromHeader(Name = "x-system-id")] string? systemId)
     {
-        var history = await _accountService.GetAccountHistoryAsync(id);
+        if (!Guid.TryParse(id, out _) && string.IsNullOrWhiteSpace(systemId))
+        {
+            return BadRequest("x-system-id header is required when searching by ExternalUserId.");
+        }
+
+        var history = await _accountService.GetAccountHistoryAsync(id, systemId);
         return Ok(history);
     }
     

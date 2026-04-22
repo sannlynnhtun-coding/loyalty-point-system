@@ -1,0 +1,32 @@
+using Microsoft.OpenApi.Models;
+using Swashbuckle.AspNetCore.SwaggerGen;
+
+namespace LoyaltySystem.Api.Infrastructure;
+
+public class SystemIdHeaderFilter : IOperationFilter
+{
+    public void Apply(OpenApiOperation operation, OperationFilterContext context)
+    {
+        operation.Parameters ??= new List<OpenApiParameter>();
+
+        // Check if the parameter is already defined in the method signature (e.g. via [FromHeader])
+        var hasSystemIdHeader = operation.Parameters.Any(p => 
+            p.Name.Equals("x-system-id", StringComparison.OrdinalIgnoreCase) && 
+            p.In == ParameterLocation.Header);
+
+        if (!hasSystemIdHeader)
+        {
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                Name = "x-system-id",
+                In = ParameterLocation.Header,
+                Required = false, // Or set to true if it should be globally required in the UI
+                Schema = new OpenApiSchema
+                {
+                    Type = "string"
+                },
+                Description = "System Identifier for multi-tenant endpoints"
+            });
+        }
+    }
+}
