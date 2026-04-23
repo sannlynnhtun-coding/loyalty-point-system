@@ -36,16 +36,9 @@ public static class ConfigurationExtensions
 
         while (current is not null)
         {
-            var hasSolutionFile = current.GetFiles("*.sln").Any() || current.GetFiles("*.slnx").Any();
-            if (hasSolutionFile)
+            var configPath = Path.Combine(current.FullName, "Config");
+            if (Directory.Exists(configPath))
             {
-                var configPath = Path.Combine(current.FullName, "Config");
-                if (!Directory.Exists(configPath))
-                {
-                    throw new DirectoryNotFoundException(
-                        $"Config folder not found at expected solution root location: '{configPath}'.");
-                }
-
                 return configPath;
             }
 
@@ -53,6 +46,6 @@ public static class ConfigurationExtensions
         }
 
         throw new DirectoryNotFoundException(
-            "Unable to locate solution root. Ensure a .sln or .slnx file exists and Config folder is present.");
+            "Unable to locate the Config folder by walking up from the content root path.");
     }
 }
