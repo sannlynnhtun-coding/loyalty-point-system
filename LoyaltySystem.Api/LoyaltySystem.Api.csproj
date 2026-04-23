@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LoyaltySystem.Database\LoyaltySystem.Database.csproj" />
+    <ProjectReference Include="..\LoyaltySystem.Configuration\LoyaltySystem.Configuration.csproj" />
   </ItemGroup>
 
 </Project>

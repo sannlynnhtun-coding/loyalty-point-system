@@ -1,8 +1,14 @@
 <Solution>
+  <Folder Name="/.Config/">
+    <File Path="Config/appsettings.json" />
+    <File Path="Config/custom-setting-dev.json" />
+    <File Path="Config/custom-setting-prod.json" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path="README.md" />
   </Folder>
   <Project Path="LoyaltySystem.Api/LoyaltySystem.Api.csproj" />
   <Project Path="LoyaltySystem.App/LoyaltySystem.App.csproj" />
+  <Project Path="LoyaltySystem.Configuration/LoyaltySystem.Configuration.csproj" />
   <Project Path="LoyaltySystem.Database/LoyaltySystem.Database.csproj" />
 </Solution>

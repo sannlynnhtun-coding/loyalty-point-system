@@ -1,6 +1,8 @@
 using LoyaltySystem.App.Components;
+using LoyaltySystem.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddStageConfig();
 
 // Add services to the container.
 

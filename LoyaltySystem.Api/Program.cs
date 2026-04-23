@@ -1,9 +1,11 @@
 using LoyaltySystem.Api.Features.EventProcessing;
+using LoyaltySystem.Configuration;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddStageConfig();
 
 // Add services to the container.
 
