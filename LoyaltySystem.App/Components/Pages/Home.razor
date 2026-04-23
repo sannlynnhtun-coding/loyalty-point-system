@@ -7,20 +7,24 @@
 <PageTitle>Dashboard</PageTitle>
 
 <div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
-    <div class="flex items-center justify-between space-y-2 mb-6">
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-2">
         <div>
             <h2 class="text-3xl font-bold tracking-tight">Dashboard</h2>
             <p class="text-muted-foreground">
                 Universal Loyalty Engine Overview.
             </p>
         </div>
-        <Badge Variant="secondary" Class="hidden sm:inline-flex">Live Overview</Badge>
+        <div class="flex items-center gap-2">
+            <Badge Variant="secondary">Live Overview</Badge>
+            <select value="@selectedRangeDays" @onchange="OnRangeChanged" class="flex h-9 items-center justify-between rounded-md border border-input bg-background px-3 py-1 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                <option value="1">Today</option>
+                <option value="7">Last 7 Days</option>
+                <option value="30">Last 30 Days</option>
+            </select>
+        </div>
     </div>
 
-    <!-- Cards Grid -->
     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        
-        <!-- Total Systems Card -->
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
                 <h3 class="text-sm font-medium tracking-tight">Total Systems</h3>
@@ -32,7 +36,6 @@
             </div>
         </Card>
 
-        <!-- Users Card -->
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
                 <h3 class="text-sm font-medium tracking-tight">Users</h3>
@@ -44,7 +47,6 @@
             </div>
         </Card>
 
-        <!-- Active Rules Card -->
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
                 <h3 class="text-sm font-medium tracking-tight">Active Rules</h3>
@@ -56,7 +58,6 @@
             </div>
         </Card>
 
-        <!-- Pending Redemptions Card -->
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
                 <h3 class="text-sm font-medium tracking-tight">Pending Redemptions</h3>
@@ -67,7 +68,151 @@
                 <p class="text-xs text-muted-foreground mt-1">Awaiting fulfillment</p>
             </div>
         </Card>
+    </div>
 
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+            <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="text-sm font-medium tracking-tight">Issued Points</h3>
+            </div>
+            <div class="p-6 pt-0">
+                <div class="text-2xl font-bold text-[#26b050]">@IssuedPoints</div>
+                <p class="text-xs text-muted-foreground mt-1">Within selected range</p>
+            </div>
+        </Card>
+
+        <Card>
+            <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="text-sm font-medium tracking-tight">Redeemed Points</h3>
+            </div>
+            <div class="p-6 pt-0">
+                <div class="text-2xl font-bold text-destructive">@RedeemedPoints</div>
+                <p class="text-xs text-muted-foreground mt-1">Within selected range</p>
+            </div>
+        </Card>
+
+        <Card>
+            <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="text-sm font-medium tracking-tight">Net Points</h3>
+            </div>
+            <div class="p-6 pt-0">
+                <div class="text-2xl font-bold @(NetPointsMovement >= 0 ? "text-[#26b050]" : "text-destructive")">@NetPointsMovement</div>
+                <p class="text-xs text-muted-foreground mt-1">Issued minus redeemed</p>
+            </div>
+        </Card>
+
+        <Card>
+            <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="text-sm font-medium tracking-tight">Pending SLA</h3>
+            </div>
+            <div class="p-6 pt-0 space-y-1">
+                <div class="text-sm"><span class="font-semibold">Avg:</span> @AveragePendingAgeHours.ToString("0.0")h</div>
+                <div class="text-sm"><span class="font-semibold">Oldest:</span> @OldestPendingAgeHours.ToString("0.0")h</div>
+            </div>
+        </Card>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+        <Card>
+            <div class="ui-card-header">
+                <h3 class="text-sm font-medium tracking-tight">Top Event Keys</h3>
+                <p class="text-xs text-muted-foreground">Chart + table (selected range)</p>
+            </div>
+            <div class="p-6 pt-0 space-y-4">
+                @if (!TopEventKeys.Any())
+                {
+                    <p class="text-sm text-muted-foreground">No event activity in this range.</p>
+                }
+                else
+                {
+                    @foreach (var item in TopEventKeys)
+                    {
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="font-medium">@item.Label</span>
+                                <span class="text-muted-foreground">@item.Count</span>
+                            </div>
+                            <div class="h-2 rounded bg-muted">
+                                <div class="h-2 rounded bg-primary" style="width:@(GetBarWidth(item.Count, TopEventKeys))%"></div>
+                            </div>
+                        </div>
+                    }
+                    <div class="rounded-md border mt-3">
+                        <table class="w-full text-sm">
+                            <thead class="[&_tr]:border-b">
+                                <tr>
+                                    <th class="h-9 px-3 text-left text-xs text-muted-foreground">Event Key</th>
+                                    <th class="h-9 px-3 text-right text-xs text-muted-foreground">Count</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in TopEventKeys)
+                                {
+                                    <tr class="border-b last:border-0">
+                                        <td class="px-3 py-2">@item.Label</td>
+                                        <td class="px-3 py-2 text-right font-medium">@item.Count</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </Card>
+
+        <Card>
+            <div class="ui-card-header">
+                <h3 class="text-sm font-medium tracking-tight">Top Redeemed Rewards</h3>
+                <p class="text-xs text-muted-foreground">Chart + table (selected range)</p>
+            </div>
+            <div class="p-6 pt-0 space-y-4">
+                @if (!TopRewards.Any())
+                {
+                    <p class="text-sm text-muted-foreground">No reward redemptions in this range.</p>
+                }
+                else
+                {
+                    @foreach (var item in TopRewards)
+                    {
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="font-medium">@item.Label</span>
+                                <span class="text-muted-foreground">@item.Count</span>
+                            </div>
+                            <div class="h-2 rounded bg-muted">
+                                <div class="h-2 rounded bg-[#26b050]" style="width:@(GetBarWidth(item.Count, TopRewards))%"></div>
+                            </div>
+                        </div>
+                    }
+                    <div class="rounded-md border mt-3">
+                        <table class="w-full text-sm">
+                            <thead class="[&_tr]:border-b">
+                                <tr>
+                                    <th class="h-9 px-3 text-left text-xs text-muted-foreground">Reward</th>
+                                    <th class="h-9 px-3 text-right text-xs text-muted-foreground">Count</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in TopRewards)
+                                {
+                                    <tr class="border-b last:border-0">
+                                        <td class="px-3 py-2">@item.Label</td>
+                                        <td class="px-3 py-2 text-right font-medium">@item.Count</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </Card>
+    </div>
+
+    <div class="flex flex-wrap gap-2 pt-2">
+        <a href="/accounts" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View All Accounts</a>
+        <a href="/rules" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View All Rules</a>
+        <a href="/redemptions" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View All Redemptions</a>
+        <a href="/audit" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View Audit Logs</a>
     </div>
 </div>
 
@@ -76,6 +221,14 @@
     private int UserCount;
     private int RulesCount;
     private int PendingRedemptions;
+    private int selectedRangeDays = 7;
+    private int IssuedPoints;
+    private int RedeemedPoints;
+    private int NetPointsMovement;
+    private double AveragePendingAgeHours;
+    private double OldestPendingAgeHours;
+    private List<DashboardTopItemDto> TopEventKeys = new();
+    private List<DashboardTopItemDto> TopRewards = new();
 
     [SupplyParameterFromQuery(Name = "systemId")]
     public string? QuerySystemId { get; set; }
@@ -110,6 +263,7 @@
         try
         {
             var stats = await ApiClient.GetDashboardStatsAsync(SystemState.SelectedSystemId);
+            var insights = await ApiClient.GetDashboardInsightsAsync(selectedRangeDays, SystemState.SelectedSystemId);
             if (stats != null)
             {
                 SystemsCount = stats.SystemsCount;
@@ -117,10 +271,42 @@
                 RulesCount = stats.RulesCount;
                 PendingRedemptions = stats.PendingRedemptions;
             }
+
+            if (insights != null)
+            {
+                IssuedPoints = insights.IssuedPoints;
+                RedeemedPoints = insights.RedeemedPoints;
+                NetPointsMovement = insights.NetPointsMovement;
+                AveragePendingAgeHours = insights.AveragePendingAgeHours;
+                OldestPendingAgeHours = insights.OldestPendingAgeHours;
+                TopEventKeys = insights.TopEventKeys ?? new List<DashboardTopItemDto>();
+                TopRewards = insights.TopRewards ?? new List<DashboardTopItemDto>();
+            }
         }
         catch
         {
             // API not available yet
         }
+    }
+
+    private async Task OnRangeChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var days))
+        {
+            selectedRangeDays = days;
+            await LoadStats();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private static int GetBarWidth(int count, List<DashboardTopItemDto> items)
+    {
+        var max = items.Count == 0 ? 0 : items.Max(x => x.Count);
+        if (max <= 0)
+        {
+            return 0;
+        }
+
+        return (int)Math.Round(count * 100d / max);
     }
 }

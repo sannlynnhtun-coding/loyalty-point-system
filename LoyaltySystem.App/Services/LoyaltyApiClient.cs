@@ -13,8 +13,36 @@ public class LoyaltyApiClient
 
     public async Task<DashboardStatsResponse?> GetDashboardStatsAsync(string? systemId = null)
     {
-        var query = string.IsNullOrEmpty(systemId) ? "" : $"?systemId={Uri.EscapeDataString(systemId)}";
-        return await _http.GetFromJsonAsync<DashboardStatsResponse>($"api/v1/admin/stats{query}");
+        var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/admin/stats");
+        if (!string.IsNullOrEmpty(systemId))
+        {
+            request.Headers.Add("x-system-id", systemId);
+        }
+
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<DashboardStatsResponse>();
+    }
+
+    public async Task<DashboardInsightsResponse?> GetDashboardInsightsAsync(int days, string? systemId = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"api/v1/admin/dashboard/insights?days={days}");
+        if (!string.IsNullOrEmpty(systemId))
+        {
+            request.Headers.Add("x-system-id", systemId);
+        }
+
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<DashboardInsightsResponse>();
     }
 
     public async Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null)
@@ -328,6 +356,23 @@ public class DashboardStatsResponse
     public int UserCount { get; set; }
     public int RulesCount { get; set; }
     public int PendingRedemptions { get; set; }
+}
+
+public class DashboardInsightsResponse
+{
+    public int IssuedPoints { get; set; }
+    public int RedeemedPoints { get; set; }
+    public int NetPointsMovement { get; set; }
+    public double AveragePendingAgeHours { get; set; }
+    public double OldestPendingAgeHours { get; set; }
+    public List<DashboardTopItemDto> TopEventKeys { get; set; } = new();
+    public List<DashboardTopItemDto> TopRewards { get; set; } = new();
+}
+
+public class DashboardTopItemDto
+{
+    public string Label { get; set; } = string.Empty;
+    public int Count { get; set; }
 }
 
 public class AdminRuleDto

@@ -8,6 +8,23 @@ public class DashboardStatsResponse
     public int PendingRedemptions { get; set; }
 }
 
+public class DashboardInsightsResponse
+{
+    public int IssuedPoints { get; set; }
+    public int RedeemedPoints { get; set; }
+    public int NetPointsMovement { get; set; }
+    public double AveragePendingAgeHours { get; set; }
+    public double OldestPendingAgeHours { get; set; }
+    public List<DashboardTopItemDto> TopEventKeys { get; set; } = new();
+    public List<DashboardTopItemDto> TopRewards { get; set; } = new();
+}
+
+public class DashboardTopItemDto
+{
+    public string Label { get; set; } = string.Empty;
+    public int Count { get; set; }
+}
+
 public class AdminRuleDto
 {
     public int Id { get; set; }

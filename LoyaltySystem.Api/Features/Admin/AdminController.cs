@@ -14,10 +14,19 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("stats")]
-    public async Task<IActionResult> GetDashboardStats([FromQuery] string? systemId)
+    public async Task<IActionResult> GetDashboardStats([FromHeader(Name = "x-system-id")] string? systemId)
     {
         var stats = await _adminService.GetDashboardStatsAsync(systemId);
         return Ok(stats);
+    }
+
+    [HttpGet("dashboard/insights")]
+    public async Task<IActionResult> GetDashboardInsights(
+        [FromQuery] int days = 7,
+        [FromHeader(Name = "x-system-id")] string? systemId = null)
+    {
+        var insights = await _adminService.GetDashboardInsightsAsync(systemId, days);
+        return Ok(insights);
     }
 
     [HttpGet("rules")]
