@@ -12,7 +12,7 @@ public interface IAdminService
     Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null);
     Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto);
     Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto dto);
-    Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null);
+    Task<PagedResult<AdminRedemptionDto>> GetPendingRedemptionsPagedAsync(PendingRedemptionSearchFilterDto filter);
     Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter);
     Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus);
     Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null);
@@ -33,13 +33,17 @@ public class AdminService : IAdminService
 
     public async Task<DashboardStatsResponse> GetDashboardStatsAsync(string? systemId = null)
     {
-        var systemsCount = await _dbContext.LoyaltySystems.CountAsync();
+        var systemsCount = string.IsNullOrEmpty(systemId)
+            ? await _dbContext.LoyaltySystems.CountAsync()
+            : await _dbContext.LoyaltySystems.CountAsync(s => s.SystemId == systemId);
+        var userCount = await _dbContext.LoyaltyAccounts.CountAsync(a => string.IsNullOrEmpty(systemId) || a.SystemId == systemId);
         var rulesCount = await _dbContext.LoyaltyRules.CountAsync(r => r.IsActive == true && (string.IsNullOrEmpty(systemId) || r.SystemId == systemId));
         var pendingRedemptions = await _dbContext.LoyaltyRedemptions.Include(r => r.Account).CountAsync(r => r.Status == "Pending" && (string.IsNullOrEmpty(systemId) || (r.Account != null && r.Account.SystemId == systemId)));
 
         return new DashboardStatsResponse
         {
             SystemsCount = systemsCount,
+            UserCount = userCount,
             RulesCount = rulesCount,
             PendingRedemptions = pendingRedemptions
         };
@@ -99,13 +103,19 @@ public class AdminService : IAdminService
         return true;
     }
 
-    public async Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null)
+    public async Task<PagedResult<AdminRedemptionDto>> GetPendingRedemptionsPagedAsync(PendingRedemptionSearchFilterDto filter)
     {
-        return await _dbContext.LoyaltyRedemptions
+        var query = _dbContext.LoyaltyRedemptions
             .Include(r => r.Account)
             .Include(r => r.Reward)
-            .Where(r => r.Status == "Pending" && (string.IsNullOrEmpty(systemId) || (r.Account != null && r.Account.SystemId == systemId)))
-            .OrderBy(r => r.RedeemedAt)
+            .Where(r => r.Status == "Pending" && (string.IsNullOrEmpty(filter.SystemId) || (r.Account != null && r.Account.SystemId == filter.SystemId)));
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .OrderByDescending(r => r.RedeemedAt)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
             .Select(r => new AdminRedemptionDto
             {
                 Id = r.Id,
@@ -117,6 +127,14 @@ public class AdminService : IAdminService
                 RedeemedAt = r.RedeemedAt
             })
             .ToListAsync();
+
+        return new PagedResult<AdminRedemptionDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = filter.Page,
+            PageSize = filter.PageSize
+        };
     }
 
     public async Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus)

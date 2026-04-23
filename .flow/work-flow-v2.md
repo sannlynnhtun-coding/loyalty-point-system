@@ -172,3 +172,9 @@ CREATE TABLE LoyaltyRedemptions (
 | **Rule Engine** | Implements Ratio/Flat logic using `LoyaltyRules`. |
 | **FIFO Manager** | Selects `LoyaltyLedger` entries where `RemainingPoints > 0` ordered by `ExpiryDate`. |
 | **Audit Trail** | Guarantees every balance change has a corresponding Ledger entry. |
+
+### Agent Implementation Note
+
+- All AI agents must treat `x-system-id` as the primary and default tenant input.
+- Do not replace header-based tenant context with `systemId` query/body fields unless a specific endpoint contract explicitly requires query/body usage.
+- When both are present, header-based tenant resolution is the intended convention.

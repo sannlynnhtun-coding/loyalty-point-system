@@ -3,6 +3,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public class DashboardStatsResponse
 {
     public int SystemsCount { get; set; }
+    public int UserCount { get; set; }
     public int RulesCount { get; set; }
     public int PendingRedemptions { get; set; }
 }
@@ -71,6 +72,13 @@ public class RedemptionSearchFilterDto
     public string? SystemId { get; set; }
     public string? SearchTerm { get; set; }
     public string? Status { get; set; }
+}
+
+public class PendingRedemptionSearchFilterDto
+{
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public string? SystemId { get; set; }
 }
 
 public class LedgerSearchFilterDto

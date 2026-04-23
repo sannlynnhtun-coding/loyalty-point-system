@@ -66,10 +66,17 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("redemptions/pending")]
-    public async Task<IActionResult> GetPendingRedemptions([FromHeader(Name = "x-system-id")] string? systemId)
+    public async Task<IActionResult> GetPendingRedemptions(
+        [FromQuery] PendingRedemptionSearchFilterDto filter,
+        [FromHeader(Name = "x-system-id")] string? systemId)
     {
-        var redemptions = await _adminService.GetPendingRedemptionsAsync(systemId);
-        return Ok(redemptions);
+        if (string.IsNullOrWhiteSpace(filter.SystemId) && !string.IsNullOrWhiteSpace(systemId))
+        {
+            filter.SystemId = systemId;
+        }
+
+        var result = await _adminService.GetPendingRedemptionsPagedAsync(filter);
+        return Ok(result);
     }
 
     [HttpPut("redemptions/{id}/status")]

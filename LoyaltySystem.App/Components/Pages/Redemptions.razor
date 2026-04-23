@@ -29,13 +29,13 @@
     @if (activeTab == "Pending")
     {
         @* === PENDING TAB === *@
-        @if (RedemptionList == null)
+        @if (isPendingLoading)
         {
             <div class="flex h-[400px] w-full items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
             </div>
         }
-        else if (RedemptionList.Count == 0)
+        else if (pendingResult == null || !pendingResult.Items.Any())
         {
             <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground animate-in fade-in-50 zoom-in-95">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -47,32 +47,50 @@
         }
         else
         {
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                @foreach (var claim in RedemptionList)
-                {
-                    <div class="rounded-xl border bg-card text-card-foreground shadow-sm flex flex-col">
-                        <div class="flex flex-col space-y-1.5 p-6 pb-4">
-                            <div class="flex justify-between items-start">
-                                <h3 class="font-semibold leading-none tracking-tight text-primary">@claim.RewardName</h3>
-                                <div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">@claim.SystemId</div>
-                            </div>
-                        </div>
-                        
-                        <div class="p-6 pt-0 text-sm opacity-90 space-y-2 flex-grow">
-                            <p><span class="text-muted-foreground font-semibold">User:</span> @claim.ExternalUserId</p>
-                            <p><span class="text-muted-foreground font-semibold">Claimed:</span> @claim.RedeemedAt?.ToString("g")</p>
-                        </div>
-                        
-                        <div class="flex items-center p-6 pt-0 justify-end gap-2 mt-auto">
-                            <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-destructive hover:text-destructive-foreground h-9 rounded-md px-3" @onclick='() => UpdateStatus(claim.Id, "Cancelled")'>
-                                Cancel
-                            </button>
-                            <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium h-9 rounded-md px-3 bg-[#26b050] text-white hover:bg-[#26b050]/90" @onclick='() => UpdateStatus(claim.Id, "Fulfilled")'>
-                                Mark Fulfilled
-                            </button>
-                        </div>
-                    </div>
-                }
+            <div class="rounded-xl border bg-card text-card-foreground shadow animate-in fade-in-50 duration-500 overflow-hidden">
+                <div class="overflow-x-auto md:overflow-visible">
+                    <table class="w-full caption-bottom text-sm responsive-table">
+                        <thead class="[&_tr]:border-b">
+                            <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">User</th>
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Reward</th>
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Points</th>
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Claimed</th>
+                                <th class="h-12 px-4 text-right align-middle font-medium text-muted-foreground uppercase text-xs">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="[&_tr:last-child]:border-0">
+                            @foreach (var claim in pendingResult.Items)
+                            {
+                                <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
+                                    <td class="p-4 align-middle text-muted-foreground text-xs" data-label="System">@claim.SystemId</td>
+                                    <td class="p-4 align-middle font-medium" data-label="User">@claim.ExternalUserId</td>
+                                    <td class="p-4 align-middle" data-label="Reward">@claim.RewardName</td>
+                                    <td class="p-4 align-middle font-bold text-destructive" data-label="Points">-@claim.PointCost</td>
+                                    <td class="p-4 align-middle text-muted-foreground" data-label="Claimed">@(claim.RedeemedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
+                                    <td class="p-4 align-middle" data-label="Actions">
+                                        <div class="flex items-center justify-end gap-2">
+                                            <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-destructive hover:text-destructive-foreground h-9 rounded-md px-3" @onclick='() => UpdateStatus(claim.Id, "Cancelled")'>
+                                                Cancel
+                                            </button>
+                                            <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium h-9 rounded-md px-3 bg-[#26b050] text-white hover:bg-[#26b050]/90" @onclick='() => UpdateStatus(claim.Id, "Fulfilled")'>
+                                                Mark Fulfilled
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-4 border-t">
+                    <Pagination CurrentPage="@pendingFilter.Page"
+                                TotalCount="@(pendingResult?.TotalCount ?? 0)"
+                                PageSize="@pendingFilter.PageSize"
+                                IsLoading="@isPendingLoading"
+                                OnPageChanged="ChangePendingPage" />
+                </div>
             </div>
         }
     }
@@ -195,7 +213,9 @@
     private string activeTab = "Pending";
 
     // === PENDING TAB ===
-    private List<AdminRedemptionDto>? RedemptionList;
+    private PagedResult<AdminRedemptionDto>? pendingResult;
+    private PendingRedemptionSearchFilterDto pendingFilter = new() { Page = 1, PageSize = 10 };
+    private bool isPendingLoading = false;
 
     // === HISTORY TAB ===
     private PagedResult<AdminRedemptionDto>? historyResult;
@@ -231,6 +251,8 @@
 
     private async void OnSystemStateChanged()
     {
+        pendingFilter.SystemId = SystemState.SelectedSystemId;
+        pendingFilter.Page = 1;
         historyFilter.SystemId = SystemState.SelectedSystemId;
         historyFilter.Page = 1;
         await LoadRedemptions();
@@ -251,11 +273,23 @@
     // === PENDING TAB METHODS ===
     private async Task LoadRedemptions()
     {
+        isPendingLoading = true;
+        StateHasChanged();
+
         try
         {
-            RedemptionList = await ApiClient.GetPendingRedemptionsAsync(SystemState.SelectedSystemId);
+            pendingFilter.SystemId = SystemState.SelectedSystemId;
+            pendingResult = await ApiClient.GetPendingRedemptionsAsync(pendingFilter);
         }
-        catch { }
+        catch
+        {
+            pendingResult = new PagedResult<AdminRedemptionDto>();
+        }
+        finally
+        {
+            isPendingLoading = false;
+            StateHasChanged();
+        }
     }
 
     private async Task UpdateStatus(Guid id, string newStatus)
@@ -264,9 +298,19 @@
         {
             await ApiClient.UpdateRedemptionStatusAsync(id, newStatus);
             await LoadRedemptions();
+            if (activeTab == "History")
+            {
+                await LoadHistory();
+            }
             StateHasChanged();
         }
         catch { }
+    }
+
+    private async Task ChangePendingPage(int newPage)
+    {
+        pendingFilter.Page = newPage;
+        await LoadRedemptions();
     }
 
     // === HISTORY TAB METHODS ===

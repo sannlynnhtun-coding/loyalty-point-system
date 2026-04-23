@@ -60,17 +60,22 @@ public class LoyaltyApiClient
         return await _http.GetFromJsonAsync<PagedResult<AdminRuleDto>>($"api/v1/admin/rules/paged{query}");
     }
 
-    public async Task<List<AdminRedemptionDto>> GetPendingRedemptionsAsync(string? systemId = null)
+    public async Task<PagedResult<AdminRedemptionDto>?> GetPendingRedemptionsAsync(PendingRedemptionSearchFilterDto filter)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/admin/redemptions/pending");
-        if (!string.IsNullOrEmpty(systemId)) request.Headers.Add("x-system-id", systemId);
-        
-        var response = await _http.SendAsync(request);
-        if (response.IsSuccessStatusCode)
+        var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
+        var request = new HttpRequestMessage(HttpMethod.Get, $"api/v1/admin/redemptions/pending{query}");
+        if (!string.IsNullOrEmpty(filter.SystemId))
         {
-            return await response.Content.ReadFromJsonAsync<List<AdminRedemptionDto>>() ?? new List<AdminRedemptionDto>();
+            request.Headers.Add("x-system-id", filter.SystemId);
         }
-        return new List<AdminRedemptionDto>();
+
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<PagedResult<AdminRedemptionDto>>();
     }
 
     public async Task UpdateRedemptionStatusAsync(Guid id, string newStatus)
@@ -320,6 +325,7 @@ public class RedemptionClaimRequest
 public class DashboardStatsResponse
 {
     public int SystemsCount { get; set; }
+    public int UserCount { get; set; }
     public int RulesCount { get; set; }
     public int PendingRedemptions { get; set; }
 }
@@ -522,6 +528,13 @@ public class RedemptionSearchFilterDto
     public string? SystemId { get; set; }
     public string? SearchTerm { get; set; }
     public string? Status { get; set; }
+}
+
+public class PendingRedemptionSearchFilterDto
+{
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public string? SystemId { get; set; }
 }
 
 public class LedgerSearchFilterDto

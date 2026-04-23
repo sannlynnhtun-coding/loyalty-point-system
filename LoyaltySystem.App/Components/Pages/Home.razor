@@ -18,7 +18,7 @@
     </div>
 
     <!-- Cards Grid -->
-    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         
         <!-- Total Systems Card -->
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
@@ -28,7 +28,19 @@
             </div>
             <div class="p-6 pt-0">
                 <div class="text-2xl font-bold">@SystemsCount</div>
-                <p class="text-xs text-muted-foreground mt-1">Connected tenant systems</p>
+                <p class="text-xs text-muted-foreground mt-1">Systems in current scope</p>
+            </div>
+        </Card>
+
+        <!-- Users Card -->
+        <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
+            <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="text-sm font-medium tracking-tight">Users</h3>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg>
+            </div>
+            <div class="p-6 pt-0">
+                <div class="text-2xl font-bold">@UserCount</div>
+                <p class="text-xs text-muted-foreground mt-1">Registered accounts in scope</p>
             </div>
         </Card>
 
@@ -61,6 +73,7 @@
 
 @code {
     private int SystemsCount;
+    private int UserCount;
     private int RulesCount;
     private int PendingRedemptions;
 
@@ -100,6 +113,7 @@
             if (stats != null)
             {
                 SystemsCount = stats.SystemsCount;
+                UserCount = stats.UserCount;
                 RulesCount = stats.RulesCount;
                 PendingRedemptions = stats.PendingRedemptions;
             }
