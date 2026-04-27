@@ -7,15 +7,18 @@ namespace LoyaltySystem.Api.Features.EventProcessing;
 public class EventsController : ControllerBase
 {
     private readonly ILoyaltyEventService _eventService;
+    private readonly LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider _systemProvider;
 
-    public EventsController(ILoyaltyEventService eventService)
+    public EventsController(ILoyaltyEventService eventService, LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider systemProvider)
     {
         _eventService = eventService;
+        _systemProvider = systemProvider;
     }
 
     [HttpPost("process")]
-    public async Task<IActionResult> ProcessEvent([FromBody] EventProcessRequest req, [FromHeader(Name = "x-system-id")] string systemId)
+    public async Task<IActionResult> ProcessEvent([FromBody] EventProcessRequest req)
     {
+        var systemId = _systemProvider.SystemId;
         if (string.IsNullOrEmpty(systemId)) return BadRequest("x-system-id header is required.");
 
         try

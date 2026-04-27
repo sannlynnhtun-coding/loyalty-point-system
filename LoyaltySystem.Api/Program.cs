@@ -10,6 +10,8 @@ builder.AddStageConfig();
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider, LoyaltySystem.Api.Infrastructure.CurrentSystemProvider>();
 
 // Add DbContext
 builder.Services.AddDbContext<AppDbContext>(options =>

@@ -7,15 +7,18 @@ namespace LoyaltySystem.Api.Features.Redemptions;
 public class RedemptionsController : ControllerBase
 {
     private readonly IRedemptionService _redemptionService;
+    private readonly LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider _systemProvider;
 
-    public RedemptionsController(IRedemptionService redemptionService)
+    public RedemptionsController(IRedemptionService redemptionService, LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider systemProvider)
     {
         _redemptionService = redemptionService;
+        _systemProvider = systemProvider;
     }
 
     [HttpPost("claim")]
-    public async Task<IActionResult> ClaimReward([FromBody] RedemptionClaimRequest req, [FromHeader(Name = "x-system-id")] string systemId)
+    public async Task<IActionResult> ClaimReward([FromBody] RedemptionClaimRequest req)
     {
+        var systemId = _systemProvider.SystemId;
         if (string.IsNullOrEmpty(systemId)) return BadRequest("x-system-id header is required.");
 
         try

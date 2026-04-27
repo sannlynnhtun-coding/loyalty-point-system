@@ -7,31 +7,34 @@ namespace LoyaltySystem.Api.Features.Admin;
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _adminService;
+    private readonly LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider _systemProvider;
 
-    public AdminController(IAdminService adminService)
+    public AdminController(IAdminService adminService, LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider systemProvider)
     {
         _adminService = adminService;
+        _systemProvider = systemProvider;
     }
 
     [HttpGet("stats")]
-    public async Task<IActionResult> GetDashboardStats([FromHeader(Name = "x-system-id")] string? systemId)
+    public async Task<IActionResult> GetDashboardStats()
     {
+        var systemId = _systemProvider.SystemId;
         var stats = await _adminService.GetDashboardStatsAsync(systemId);
         return Ok(stats);
     }
 
     [HttpGet("dashboard/insights")]
-    public async Task<IActionResult> GetDashboardInsights(
-        [FromQuery] int days = 7,
-        [FromHeader(Name = "x-system-id")] string? systemId = null)
+    public async Task<IActionResult> GetDashboardInsights([FromQuery] int days = 7)
     {
+        var systemId = _systemProvider.SystemId;
         var insights = await _adminService.GetDashboardInsightsAsync(systemId, days);
         return Ok(insights);
     }
 
     [HttpGet("rules")]
-    public async Task<IActionResult> GetRules([FromHeader(Name = "x-system-id")] string? systemId)
+    public async Task<IActionResult> GetRules()
     {
+        var systemId = _systemProvider.SystemId;
         var rules = await _adminService.GetRulesAsync(systemId);
         return Ok(rules);
     }
@@ -39,6 +42,7 @@ public class AdminController : ControllerBase
     [HttpGet("rules/paged")]
     public async Task<IActionResult> GetRulesPaged([FromQuery] RuleSearchFilterDto filter)
     {
+        filter.SystemId ??= _systemProvider.SystemId;
         var result = await _adminService.GetRulesPagedAsync(filter);
         return Ok(result);
     }
@@ -46,6 +50,7 @@ public class AdminController : ControllerBase
     [HttpPost("rules")]
     public async Task<IActionResult> CreateRule([FromBody] AdminRuleDto dto)
     {
+        dto.SystemId ??= _systemProvider.SystemId;
         if (!IsValidRule(dto.SystemId, dto.EventKey, dto.CalculationType, dto.Value))
             return BadRequest("Invalid rule data.");
 
@@ -56,6 +61,7 @@ public class AdminController : ControllerBase
     [HttpPut("rules/{id}")]
     public async Task<IActionResult> UpdateRule(int id, [FromBody] UpdateRuleDto dto)
     {
+        dto.SystemId ??= _systemProvider.SystemId;
         if (!IsValidRule(dto.SystemId, dto.EventKey, dto.CalculationType, dto.Value))
             return BadRequest("Invalid rule data.");
 
@@ -75,14 +81,9 @@ public class AdminController : ControllerBase
     }
 
     [HttpGet("redemptions/pending")]
-    public async Task<IActionResult> GetPendingRedemptions(
-        [FromQuery] PendingRedemptionSearchFilterDto filter,
-        [FromHeader(Name = "x-system-id")] string? systemId)
+    public async Task<IActionResult> GetPendingRedemptions([FromQuery] PendingRedemptionSearchFilterDto filter)
     {
-        if (string.IsNullOrWhiteSpace(filter.SystemId) && !string.IsNullOrWhiteSpace(systemId))
-        {
-            filter.SystemId = systemId;
-        }
+        filter.SystemId ??= _systemProvider.SystemId;
 
         var result = await _adminService.GetPendingRedemptionsPagedAsync(filter);
         return Ok(result);
@@ -100,14 +101,16 @@ public class AdminController : ControllerBase
     [HttpGet("redemptions/history")]
     public async Task<IActionResult> GetRedemptionHistory([FromQuery] RedemptionSearchFilterDto filter)
     {
+        filter.SystemId ??= _systemProvider.SystemId;
         var result = await _adminService.GetRedemptionHistoryAsync(filter);
         return Ok(result);
     }
 
     [HttpGet("ledger/search")]
-    public async Task<IActionResult> SearchLedger([FromQuery] string userId, [FromQuery] string? systemId)
+    public async Task<IActionResult> SearchLedger([FromQuery] string userId)
     {
         if (string.IsNullOrWhiteSpace(userId)) return BadRequest("userId is required.");
+        var systemId = _systemProvider.SystemId;
 
         var ledgerEntries = await _adminService.SearchLedgerAsync(userId, systemId);
         return Ok(ledgerEntries);
@@ -117,6 +120,7 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> SearchLedgerPaged([FromQuery] LedgerSearchFilterDto filter)
     {
         if (string.IsNullOrWhiteSpace(filter.UserId)) return BadRequest("userId is required.");
+        filter.SystemId ??= _systemProvider.SystemId;
 
         var result = await _adminService.SearchLedgerPagedAsync(filter);
         return Ok(result);
@@ -125,6 +129,7 @@ public class AdminController : ControllerBase
     [HttpPost("reconcile")]
     public async Task<IActionResult> RunReconciliation([FromQuery] string? systemId, [FromQuery] bool autoRepair = false)
     {
+        systemId ??= _systemProvider.SystemId;
         var result = await _adminService.RunReconciliationAsync(systemId, autoRepair);
         return Ok(result);
     }

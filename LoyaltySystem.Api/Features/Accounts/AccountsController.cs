@@ -8,15 +8,20 @@ namespace LoyaltySystem.Api.Features.Accounts;
 public class AccountsController : ControllerBase
 {
     private readonly IAccountService _accountService;
+    private readonly LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider _systemProvider;
 
-    public AccountsController(IAccountService accountService)
+    public AccountsController(IAccountService accountService, LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider systemProvider)
     {
         _accountService = accountService;
+        _systemProvider = systemProvider;
     }
 
-    [HttpGet("lookup/{systemId}/{userId}")]
-    public async Task<IActionResult> GetAccount(string systemId, string userId)
+    [HttpGet("lookup/{userId}")]
+    public async Task<IActionResult> GetAccount(string userId)
     {
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+
         var account = await _accountService.GetAccountAsync(systemId, userId);
         if (account == null) return NotFound();
 
@@ -24,8 +29,9 @@ public class AccountsController : ControllerBase
     }
 
     [HttpGet("{id}/history")]
-    public async Task<IActionResult> GetAccountHistory(string id, [FromHeader(Name = "x-system-id")] string? systemId)
+    public async Task<IActionResult> GetAccountHistory(string id)
     {
+        var systemId = _systemProvider.SystemId;
         if (!Guid.TryParse(id, out _) && string.IsNullOrWhiteSpace(systemId))
         {
             return BadRequest("x-system-id header is required when searching by ExternalUserId.");
@@ -39,6 +45,7 @@ public class AccountsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAccounts([FromQuery] AccountSearchFilterDto filter)
     {
+        filter.SystemId ??= _systemProvider.SystemId;
         var result = await _accountService.GetAccountsAsync(filter);
         return Ok(result);
     }
@@ -54,10 +61,13 @@ public class AccountsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateAccount([FromBody] CreateAccountDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.SystemId) || string.IsNullOrWhiteSpace(dto.ExternalUserId))
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+
+        if (string.IsNullOrWhiteSpace(dto.ExternalUserId))
             return BadRequest("Invalid account data.");
 
-        var account = await _accountService.CreateAccountAsync(dto);
+        var account = await _accountService.CreateAccountAsync(systemId, dto);
         return CreatedAtAction(nameof(GetAccountById), new { id = account.Id }, account);
     }
 

@@ -28,7 +28,7 @@ public class DashboardTopItemDto
 public class AdminRuleDto
 {
     public int Id { get; set; }
-    public string SystemId { get; set; } = string.Empty;
+    public string? SystemId { get; set; }
     public string EventKey { get; set; } = string.Empty;
     public string CalculationType { get; set; } = string.Empty;
     public decimal Value { get; set; }
@@ -37,7 +37,7 @@ public class AdminRuleDto
 
 public class UpdateRuleDto
 {
-    public string SystemId { get; set; } = string.Empty;
+    public string? SystemId { get; set; }
     public string EventKey { get; set; } = string.Empty;
     public string CalculationType { get; set; } = string.Empty;
     public decimal Value { get; set; }

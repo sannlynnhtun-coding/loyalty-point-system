@@ -8,15 +8,20 @@ namespace LoyaltySystem.Api.Features.Rewards;
 public class RewardsController : ControllerBase
 {
     private readonly IRewardService _rewardService;
+    private readonly LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider _systemProvider;
 
-    public RewardsController(IRewardService rewardService)
+    public RewardsController(IRewardService rewardService, LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider systemProvider)
     {
         _rewardService = rewardService;
+        _systemProvider = systemProvider;
     }
 
-    [HttpGet("active/{systemId}")]
-    public async Task<IActionResult> GetActiveRewards(string systemId)
+    [HttpGet("active")]
+    public async Task<IActionResult> GetActiveRewards()
     {
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+
         var rewards = await _rewardService.GetActiveRewardsAsync(systemId);
         return Ok(rewards);
     }
@@ -24,6 +29,7 @@ public class RewardsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetRewards([FromQuery] RewardSearchFilterDto filter)
     {
+        filter.SystemId ??= _systemProvider.SystemId;
         var result = await _rewardService.GetRewardsAsync(filter);
         return Ok(result);
     }
@@ -39,10 +45,13 @@ public class RewardsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateReward([FromBody] CreateRewardDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.SystemId) || string.IsNullOrWhiteSpace(dto.Name) || dto.PointCost <= 0)
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+
+        if (string.IsNullOrWhiteSpace(dto.Name) || dto.PointCost <= 0)
             return BadRequest("Invalid reward data.");
 
-        var reward = await _rewardService.CreateRewardAsync(dto);
+        var reward = await _rewardService.CreateRewardAsync(systemId, dto);
         return CreatedAtAction(nameof(GetRewardById), new { id = reward.Id }, reward);
     }
 

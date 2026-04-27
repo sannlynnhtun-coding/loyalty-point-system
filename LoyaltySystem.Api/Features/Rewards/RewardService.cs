@@ -11,7 +11,7 @@ public interface IRewardService
     // CRUD + Pagination
     Task<PagedResult<RewardDto>> GetRewardsAsync(RewardSearchFilterDto filter);
     Task<RewardDto?> GetRewardByIdAsync(Guid id);
-    Task<RewardDto> CreateRewardAsync(CreateRewardDto dto);
+    Task<RewardDto> CreateRewardAsync(string systemId, CreateRewardDto dto);
     Task<bool> UpdateRewardAsync(Guid id, UpdateRewardDto dto);
     Task<bool> DeleteRewardAsync(Guid id);
 }
@@ -105,12 +105,12 @@ public class RewardService : IRewardService
         };
     }
 
-    public async Task<RewardDto> CreateRewardAsync(CreateRewardDto dto)
+    public async Task<RewardDto> CreateRewardAsync(string systemId, CreateRewardDto dto)
     {
         var newReward = new LoyaltyReward
         {
             Id = Guid.NewGuid(),
-            SystemId = dto.SystemId,
+            SystemId = systemId,
             Name = dto.Name,
             Description = dto.Description,
             PointCost = dto.PointCost,

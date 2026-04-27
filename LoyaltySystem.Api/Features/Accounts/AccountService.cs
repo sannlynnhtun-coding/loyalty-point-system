@@ -12,7 +12,7 @@ public interface IAccountService
     // CRUD + Pagination
     Task<PagedResult<AccountDto>> GetAccountsAsync(AccountSearchFilterDto filter);
     Task<AccountDto?> GetAccountByIdAsync(Guid id);
-    Task<AccountDto> CreateAccountAsync(CreateAccountDto dto);
+    Task<AccountDto> CreateAccountAsync(string systemId, CreateAccountDto dto);
     Task<bool> UpdateAccountAsync(Guid id, UpdateAccountDto dto);
     Task<bool> DeleteAccountAsync(Guid id);
 }
@@ -187,35 +187,35 @@ public class AccountService : IAccountService
         };
     }
 
-    public async Task<AccountDto> CreateAccountAsync(CreateAccountDto dto)
+    public async Task<AccountDto> CreateAccountAsync(string systemId, CreateAccountDto dto)
     {
-        var newAccount = new LoyaltyAccount
+        var account = new LoyaltyAccount
         {
             Id = Guid.NewGuid(),
-            SystemId = dto.SystemId,
+            SystemId = systemId,
             ExternalUserId = dto.ExternalUserId,
+            Tier = dto.Tier ?? "Bronze",
             CurrentBalance = 0,
             LifetimePoints = 0,
-            Tier = dto.Tier,
             Mobile = dto.Mobile,
             Email = dto.Email,
             UpdatedAt = DateTime.UtcNow
         };
 
-        _dbContext.LoyaltyAccounts.Add(newAccount);
+        _dbContext.LoyaltyAccounts.Add(account);
         await _dbContext.SaveChangesAsync();
 
         return new AccountDto
         {
-            Id = newAccount.Id,
-            SystemId = newAccount.SystemId,
-            ExternalUserId = newAccount.ExternalUserId,
-            CurrentBalance = newAccount.CurrentBalance ?? 0,
-            LifetimePoints = newAccount.LifetimePoints ?? 0,
-            Tier = newAccount.Tier,
-            Mobile = newAccount.Mobile,
-            Email = newAccount.Email,
-            UpdatedAt = newAccount.UpdatedAt
+            Id = account.Id,
+            SystemId = account.SystemId,
+            ExternalUserId = account.ExternalUserId,
+            CurrentBalance = account.CurrentBalance ?? 0,
+            LifetimePoints = account.LifetimePoints ?? 0,
+            Tier = account.Tier,
+            Mobile = account.Mobile,
+            Email = account.Email,
+            UpdatedAt = account.UpdatedAt
         };
     }
 

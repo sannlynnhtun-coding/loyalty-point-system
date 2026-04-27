@@ -40,7 +40,6 @@ public class AccountDto
 
 public class CreateAccountDto
 {
-    public string SystemId { get; set; } = string.Empty;
     public string ExternalUserId { get; set; } = string.Empty;
     public string? Tier { get; set; }
     public string? Mobile { get; set; }
