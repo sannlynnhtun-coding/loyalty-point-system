@@ -365,3 +365,4 @@ FodyWeavers.xsd
 .dotnet/
 
 .vs/
+/Config/custom-setting-server.json
