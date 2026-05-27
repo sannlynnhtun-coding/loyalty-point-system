@@ -2,7 +2,7 @@
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 
-<PageTitle>Account History</PageTitle>
+<PageTitle>Point History</PageTitle>
 
 <div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -12,13 +12,13 @@
                     <path d="m12 19-7-7 7-7"></path>
                     <path d="M19 12H5"></path>
                 </svg>
-                Back To Accounts
+                Back To Customers
             </a>
-            <h2 class="text-3xl font-bold tracking-tight">Account History</h2>
-            <p class="text-sm text-muted-foreground">Ledger and redemption activity for this account.</p>
+            <h2 class="text-3xl font-bold tracking-tight">Point History</h2>
+            <p class="text-sm text-muted-foreground">Every point earned or spent by this customer. Customer point အပြောင်းအလဲကို ဒီမှာရှင်းရှင်းလင်းလင်းကြည့်နိုင်ပါတယ်။</p>
         </div>
         <div class="rounded-lg border bg-card px-4 py-3 shadow-sm">
-            <div class="text-xs uppercase tracking-wide text-muted-foreground">Account</div>
+            <div class="text-xs uppercase tracking-wide text-muted-foreground">Customer</div>
             <div class="font-semibold">@DisplayExternalUserId</div>
             <div class="text-xs text-muted-foreground">System: @DisplaySystemId</div>
         </div>
@@ -31,7 +31,7 @@
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
-            Loading account history...
+            Loading point history...
         </div>
     }
     else if (!string.IsNullOrWhiteSpace(errorMessage))
@@ -43,8 +43,8 @@
     else if (!historyItems.Any())
     {
         <div class="rounded-xl border border-dashed p-8 text-center">
-            <h3 class="text-lg font-medium">No history found</h3>
-            <p class="mt-1 text-sm text-muted-foreground">This account has no ledger transactions yet.</p>
+            <h3 class="text-lg font-medium">No point history found</h3>
+            <p class="mt-1 text-sm text-muted-foreground">This customer has no point transactions yet.</p>
         </div>
     }
     else
@@ -55,12 +55,11 @@
                     <thead class="[&_tr]:border-b">
                         <tr class="border-b transition-colors hover:bg-muted/50">
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Date</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Event</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Action</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Points</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Reward</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Status</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Description</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Reference</th>
                         </tr>
                     </thead>
                     <tbody class="[&_tr:last-child]:border-0">
@@ -68,13 +67,13 @@
                         {
                             <tr class="border-b transition-colors hover:bg-muted/40">
                                 <td class="p-4 align-middle text-muted-foreground" data-label="Date">@item.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
-                                <td class="p-4 align-middle" data-label="Event">
+                                <td class="p-4 align-middle" data-label="Action">
                                     <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold @GetEventClasses(item.EventKey)">
                                         @item.EventKey
                                     </span>
                                 </td>
                                 <td class="p-4 align-middle font-semibold @(item.PointDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")" data-label="Points">
-                                    @(item.PointDelta >= 0 ? "+" : "")@item.PointDelta
+                                    @(item.PointDelta >= 0 ? "+" : "")@item.PointDelta pts
                                 </td>
                                 <td class="p-4 align-middle" data-label="Reward">@(string.IsNullOrWhiteSpace(item.RewardName) ? "-" : item.RewardName)</td>
                                 <td class="p-4 align-middle" data-label="Status">
@@ -89,9 +88,12 @@
                                         <span class="text-muted-foreground">-</span>
                                     }
                                 </td>
-                                <td class="p-4 align-middle text-muted-foreground" data-label="Description">@item.Description</td>
-                                <td class="p-4 align-middle text-xs font-mono text-muted-foreground" data-label="Reference">
-                                    @(string.IsNullOrWhiteSpace(item.ReferenceId) ? "-" : item.ReferenceId)
+                                <td class="p-4 align-middle text-muted-foreground" data-label="Description">
+                                    <div>@item.Description</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.ReferenceId))
+                                    {
+                                        <div class="mt-1 text-[11px] font-mono text-muted-foreground/70">Ref: @item.ReferenceId</div>
+                                    }
                                 </td>
                             </tr>
                         }

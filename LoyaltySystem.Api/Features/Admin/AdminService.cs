@@ -160,11 +160,12 @@ public class AdminService : IAdminService
 
     public async Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto)
     {
-        await EnsureSystemExistsAsync(dto.SystemId);
+        var systemId = dto.SystemId ?? string.Empty;
+        await EnsureSystemExistsAsync(systemId);
 
         var newRule = new LoyaltyRule
         {
-            SystemId = dto.SystemId,
+            SystemId = systemId,
             EventKey = dto.EventKey,
             CalculationType = dto.CalculationType,
             Value = dto.Value,
@@ -183,9 +184,10 @@ public class AdminService : IAdminService
         var rule = await _dbContext.LoyaltyRules.FindAsync(ruleId);
         if (rule == null) return false;
 
-        await EnsureSystemExistsAsync(dto.SystemId);
+        var systemId = dto.SystemId ?? string.Empty;
+        await EnsureSystemExistsAsync(systemId);
 
-        rule.SystemId = dto.SystemId;
+        rule.SystemId = systemId;
         rule.EventKey = dto.EventKey;
         rule.CalculationType = dto.CalculationType;
         rule.Value = dto.Value;
@@ -231,11 +233,51 @@ public class AdminService : IAdminService
 
     public async Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus)
     {
-        var claim = await _dbContext.LoyaltyRedemptions.FindAsync(id);
+        if (newStatus is not ("Fulfilled" or "Cancelled"))
+        {
+            throw new InvalidOperationException("Reward claim can only be marked as Fulfilled or Cancelled.");
+        }
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+        var claim = await _dbContext.LoyaltyRedemptions
+            .Include(r => r.Account)
+            .Include(r => r.Reward)
+            .FirstOrDefaultAsync(r => r.Id == id);
+
         if (claim == null) return false;
+
+        if (!string.Equals(claim.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Only pending reward claims can be updated.");
+        }
+
+        if (newStatus == "Cancelled")
+        {
+            if (claim.Account == null || claim.Reward == null)
+            {
+                throw new InvalidOperationException("Cannot cancel this claim because customer or reward information is missing.");
+            }
+
+            claim.Account.CurrentBalance = (claim.Account.CurrentBalance ?? 0) + claim.Reward.PointCost;
+            claim.Account.UpdatedAt = DateTime.UtcNow;
+            claim.Reward.StockQuantity = (claim.Reward.StockQuantity ?? 0) + 1;
+
+            _dbContext.LoyaltyLedgers.Add(new LoyaltyLedger
+            {
+                AccountId = claim.Account.Id,
+                PointDelta = claim.Reward.PointCost,
+                EventKey = "REDEEM_CANCELLED",
+                ReferenceId = claim.Id.ToString(),
+                Description = $"Refunded points for cancelled reward claim: {claim.Reward.Name}",
+                ExpiryDate = DateTime.UtcNow.AddYears(1),
+                RemainingPoints = claim.Reward.PointCost
+            });
+        }
 
         claim.Status = newStatus;
         await _dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return true;
     }

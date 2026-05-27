@@ -4,14 +4,14 @@
 @inject SystemStateService SystemState
 @inject IJSRuntime JSRuntime
 
-<PageTitle>System Management</PageTitle>
+<PageTitle>Systems</PageTitle>
 
 <div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-            <h2 class="text-3xl font-bold tracking-tight">Tenant Systems</h2>
+            <h2 class="text-3xl font-bold tracking-tight">Systems</h2>
             <p class="text-muted-foreground">
-                Manage registered loyalty systems and clients.
+                Manage each business or branch that uses the loyalty program. System တစ်ခုစီမှာ customers, rules, rewards သီးခြားရှိပါတယ်။
             </p>
         </div>
         <div class="flex items-center gap-2">
@@ -21,7 +21,7 @@
             </div>
             <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" onclick="createSystemModal.showModal()">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                New System
+                Add System
             </button>
         </div>
     </div>
@@ -32,12 +32,23 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 animate-spin text-muted-foreground"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
         </div>
     }
+    else if (!string.IsNullOrWhiteSpace(_pageErrorMessage))
+    {
+        <div class="rounded-lg border border-destructive/30 bg-destructive/5 text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95 mt-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-destructive mb-4"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+            <h3 class="text-lg font-semibold">Systems could not be loaded.</h3>
+            <p class="text-sm text-muted-foreground mt-2">@_pageErrorMessage</p>
+            <button type="button" @onclick="LoadSystems" class="mt-4 inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
+                Try Again
+            </button>
+        </div>
+    }
     else if (_pagedResult.Items.Count() == 0)
     {
         <div class="rounded-lg border bg-card text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95 mt-4">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-            <h3 class="text-lg font-semibold">No tenant systems found.</h3>
-            <p class="text-sm text-muted-foreground mt-2">Create one to begin managing rules and accounts.</p>
+            <h3 class="text-lg font-semibold">No systems found.</h3>
+            <p class="text-sm text-muted-foreground mt-2">Add a system before creating point rules, rewards, or customers.</p>
         </div>
     }
     else
@@ -62,12 +73,12 @@
                                 <p class="text-sm">@(sys.CreatedAt?.ToString("MMM dd, yyyy") ?? "N/A")</p>
                             </div>
                             <div class="pt-1">
-                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">System Password</p>
+                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Login Secret</p>
                                 <div class="flex items-center gap-2">
                                     <p class="font-mono text-xs opacity-80">
                                         @(_visiblePasswords.Contains(sys.SystemId) ? (sys.Password ?? "None") : "••••••••")
                                     </p>
-                                    <button @onclick="() => TogglePasswordVisibility(sys.SystemId)" class="text-muted-foreground hover:text-primary transition-colors">
+                                    <button @onclick="() => TogglePasswordVisibility(sys.SystemId)" title="Show or hide login secret" aria-label="Show or hide login secret" class="text-muted-foreground hover:text-primary transition-colors">
                                         @if (_visiblePasswords.Contains(sys.SystemId))
                                         {
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88 3.62 3.62"/><path d="M2 12s3-7 10-7a9.38 9.38 0 0 1 5.28 1.68"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M16.24 16.24A10.63 10.63 0 0 0 12 19c-7 0-10-7-10-7a13.16 13.16 0 0 1 1.67-2.68"/><path d="M12 8a4 4 0 1 1-4 4"/><path d="m1 1 22 22"/></svg>
@@ -84,15 +95,15 @@
                     
                     <div class="flex items-center p-6 pt-0 justify-end gap-2">
                         <a href="/rules?systemId=@sys.SystemId" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3">
-                            View Rules
+                            Point Rules
                         </a>
-                        <button @onclick="() => OpenEditModal(sys)" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 w-9" title="Edit System">
+                        <button @onclick="() => OpenEditModal(sys)" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 w-9" title="Edit System" aria-label="Edit system">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
                                 <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                                 <path d="m15 5 4 4" />
                             </svg>
                         </button>
-                        <button @onclick="() => OpenDeleteModal(sys)" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-destructive/10 text-destructive h-9 w-9" title="Delete System">
+                        <button @onclick="() => OpenDeleteModal(sys)" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-destructive/10 text-destructive h-9 w-9" title="Delete System" aria-label="Delete system">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
                                 <path d="M3 6h18" />
                                 <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
@@ -118,8 +129,8 @@
 <dialog id="createSystemModal" class="backdrop:bg-background/80 relative rounded-lg border bg-background text-foreground shadow-lg p-0 backdrop-blur-sm m-auto max-w-lg w-full">
     <div class="p-6">
         <div class="flex flex-col space-y-1.5 text-center sm:text-left mb-4">
-            <h3 class="text-lg font-semibold leading-none tracking-tight">Register New System</h3>
-            <p class="text-sm text-muted-foreground">Add a new tenant to the universal loyalty engine.</p>
+            <h3 class="text-lg font-semibold leading-none tracking-tight">Add System</h3>
+            <p class="text-sm text-muted-foreground">Add a business or branch to the loyalty program.</p>
         </div>
         
         <EditForm Model="@_newSystemRequest" OnValidSubmit="HandleValidSubmit" class="space-y-4 py-4">
@@ -136,7 +147,7 @@
             </div>
             
             <div class="space-y-2">
-                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System Password (Optional)</label>
+                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Login Secret (Optional)</label>
                 <InputText type="password" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind-Value="_newSystemRequest.Password" placeholder="Enter password for client login" />
             </div>
 
@@ -157,7 +168,7 @@
                     }
                     else
                     {
-                        <span>Create</span>
+                        <span>Add System</span>
                     }
                 </button>
             </div>
@@ -182,14 +193,14 @@
             </div>
             
             <div class="space-y-2">
-                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System Password (Optional)</label>
+                <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Login Secret (Optional)</label>
                 <InputText type="password" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind-Value="_editSystemRequest.Password" placeholder="Enter new password to change" />
             </div>
 
             @if (!string.IsNullOrEmpty(_errorMessage))
             {
                 <div class="relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground bg-background text-foreground mt-4 text-sm border-destructive text-destructive">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12 y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
                     @_errorMessage
                 </div>
             }
@@ -226,7 +237,7 @@
                     <p><span class="font-medium">System ID:</span> @_systemToDelete.SystemId</p>
                 </div>
                 <p class="text-sm text-muted-foreground">
-                    This will permanently delete the system and all associated rules, rewards, and accounts.
+                    This will permanently delete the system and all associated point rules, rewards, customers, point history, and claims. သေချာမှသာ Delete လုပ်ပါ။
                 </p>
             }
 
@@ -286,6 +297,7 @@
     private bool _isDeleteModalOpen = false;
     private bool _isDeletingSystem = false;
     private string _errorMessage = "";
+    private string _pageErrorMessage = "";
     private string? _deleteModalMessage;
     private HashSet<string> _visiblePasswords = new();
     private System.Timers.Timer? _searchTimer;
@@ -298,6 +310,7 @@
     private async Task LoadSystems()
     {
         _isLoading = true;
+        _pageErrorMessage = "";
         try
         {
             var result = await ApiClient.GetSystemsPagedAsync(_filter);
@@ -305,6 +318,11 @@
             {
                 _pagedResult = result;
             }
+        }
+        catch (Exception ex)
+        {
+            _pagedResult = new PagedResult<SystemDto>();
+            _pageErrorMessage = $"Please check that the API service is running, then try again. Details: {ex.Message}";
         }
         finally
         {

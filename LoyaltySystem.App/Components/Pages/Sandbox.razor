@@ -2,21 +2,21 @@
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 
-<PageTitle>Loyalty Sandbox</PageTitle>
+<PageTitle>Developer Sandbox</PageTitle>
 
 <div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
     <div class="mb-6">
-        <h2 class="text-3xl font-bold tracking-tight">Loyalty Developer Sandbox</h2>
+        <h2 class="text-3xl font-bold tracking-tight">Developer Sandbox</h2>
         <p class="text-muted-foreground mt-2">
-            Test consumer actions like processing events and claiming rewards directly against the API engine.
+            Test earning points and claiming rewards directly against the API. This tool is mainly for setup and developer testing.
         </p>
         <div class="mt-4 p-4 rounded-lg bg-primary/10 border border-primary/20 text-sm text-foreground">
             <h4 class="font-semibold text-primary mb-2 flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" /></svg>
-                Developer Guide
+                Developer Testing Guide
             </h4>
             <ol class="list-decimal list-inside space-y-1 ml-1 text-muted-foreground">
-                <li><strong>Context:</strong> Select a system (tenant) and an External User ID (type 2+ chars to search). Fetch their current balance. If they don't exist, they will be auto-created on their first event.</li>
+                <li><strong>Context:</strong> Select a business / system and an External User ID (type 2+ chars to search). Fetch their current balance. If they don't exist, they will be auto-created on their first event.</li>
                 <li><strong>Trigger Event:</strong> Fire an event (e.g., USER_SIGNUP) with a value. The engine reads rules for this system, calculates points, and credits the user.</li>
                 <li><strong>Claim Reward:</strong> Deduct points and claim an active reward. The system uses FIFO to deduct the oldest points first.</li>
             </ol>
@@ -32,7 +32,7 @@
             </div>
             <div class="p-6 pt-0 space-y-4">
                 <div class="space-y-2">
-                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID (Tenant)</label>
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Business / System</label>
                     <div class="relative w-full">
                         <select @bind="_systemId" class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none">
                             <option value="">-- Select System --</option>

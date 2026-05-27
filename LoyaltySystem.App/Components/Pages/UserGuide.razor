@@ -5,7 +5,7 @@
 <div class="flex-1 space-y-6 p-4 md:p-8 pt-6 max-w-4xl">
     <div class="mb-8">
         <h2 class="text-3xl font-bold tracking-tight">User Guide</h2>
-        <p class="text-muted-foreground mt-1">How the Loyalty Engine works — step by step.</p>
+        <p class="text-muted-foreground mt-1">How the loyalty admin system works, step by step.</p>
     </div>
 
     @* === OVERVIEW === *@
@@ -45,7 +45,7 @@
         <details class="rounded-xl border bg-card text-card-foreground shadow-sm group" open>
             <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
-                <span class="font-semibold">Systems (Tenants)</span>
+                <span class="font-semibold">Systems</span>
                 <span class="ml-auto text-xs text-muted-foreground">/systems</span>
             </summary>
             <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
@@ -62,7 +62,7 @@
         <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
             <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" /></svg>
-                <span class="font-semibold">Rule Engine</span>
+                <span class="font-semibold">Point Rules</span>
                 <span class="ml-auto text-xs text-muted-foreground">/rules</span>
             </summary>
             <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
@@ -112,17 +112,17 @@
             </div>
         </details>
 
-        @* Redemptions *@
+        @* Reward Claims *@
         <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
             <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" /></svg>
-                <span class="font-semibold">Redemptions</span>
+                <span class="font-semibold">Reward Claims</span>
                 <span class="ml-auto text-xs text-muted-foreground">/redemptions</span>
             </summary>
             <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
                 <p class="pt-4">When a user claims a reward, it creates a <strong class="text-foreground">Redemption</strong> with status "Pending".</p>
                 <ul class="list-disc list-inside space-y-1 ml-2">
-                    <li><strong class="text-foreground">Pending tab</strong> — shows claims waiting for staff action</li>
+                    <li><strong class="text-foreground">Pending tab</strong> shows claims waiting for staff action</li>
                     <li>Staff click <strong class="text-[#26b050]">Mark Fulfilled</strong> or <strong class="text-destructive">Cancel</strong></li>
                     <li><strong class="text-foreground">History tab</strong> — search all redemptions by user, filter by status, with pagination</li>
                 </ul>
@@ -133,11 +133,11 @@
         <details class="rounded-xl border bg-card text-card-foreground shadow-sm group">
             <summary class="flex items-center gap-3 px-6 py-4 cursor-pointer select-none hover:bg-muted/50 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-5 w-5 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
-                <span class="font-semibold">Audit Viewer</span>
+                <span class="font-semibold">Point History</span>
                 <span class="ml-auto text-xs text-muted-foreground">/audit</span>
             </summary>
             <div class="px-6 pb-5 pt-0 text-sm text-muted-foreground space-y-2 border-t">
-                <p class="pt-4">Search the <strong class="text-foreground">ledger</strong> (point transaction history) for any user.</p>
+                <p class="pt-4">Search the <strong class="text-foreground">point history</strong> for any customer.</p>
                 <ul class="list-disc list-inside space-y-1 ml-2">
                     <li>Type 2+ characters to <strong class="text-foreground">autocomplete</strong> External User IDs</li>
                     <li>See every point earn and deduction with timestamps</li>
@@ -183,7 +183,7 @@
                         <tr><td class="py-2.5 pr-4 font-medium">External User ID</td><td class="py-2.5 text-muted-foreground">Your app's user identifier (e.g. "user_123")</td></tr>
                         <tr><td class="py-2.5 pr-4 font-medium">Event</td><td class="py-2.5 text-muted-foreground">An action that earns points (e.g. PURCHASE, SIGNUP)</td></tr>
                         <tr><td class="py-2.5 pr-4 font-medium">Rule</td><td class="py-2.5 text-muted-foreground">Logic that converts an event into points</td></tr>
-                        <tr><td class="py-2.5 pr-4 font-medium">Ledger</td><td class="py-2.5 text-muted-foreground">Full transaction log of all point changes</td></tr>
+                        <tr><td class="py-2.5 pr-4 font-medium">Point History</td><td class="py-2.5 text-muted-foreground">Full transaction log of all point changes</td></tr>
                         <tr><td class="py-2.5 pr-4 font-medium">FIFO</td><td class="py-2.5 text-muted-foreground">Oldest points are spent first when redeeming</td></tr>
                         <tr><td class="py-2.5 pr-4 font-medium">Tier</td><td class="py-2.5 text-muted-foreground">Account grouping (e.g. Silver, Gold, Platinum)</td></tr>
                     </tbody>

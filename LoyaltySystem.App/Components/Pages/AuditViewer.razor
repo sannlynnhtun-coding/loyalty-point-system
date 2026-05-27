@@ -4,23 +4,23 @@
 @inject SystemStateService SystemState
 @implements IDisposable
 
-<PageTitle>Audit Viewer</PageTitle>
+<PageTitle>Point History</PageTitle>
 
 <div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
     <div class="flex items-center justify-between space-y-2 mb-6">
         <div>
-            <h2 class="text-3xl font-bold tracking-tight">Audit Viewer</h2>
+            <h2 class="text-3xl font-bold tracking-tight">Point History</h2>
             <p class="text-muted-foreground">
-                Search and review loyalty ledger transactions by user.
+                Search customer point activity by customer ID. Customer point အဝင်/အထွက်ကို စစ်ဆေးနိုင်ပါတယ်။
             </p>
         </div>
     </div>
 
     <div class="rounded-xl border bg-card text-card-foreground shadow-sm p-6 mb-8">
-        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 mb-2 block">Lookup User Transactions</label>
+        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 mb-2 block">Find Customer Point History</label>
         <div class="flex w-full max-w-sm items-center space-x-2">
             <div class="relative w-full">
-                <input type="text" placeholder="Type 2+ chars to search by External User ID..." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" value="@SearchUserId" @oninput="OnUserIdInput" @onkeyup="HandleKeyUp" autocomplete="off" />
+                <input type="text" placeholder="Type 2+ chars to search by Customer ID..." class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" value="@SearchUserId" @oninput="OnUserIdInput" @onkeyup="HandleKeyUp" autocomplete="off" />
 
                 @if (_isAutoSearching)
                 {
@@ -36,7 +36,7 @@
                         {
                             <div class="px-3 py-2 hover:bg-muted cursor-pointer text-sm" @onclick="() => SelectUser(user.ExternalUserId)">
                                 <div class="font-medium">@user.ExternalUserId</div>
-                                <div class="text-xs text-muted-foreground">Balance: @user.CurrentBalance pts</div>
+                <div class="text-xs text-muted-foreground">Balance: @user.CurrentBalance pts</div>
                             </div>
                         }
                     </div>
@@ -58,8 +58,8 @@
     {
         <div class="rounded-lg border bg-card text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95 mt-4">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-            <h3 class="text-lg font-semibold">No ledger entries found.</h3>
-            <p class="text-sm text-muted-foreground mt-2">Try searching for a different External User ID.</p>
+            <h3 class="text-lg font-semibold">No point history found.</h3>
+            <p class="text-sm text-muted-foreground mt-2">Try searching for a different Customer ID.</p>
         </div>
     }
     else if (pagedResult != null && pagedResult.Items.Any())
@@ -70,11 +70,13 @@
                     <thead class="[&_tr]:border-b">
                         <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Date</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Event</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Delta</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Action</th>
+                            @if (string.IsNullOrEmpty(SystemState.SelectedSystemId))
+                            {
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
+                            }
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Points</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Description</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Reference</th>
                         </tr>
                     </thead>
                     <tbody class="[&_tr:last-child]:border-0">
@@ -82,17 +84,25 @@
                         {
                             <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                                 <td class="p-4 align-middle" data-label="Date">@(entry.CreatedAt?.ToString("g") ?? "-")</td>
-                                <td class="p-4 align-middle" data-label="Event">
+                                <td class="p-4 align-middle" data-label="Action">
                                     <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
                                         @entry.EventKey
                                     </span>
                                 </td>
-                                <td class="p-4 align-middle text-muted-foreground text-xs" data-label="System">@entry.SystemId</td>
-                                <td class="p-4 align-middle @(entry.PointDelta > 0 ? "font-bold text-[#26b050]" : "font-bold text-destructive")" data-label="Delta">
-                                    @(entry.PointDelta > 0 ? "+" : "")@entry.PointDelta
+                                @if (string.IsNullOrEmpty(SystemState.SelectedSystemId))
+                                {
+                                    <td class="p-4 align-middle text-muted-foreground text-xs" data-label="System">@entry.SystemId</td>
+                                }
+                                <td class="p-4 align-middle @(entry.PointDelta > 0 ? "font-bold text-[#26b050]" : "font-bold text-destructive")" data-label="Points">
+                                    @(entry.PointDelta > 0 ? "+" : "")@entry.PointDelta pts
                                 </td>
-                                <td class="p-4 align-middle" data-label="Description">@entry.Description</td>
-                                <td class="p-4 align-middle text-xs text-muted-foreground max-w-[150px] truncate" data-label="Reference" title="@entry.ReferenceId">@entry.ReferenceId</td>
+                                <td class="p-4 align-middle" data-label="Description">
+                                    <div>@entry.Description</div>
+                                    @if (!string.IsNullOrWhiteSpace(entry.ReferenceId))
+                                    {
+                                        <div class="mt-1 text-[11px] font-mono text-muted-foreground/70" title="@entry.ReferenceId">Ref: @entry.ReferenceId</div>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>

@@ -11,7 +11,7 @@
         <div>
             <h2 class="text-3xl font-bold tracking-tight">Dashboard</h2>
             <p class="text-muted-foreground">
-                Universal Loyalty Engine Overview.
+                Loyalty program overview. အရေးကြီးတဲ့ claim, point, reward အခြေအနေတွေကို ဒီနေရာမှာကြည့်နိုင်ပါတယ်။
             </p>
         </div>
         <div class="flex items-center gap-2">
@@ -24,48 +24,59 @@
         </div>
     </div>
 
-    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
-                <h3 class="text-sm font-medium tracking-tight">Total Systems</h3>
+                <h3 class="text-sm font-medium tracking-tight">Systems</h3>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             </div>
             <div class="p-6 pt-0">
                 <div class="text-2xl font-bold">@SystemsCount</div>
-                <p class="text-xs text-muted-foreground mt-1">Systems in current scope</p>
+                <p class="text-xs text-muted-foreground mt-1">Businesses in current scope</p>
             </div>
         </Card>
 
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
-                <h3 class="text-sm font-medium tracking-tight">Users</h3>
+                <h3 class="text-sm font-medium tracking-tight">Customers</h3>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg>
             </div>
             <div class="p-6 pt-0">
                 <div class="text-2xl font-bold">@UserCount</div>
-                <p class="text-xs text-muted-foreground mt-1">Registered accounts in scope</p>
+                <p class="text-xs text-muted-foreground mt-1">Registered loyalty customers</p>
             </div>
         </Card>
 
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
-                <h3 class="text-sm font-medium tracking-tight">Active Rules</h3>
+                <h3 class="text-sm font-medium tracking-tight">Point Rules</h3>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
             <div class="p-6 pt-0">
                 <div class="text-2xl font-bold">@RulesCount</div>
-                <p class="text-xs text-muted-foreground mt-1">System multiplier logic</p>
+                <p class="text-xs text-muted-foreground mt-1">Active earning rules</p>
             </div>
         </Card>
 
         <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
-                <h3 class="text-sm font-medium tracking-tight">Pending Redemptions</h3>
+                <h3 class="text-sm font-medium tracking-tight">Pending Claims</h3>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg>
             </div>
             <div class="p-6 pt-0">
                 <div class="text-2xl font-bold">@PendingRedemptions</div>
-                <p class="text-xs text-muted-foreground mt-1">Awaiting fulfillment</p>
+                <p class="text-xs text-muted-foreground mt-1">Need admin action</p>
+            </div>
+        </Card>
+
+        <Card Class="transition-transform duration-300 hover:-translate-y-0.5">
+            <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
+                <h3 class="text-sm font-medium tracking-tight">Low Stock Rewards</h3>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="h-4 w-4 text-muted-foreground"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>
+            </div>
+            <div class="p-6 pt-0">
+                <div class="text-2xl font-bold @(LowStockRewards > 0 ? "text-destructive" : "text-[#26b050]")">@LowStockRewards</div>
+                <p class="text-xs text-muted-foreground mt-1">Active rewards with 5 or fewer left</p>
             </div>
         </Card>
     </div>
@@ -103,7 +114,7 @@
 
         <Card>
             <div class="ui-card-header flex-row items-center justify-between space-y-0 pb-2">
-                <h3 class="text-sm font-medium tracking-tight">Pending SLA</h3>
+                <h3 class="text-sm font-medium tracking-tight">Pending Claim Age</h3>
             </div>
             <div class="p-6 pt-0 space-y-1">
                 <div class="text-sm"><span class="font-semibold">Avg:</span> @AveragePendingAgeHours.ToString("0.0")h</div>
@@ -115,8 +126,8 @@
     <div class="grid gap-4 lg:grid-cols-2">
         <Card>
             <div class="ui-card-header">
-                <h3 class="text-sm font-medium tracking-tight">Top Event Keys</h3>
-                <p class="text-xs text-muted-foreground">Chart + table (selected range)</p>
+                <h3 class="text-sm font-medium tracking-tight">Top Earning Actions</h3>
+                <p class="text-xs text-muted-foreground">Most common point-earning actions in the selected range.</p>
             </div>
             <div class="p-6 pt-0 space-y-4">
                 @if (!TopEventKeys.Any())
@@ -141,7 +152,7 @@
                         <table class="w-full text-sm">
                             <thead class="[&_tr]:border-b">
                                 <tr>
-                                    <th class="h-9 px-3 text-left text-xs text-muted-foreground">Event Key</th>
+                                    <th class="h-9 px-3 text-left text-xs text-muted-foreground">Action</th>
                                     <th class="h-9 px-3 text-right text-xs text-muted-foreground">Count</th>
                                 </tr>
                             </thead>
@@ -209,10 +220,10 @@
     </div>
 
     <div class="flex flex-wrap gap-2 pt-2">
-        <a href="/accounts" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View All Accounts</a>
-        <a href="/rules" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View All Rules</a>
-        <a href="/redemptions" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View All Redemptions</a>
-        <a href="/audit" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View Audit Logs</a>
+        <a href="/accounts" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">View Customers</a>
+        <a href="/rules" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">Manage Point Rules</a>
+        <a href="/redemptions" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">Review Reward Claims</a>
+        <a href="/audit" class="inline-flex items-center rounded-md border border-input bg-background px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground">Open Point History</a>
     </div>
 </div>
 
@@ -221,6 +232,7 @@
     private int UserCount;
     private int RulesCount;
     private int PendingRedemptions;
+    private int LowStockRewards;
     private int selectedRangeDays = 7;
     private int IssuedPoints;
     private int RedeemedPoints;
@@ -282,6 +294,15 @@
                 TopEventKeys = insights.TopEventKeys ?? new List<DashboardTopItemDto>();
                 TopRewards = insights.TopRewards ?? new List<DashboardTopItemDto>();
             }
+
+            var rewards = await ApiClient.GetRewardsAsync(new RewardSearchFilterDto
+            {
+                Page = 1,
+                PageSize = 500,
+                SystemId = SystemState.SelectedSystemId,
+                IsActive = true
+            });
+            LowStockRewards = rewards?.Items.Count(r => r.StockQuantity <= 5) ?? 0;
         }
         catch
         {

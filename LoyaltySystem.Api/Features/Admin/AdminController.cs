@@ -92,8 +92,15 @@ public class AdminController : ControllerBase
     [HttpPut("redemptions/{id}/status")]
     public async Task<IActionResult> UpdateRedemptionStatus(Guid id, [FromBody] UpdateRedemptionStatusRequest request)
     {
-        var success = await _adminService.UpdateRedemptionStatusAsync(id, request.Status);
-        if (!success) return NotFound("Redemption not found");
+        try
+        {
+            var success = await _adminService.UpdateRedemptionStatusAsync(id, request.Status);
+            if (!success) return NotFound("Reward claim not found.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
 
         return Ok();
     }

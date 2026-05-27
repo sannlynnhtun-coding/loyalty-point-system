@@ -113,7 +113,7 @@
             <div class="p-6 space-y-3">
                 <div class="flex items-center gap-2">
                     <span class="inline-flex items-center rounded-md bg-blue-500/10 text-blue-600 px-2 py-0.5 text-xs font-bold">GET</span>
-                    <code class="text-sm font-mono">/api/v1/rewards/active/<span class="text-primary">{systemId}</span></code>
+                    <code class="text-sm font-mono">/api/v1/rewards/active</code>
                 </div>
                 <p class="text-sm font-medium">Response:</p>
                 <pre class="rounded-md bg-muted p-4 text-sm font-mono overflow-x-auto leading-relaxed"><code>[
@@ -217,7 +217,7 @@
                 <div class="relative">
                     <div class="absolute -left-5 top-0.5 h-4 w-4 rounded-full bg-primary border-2 border-background"></div>
                     <p class="text-sm"><strong>User views rewards</strong> in your app</p>
-                    <p class="text-xs text-muted-foreground mt-0.5">Your frontend calls → <code class="bg-muted px-1 rounded">GET /rewards/active/{systemId}</code></p>
+                    <p class="text-xs text-muted-foreground mt-0.5">Your frontend calls → <code class="bg-muted px-1 rounded">GET /rewards/active</code> with the <code class="bg-muted px-1 rounded">x-system-id</code> header</p>
                 </div>
 
                 <div class="relative">
@@ -229,7 +229,7 @@
                 <div class="relative">
                     <div class="absolute -left-5 top-0.5 h-4 w-4 rounded-full bg-[#26b050] border-2 border-background"></div>
                     <p class="text-sm"><strong>Staff fulfills the reward</strong> via Admin Panel</p>
-                    <p class="text-xs text-muted-foreground mt-0.5">Redemptions page → Mark Fulfilled ✅</p>
+                    <p class="text-xs text-muted-foreground mt-0.5">Reward Claims page → Mark Fulfilled</p>
                 </div>
             </div>
         </div>

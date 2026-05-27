@@ -4,19 +4,19 @@
 @inject SystemStateService SystemState
 @implements IDisposable
 
-<PageTitle>Rule Engine</PageTitle>
+<PageTitle>Point Rules</PageTitle>
 
 <div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
     <div class="flex items-center justify-between space-y-2 mb-6">
         <div>
-            <h2 class="text-3xl font-bold tracking-tight">Rule Engine Dashboard</h2>
+            <h2 class="text-3xl font-bold tracking-tight">Point Rules</h2>
             <p class="text-muted-foreground">
-                Manage global event multiplier and processing logic.
+                Decide how customers earn points. Header မှာရွေးထားတဲ့ System အတွက် rule တွေကို manage လုပ်နိုင်ပါတယ်။
             </p>
         </div>
         <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" @onclick="OpenCreateModal">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2 h-4 w-4"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-            Add New Rule
+            Add Point Rule
         </button>
     </div>
 
@@ -39,7 +39,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
             <input type="text"
                    class="flex h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                   placeholder="Search by event key..."
+                   placeholder="Search by earning action..."
                    @bind="_filter.EventKey"
                    @bind:event="oninput"
                    @onkeyup="HandleSearchKeyUp" />
@@ -60,7 +60,7 @@
         <div class="rounded-lg border bg-card text-card-foreground shadow-sm flex flex-col items-center justify-center p-8 text-center animate-in fade-in-50 zoom-in-95">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-muted-foreground mb-4"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
             <h3 class="text-lg font-semibold">No rules found.</h3>
-            <p class="text-sm text-muted-foreground mt-2">Click Add New Rule to configure your first event multiplier.</p>
+            <p class="text-sm text-muted-foreground mt-2">Click Add Point Rule to set how customers earn points.</p>
         </div>
     }
     else
@@ -70,10 +70,13 @@
                 <table class="w-full caption-bottom text-sm responsive-table">
                     <thead class="[&_tr]:border-b">
                         <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System ID</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Event Key</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Calculation</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Value</th>
+                            @if (string.IsNullOrEmpty(SystemState.SelectedSystemId))
+                            {
+                                <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
+                            }
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Earning Action</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Earning Type</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Point Rule</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Status</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs text-right">Actions</th>
                         </tr>
@@ -82,21 +85,24 @@
                         @foreach (var rule in _pagedResult.Items)
                         {
                             <tr class="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
-                                <td class="p-4 align-middle font-semibold text-muted-foreground text-xs" data-label="System ID">@rule.SystemId</td>
-                                <td class="p-4 align-middle" data-label="Event Key">
+                                @if (string.IsNullOrEmpty(SystemState.SelectedSystemId))
+                                {
+                                    <td class="p-4 align-middle font-semibold text-muted-foreground text-xs" data-label="System">@rule.SystemId</td>
+                                }
+                                <td class="p-4 align-middle" data-label="Earning Action">
                                     <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
                                         @rule.EventKey
                                     </span>
                                 </td>
-                                <td class="p-4 align-middle" data-label="Calculation">@rule.CalculationType</td>
-                                <td class="p-4 align-middle text-muted-foreground" data-label="Value">
+                                <td class="p-4 align-middle" data-label="Earning Type">@GetCalculationLabel(rule.CalculationType)</td>
+                                <td class="p-4 align-middle text-muted-foreground" data-label="Point Rule">
                                     @if (rule.CalculationType == "Ratio")
                                     {
-                                        <span>Ratio (1 : @rule.Value)</span>
+                                        <span>Spend @rule.Value.ToString("N0") = 1 point</span>
                                     }
                                     else
                                     {
-                                        <span>Flat (@rule.Value pts)</span>
+                                        <span>@rule.Value.ToString("N0") points per action</span>
                                     }
                                 </td>
                                 <td class="p-4 align-middle" data-label="Status">
@@ -115,11 +121,11 @@
                                 </td>
                                 <td class="p-4 align-middle" data-label="Actions">
                                     <div class="flex items-center gap-2 justify-end">
-                                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0" title="Edit Rule" @onclick="() => OpenEditModal(rule)">
+                                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 p-0" title="Edit point rule" aria-label="Edit point rule" @onclick="() => OpenEditModal(rule)">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>
                                             <span class="sr-only">Edit rule</span>
                                         </button>
-                                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-destructive/10 text-destructive h-8 w-8 p-0" title="Delete Rule" @onclick="() => OpenDeleteModal(rule)">
+                                        <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-destructive/10 text-destructive h-8 w-8 p-0" title="Delete point rule" aria-label="Delete point rule" @onclick="() => OpenDeleteModal(rule)">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>
                                             <span class="sr-only">Delete rule</span>
                                         </button>
@@ -147,8 +153,8 @@
     <div class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-background border shadow-lg rounded-lg w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
             <div class="flex flex-col space-y-1.5 p-6 border-b">
-                <h3 class="font-semibold tracking-tight text-xl">@(_isEditingRule ? "Edit Rule" : "Create Logic Rule")</h3>
-                <p class="text-sm text-muted-foreground">Configure loyalty point generation logic for a system event.</p>
+                <h3 class="font-semibold tracking-tight text-xl">@(_isEditingRule ? "Edit Point Rule" : "Add Point Rule")</h3>
+                <p class="text-sm text-muted-foreground">This rule tells the system when and how many points to give. Point ပေးမယ့် logic ကို ဒီမှာသတ်မှတ်ပါ။</p>
             </div>
 
             <div class="p-6 space-y-4">
@@ -159,23 +165,28 @@
                     </div>
                 }
 
-                <div class="space-y-2">
-                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">System ID</label>
-                    <input type="text" placeholder="e.g. GenesisGym" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" value="@_ruleForm.SystemId" @oninput="OnRuleSystemIdInput" />
+                <div class="rounded-md bg-muted/50 border px-3 py-2">
+                    <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">System</p>
+                    <p class="text-sm font-semibold">@(string.IsNullOrWhiteSpace(_ruleForm.SystemId) ? "Please select a system from the header first" : _ruleForm.SystemId)</p>
+                    @if (!_isEditingRule)
+                    {
+                        <p class="mt-1 text-xs text-muted-foreground">System ကို header dropdown ကနေရွေးပါ။ ဒီ form မှာ manual type မလိုပါ။</p>
+                    }
                 </div>
 
                 <div class="space-y-2">
-                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Event Key</label>
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Earning Action</label>
                     <input type="text" placeholder="e.g. PURCHASE, SIGNUP" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="_ruleForm.EventKey" />
+                    <p class="text-xs text-muted-foreground">Use the action code your sales/app system sends to this loyalty system.</p>
                 </div>
 
                 <div class="space-y-2">
-                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Calculation Type</label>
+                    <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Earning Type</label>
                     <div class="relative w-full">
                         <select class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 appearance-none" @bind="_ruleForm.CalculationType">
                             <option value="">Select type</option>
-                            <option value="Ratio">Ratio (Amount / Value)</option>
-                            <option value="Flat">Flat (Fixed Points)</option>
+                            <option value="Ratio">Amount-Based (Spend amount earns points)</option>
+                            <option value="Flat">Fixed Points (Same points every time)</option>
                         </select>
                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9" /></svg>
@@ -184,24 +195,24 @@
                     @if (_ruleForm.CalculationType == "Ratio")
                     {
                         <div class="rounded-md bg-primary/5 border border-primary/20 px-3 py-2 mt-2">
-                            <p class="text-xs text-primary font-medium mb-1">Ratio Mode</p>
-                            <p class="text-xs text-muted-foreground">Points = EventValue / Value</p>
+                            <p class="text-xs text-primary font-medium mb-1">Amount-Based</p>
+                            <p class="text-xs text-muted-foreground">Points = spending amount / rule value</p>
                             <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">1000</span> means a customer spending <span class="font-semibold">5000 MMK</span> earns <span class="font-semibold text-primary">5 pts</span>.</p>
                         </div>
                     }
                     else if (_ruleForm.CalculationType == "Flat")
                     {
                         <div class="rounded-md bg-[#26b050]/5 border border-[#26b050]/20 px-3 py-2 mt-2">
-                            <p class="text-xs text-[#26b050] font-medium mb-1">Flat Mode</p>
-                            <p class="text-xs text-muted-foreground">Points = Value (fixed amount per event)</p>
-                            <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">50</span> means every event grants <span class="font-semibold text-[#26b050]">50 pts</span>.</p>
+                            <p class="text-xs text-[#26b050] font-medium mb-1">Fixed Points</p>
+                            <p class="text-xs text-muted-foreground">Points = same fixed amount every time</p>
+                            <p class="text-xs text-muted-foreground mt-1"><span class="font-medium">Example:</span> Value = <span class="font-semibold">50</span> means every action gives <span class="font-semibold text-[#26b050]">50 pts</span>.</p>
                         </div>
                     }
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-2">
-                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Value</label>
+                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Rule Value</label>
                         <input type="number" placeholder="1000 or 50" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" @bind="_ruleForm.Value" step="0.01" min="0.01" />
                     </div>
                     <div class="space-y-2">
@@ -216,12 +227,12 @@
 
             <div class="flex items-center p-6 border-t gap-2 justify-end bg-muted/20">
                 <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2" type="button" @onclick="CloseRuleModal" disabled="@_isSavingRule">Cancel</button>
-                <button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" type="button" @onclick="SaveRule" disabled="@_isSavingRule">
+                <button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" type="button" @onclick="SaveRule" disabled="@(_isSavingRule || (!_isEditingRule && string.IsNullOrWhiteSpace(SystemState.SelectedSystemId)))">
                     @if (_isSavingRule)
                     {
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
                     }
-                    <span>@(_isEditingRule ? "Save Changes" : "Create Rule")</span>
+                    <span>@(_isEditingRule ? "Save Changes" : "Add Point Rule")</span>
                 </button>
             </div>
         </div>
@@ -231,7 +242,7 @@
 <div class="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm transition-all duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:fade-in items-center justify-center p-4 @(_isDeleteModalOpen ? "flex" : "hidden")">
     <div class="bg-background border shadow-lg rounded-lg w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
         <div class="flex flex-col space-y-1.5 p-6 border-b">
-            <h3 class="font-semibold tracking-tight text-xl text-destructive">Delete Rule</h3>
+            <h3 class="font-semibold tracking-tight text-xl text-destructive">Delete Point Rule</h3>
             <p class="text-sm text-muted-foreground">This action cannot be undone.</p>
         </div>
 
@@ -239,7 +250,7 @@
             @if (_ruleToDelete != null)
             {
                 <div class="rounded-md border bg-muted/30 px-3 py-2 text-sm">
-                    <p><span class="font-medium">Event Key:</span> @_ruleToDelete.EventKey</p>
+                    <p><span class="font-medium">Earning Action:</span> @_ruleToDelete.EventKey</p>
                     <p><span class="font-medium">System:</span> @_ruleToDelete.SystemId</p>
                 </div>
             }
@@ -424,6 +435,11 @@
 
     private async Task SaveRule()
     {
+        if (!_isEditingRule)
+        {
+            _ruleForm.SystemId = SystemState.SelectedSystemId ?? string.Empty;
+        }
+
         ruleFormError = ValidateRuleForm();
         if (!string.IsNullOrWhiteSpace(ruleFormError))
         {
@@ -562,6 +578,13 @@
         _isRuleSystemIdOverridden = true;
         ruleFormError = null;
     }
+
+    private static string GetCalculationLabel(string calculationType) => calculationType switch
+    {
+        "Ratio" => "Amount-Based",
+        "Flat" => "Fixed Points",
+        _ => calculationType
+    };
 
     private string? ValidateRuleForm()
     {
