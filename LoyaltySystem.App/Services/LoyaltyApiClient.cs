@@ -1,24 +1,52 @@
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 
 namespace LoyaltySystem.App.Services;
 
 public class LoyaltyApiClient
 {
     private readonly HttpClient _http;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public LoyaltyApiClient(HttpClient http)
+    public LoyaltyApiClient(HttpClient http, IHttpContextAccessor httpContextAccessor)
     {
         _http = http;
+        _httpContextAccessor = httpContextAccessor;
+    }
+
+    public async Task<AdminSessionDto?> LoginAdminAsync(AdminLoginRequest request)
+    {
+        var response = await _http.PostAsJsonAsync("api/v1/admin/auth/login", request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<AdminSessionDto>();
+    }
+
+    public async Task<AdminMeResponse?> GetAdminMeAsync()
+    {
+        var request = CreateRequest(HttpMethod.Get, "api/v1/admin/auth/me", admin: true);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<AdminMeResponse>();
+    }
+
+    public async Task LogoutAdminAsync()
+    {
+        var request = CreateRequest(HttpMethod.Post, "api/v1/admin/auth/logout", admin: true);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to log out.");
     }
 
     public async Task<DashboardStatsResponse?> GetDashboardStatsAsync(string? systemId = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/admin/stats");
-        if (!string.IsNullOrEmpty(systemId))
-        {
-            request.Headers.Add("x-system-id", systemId);
-        }
-
+        var request = CreateRequest(HttpMethod.Get, "api/v1/admin/stats", admin: true, systemId: systemId);
         var response = await _http.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
@@ -30,12 +58,7 @@ public class LoyaltyApiClient
 
     public async Task<DashboardInsightsResponse?> GetDashboardInsightsAsync(int days, string? systemId = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, $"api/v1/admin/dashboard/insights?days={days}");
-        if (!string.IsNullOrEmpty(systemId))
-        {
-            request.Headers.Add("x-system-id", systemId);
-        }
-
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/dashboard/insights?days={days}", admin: true, systemId: systemId);
         var response = await _http.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
@@ -47,34 +70,46 @@ public class LoyaltyApiClient
 
     public async Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/admin/rules");
-        if (!string.IsNullOrEmpty(systemId)) request.Headers.Add("x-system-id", systemId);
-        
+        var request = CreateRequest(HttpMethod.Get, "api/v1/admin/rules", admin: true, systemId: systemId);
         var response = await _http.SendAsync(request);
-        if (response.IsSuccessStatusCode)
+        if (!response.IsSuccessStatusCode)
         {
-            return await response.Content.ReadFromJsonAsync<List<AdminRuleDto>>() ?? new List<AdminRuleDto>();
+            return [];
         }
-        return new List<AdminRuleDto>();
+
+        return await response.Content.ReadFromJsonAsync<List<AdminRuleDto>>() ?? [];
     }
 
     public async Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto rule)
     {
-        var response = await _http.PostAsJsonAsync("api/v1/admin/rules", rule);
+        var request = CreateRequest(HttpMethod.Post, "api/v1/admin/rules", admin: true);
+        request.Content = JsonContent.Create(rule);
+        var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to create rule.");
         return await response.Content.ReadFromJsonAsync<AdminRuleDto>();
     }
 
     public async Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto rule)
     {
-        var response = await _http.PutAsJsonAsync($"api/v1/admin/rules/{ruleId}", rule);
+        var request = CreateRequest(HttpMethod.Put, $"api/v1/admin/rules/{ruleId}", admin: true);
+        request.Content = JsonContent.Create(rule);
+        var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to update rule.");
         return true;
     }
 
+    public async Task<AdminRuleDto?> PublishRuleAsync(int ruleId)
+    {
+        var request = CreateRequest(HttpMethod.Post, $"api/v1/admin/rules/{ruleId}/publish", admin: true);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to publish rule.");
+        return await response.Content.ReadFromJsonAsync<AdminRuleDto>();
+    }
+
     public async Task<bool> DeleteRuleAsync(int ruleId)
     {
-        var response = await _http.DeleteAsync($"api/v1/admin/rules/{ruleId}");
+        var request = CreateRequest(HttpMethod.Delete, $"api/v1/admin/rules/{ruleId}", admin: true);
+        var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to delete rule.");
         return true;
     }
@@ -82,21 +117,35 @@ public class LoyaltyApiClient
     public async Task<PagedResult<AdminRuleDto>?> GetRulesPagedAsync(RuleSearchFilterDto filter)
     {
         var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
-        if (!string.IsNullOrEmpty(filter.SystemId)) query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
-        if (!string.IsNullOrEmpty(filter.EventKey)) query += $"&eventKey={Uri.EscapeDataString(filter.EventKey)}";
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+        }
 
-        return await _http.GetFromJsonAsync<PagedResult<AdminRuleDto>>($"api/v1/admin/rules/paged{query}");
+        if (!string.IsNullOrEmpty(filter.EventKey))
+        {
+            query += $"&eventKey={Uri.EscapeDataString(filter.EventKey)}";
+        }
+
+        if (!string.IsNullOrEmpty(filter.Status))
+        {
+            query += $"&status={Uri.EscapeDataString(filter.Status)}";
+        }
+
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/rules/paged{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<PagedResult<AdminRuleDto>>();
     }
 
     public async Task<PagedResult<AdminRedemptionDto>?> GetPendingRedemptionsAsync(PendingRedemptionSearchFilterDto filter)
     {
         var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
-        var request = new HttpRequestMessage(HttpMethod.Get, $"api/v1/admin/redemptions/pending{query}");
-        if (!string.IsNullOrEmpty(filter.SystemId))
-        {
-            request.Headers.Add("x-system-id", filter.SystemId);
-        }
-
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/redemptions/pending{query}", admin: true, systemId: filter.SystemId);
         var response = await _http.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
@@ -106,50 +155,188 @@ public class LoyaltyApiClient
         return await response.Content.ReadFromJsonAsync<PagedResult<AdminRedemptionDto>>();
     }
 
-    public async Task UpdateRedemptionStatusAsync(Guid id, string newStatus)
+    public async Task UpdateRedemptionStatusAsync(Guid id, string newStatus, string? staffNote = null, string? reason = null)
     {
-        var response = await _http.PutAsJsonAsync($"api/v1/admin/redemptions/{id}/status", new { Status = newStatus });
+        var request = CreateRequest(HttpMethod.Put, $"api/v1/admin/redemptions/{id}/status", admin: true);
+        request.Content = JsonContent.Create(new UpdateRedemptionStatusRequest
+        {
+            Status = newStatus,
+            StaffNote = staffNote,
+            Reason = reason
+        });
+
+        var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to update reward claim.");
     }
 
     public async Task<PagedResult<AdminRedemptionDto>?> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter)
     {
         var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
-        if (!string.IsNullOrEmpty(filter.SystemId)) query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
-        if (!string.IsNullOrEmpty(filter.SearchTerm)) query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
-        if (!string.IsNullOrEmpty(filter.Status)) query += $"&status={Uri.EscapeDataString(filter.Status)}";
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+        }
 
-        return await _http.GetFromJsonAsync<PagedResult<AdminRedemptionDto>>($"api/v1/admin/redemptions/history{query}");
+        if (!string.IsNullOrEmpty(filter.SearchTerm))
+        {
+            query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
+        }
+
+        if (!string.IsNullOrEmpty(filter.Status))
+        {
+            query += $"&status={Uri.EscapeDataString(filter.Status)}";
+        }
+
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/redemptions/history{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<PagedResult<AdminRedemptionDto>>();
     }
 
     public async Task<PagedResult<AdminLedgerEntryDto>?> SearchLedgerPagedAsync(LedgerSearchFilterDto filter)
     {
         var query = $"?userId={Uri.EscapeDataString(filter.UserId)}&page={filter.Page}&pageSize={filter.PageSize}";
-        if (!string.IsNullOrEmpty(filter.SystemId)) query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+        }
 
-        return await _http.GetFromJsonAsync<PagedResult<AdminLedgerEntryDto>>($"api/v1/admin/ledger/search-paged{query}");
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/ledger/search-paged{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<PagedResult<AdminLedgerEntryDto>>();
     }
 
     public async Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null)
     {
         var query = $"userId={Uri.EscapeDataString(userId)}";
-        if (!string.IsNullOrEmpty(systemId)) query += $"&systemId={Uri.EscapeDataString(systemId)}";
-        return await _http.GetFromJsonAsync<List<AdminLedgerEntryDto>>($"api/v1/admin/ledger/search?{query}") ?? new List<AdminLedgerEntryDto>();
+        if (!string.IsNullOrEmpty(systemId))
+        {
+            query += $"&systemId={Uri.EscapeDataString(systemId)}";
+        }
+
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/ledger/search?{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return [];
+        }
+
+        return await response.Content.ReadFromJsonAsync<List<AdminLedgerEntryDto>>() ?? [];
     }
 
     public async Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false)
     {
         var query = $"?autoRepair={autoRepair}";
-        if (!string.IsNullOrEmpty(systemId)) query += $"&systemId={Uri.EscapeDataString(systemId)}";
-        var response = await _http.PostAsync($"api/v1/admin/reconcile{query}", null);
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<List<ReconciliationReportDto>>() ?? new();
+        if (!string.IsNullOrEmpty(systemId))
+        {
+            query += $"&systemId={Uri.EscapeDataString(systemId)}";
+        }
+
+        var request = CreateRequest(HttpMethod.Post, $"api/v1/admin/reconcile{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to run reconciliation.");
+        return await response.Content.ReadFromJsonAsync<List<ReconciliationReportDto>>() ?? [];
+    }
+
+    public async Task<List<ReconciliationReportDto>> CheckBalancesAsync(string? systemId = null)
+    {
+        var query = string.IsNullOrWhiteSpace(systemId) ? string.Empty : $"?systemId={Uri.EscapeDataString(systemId)}";
+        var request = CreateRequest(HttpMethod.Post, $"api/v1/admin/reconcile/check{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to check balances.");
+        return await response.Content.ReadFromJsonAsync<List<ReconciliationReportDto>>() ?? [];
+    }
+
+    public async Task<List<ReconciliationReportDto>> RepairBalancesAsync(string? systemId = null)
+    {
+        var query = string.IsNullOrWhiteSpace(systemId) ? string.Empty : $"?systemId={Uri.EscapeDataString(systemId)}";
+        var request = CreateRequest(HttpMethod.Post, $"api/v1/admin/reconcile/repair{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to repair balances.");
+        return await response.Content.ReadFromJsonAsync<List<ReconciliationReportDto>>() ?? [];
+    }
+
+    public async Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query)
+    {
+        var queryParts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(query.ExternalUserId))
+        {
+            queryParts.Add($"externalUserId={Uri.EscapeDataString(query.ExternalUserId)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Mobile))
+        {
+            queryParts.Add($"mobile={Uri.EscapeDataString(query.Mobile)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Email))
+        {
+            queryParts.Add($"email={Uri.EscapeDataString(query.Email)}");
+        }
+
+        var qs = queryParts.Count == 0 ? string.Empty : $"?{string.Join("&", queryParts)}";
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/customers/quick-lookup{qs}", admin: true);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<QuickLookupResponse>();
+    }
+
+    public async Task<PointAdjustmentResponse?> AdjustPointsAsync(PointAdjustmentRequest requestDto)
+    {
+        var request = CreateRequest(HttpMethod.Post, "api/v1/admin/points/adjust", admin: true);
+        request.Content = JsonContent.Create(requestDto);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to adjust points.");
+        return await response.Content.ReadFromJsonAsync<PointAdjustmentResponse>();
+    }
+
+    public async Task<RewardStockAdjustmentResponse?> AdjustRewardStockAsync(Guid rewardId, RewardStockAdjustmentRequest requestDto)
+    {
+        var request = CreateRequest(HttpMethod.Post, $"api/v1/admin/rewards/{rewardId}/stock-adjustments", admin: true);
+        request.Content = JsonContent.Create(requestDto);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to restock reward.");
+        return await response.Content.ReadFromJsonAsync<RewardStockAdjustmentResponse>();
+    }
+
+    public async Task<RotateApiKeyResponse?> RotateSystemApiKeyAsync(string systemId)
+    {
+        var request = CreateRequest(HttpMethod.Post, $"api/v1/admin/systems/{Uri.EscapeDataString(systemId)}/rotate-api-key", admin: true);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to rotate API key.");
+        return await response.Content.ReadFromJsonAsync<RotateApiKeyResponse>();
+    }
+
+    public async Task<DailyReportResponse?> GetDailyReportAsync(DateTime? date = null)
+    {
+        var query = date.HasValue ? $"?date={Uri.EscapeDataString(date.Value.ToString("yyyy-MM-dd"))}" : string.Empty;
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/reports/daily{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await response.Content.ReadFromJsonAsync<DailyReportResponse>();
     }
 
     // --- SYSTEMS ---
     public async Task<List<SystemDto>> GetSystemsAsync()
     {
-        return await _http.GetFromJsonAsync<List<SystemDto>>("api/v1/systems") ?? new List<SystemDto>();
+        return await _http.GetFromJsonAsync<List<SystemDto>>("api/v1/systems") ?? [];
     }
 
     public async Task<SystemDto?> CreateSystemAsync(CreateSystemRequest request)
@@ -159,6 +346,7 @@ public class LoyaltyApiClient
         {
             return await response.Content.ReadFromJsonAsync<SystemDto>();
         }
+
         return null;
     }
 
@@ -171,7 +359,10 @@ public class LoyaltyApiClient
     public async Task<PagedResult<SystemDto>?> GetSystemsPagedAsync(SystemSearchFilterDto filter)
     {
         var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
-        if (!string.IsNullOrEmpty(filter.SearchTerm)) query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
+        if (!string.IsNullOrEmpty(filter.SearchTerm))
+        {
+            query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
+        }
 
         return await _http.GetFromJsonAsync<PagedResult<SystemDto>>($"api/v1/systems/paged{query}");
     }
@@ -185,23 +376,33 @@ public class LoyaltyApiClient
     // --- ACCOUNTS ---
     public async Task<LoyaltyAccountResponse?> GetAccountAsync(string systemId, string userId)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, $"api/v1/accounts/lookup/{Uri.EscapeDataString(userId)}");
-        request.Headers.Add("x-system-id", systemId);
-
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/accounts/lookup/{Uri.EscapeDataString(userId)}", systemId: systemId);
         var response = await _http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
             return await response.Content.ReadFromJsonAsync<LoyaltyAccountResponse>();
         }
+
         return null;
     }
 
     public async Task<PagedResult<AccountDto>?> GetAccountsAsync(AccountSearchFilterDto filter)
     {
         var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
-        if (!string.IsNullOrEmpty(filter.SystemId)) query += $"&systemId={filter.SystemId}";
-        if (!string.IsNullOrEmpty(filter.Tier)) query += $"&tier={filter.Tier}";
-        if (!string.IsNullOrEmpty(filter.SearchTerm)) query += $"&searchTerm={filter.SearchTerm}";
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+        }
+
+        if (!string.IsNullOrEmpty(filter.Tier))
+        {
+            query += $"&tier={Uri.EscapeDataString(filter.Tier)}";
+        }
+
+        if (!string.IsNullOrEmpty(filter.SearchTerm))
+        {
+            query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
+        }
 
         return await _http.GetFromJsonAsync<PagedResult<AccountDto>>($"api/v1/accounts{query}");
     }
@@ -213,24 +414,21 @@ public class LoyaltyApiClient
         {
             return await response.Content.ReadFromJsonAsync<AccountDto>();
         }
+
         return null;
     }
 
     public async Task<List<AccountHistoryDto>> GetAccountHistoryAsync(Guid accountId)
     {
-        return await _http.GetFromJsonAsync<List<AccountHistoryDto>>($"api/v1/accounts/{accountId}/history") ?? new List<AccountHistoryDto>();
+        return await _http.GetFromJsonAsync<List<AccountHistoryDto>>($"api/v1/accounts/{accountId}/history") ?? [];
     }
 
-    public async Task<AccountDto?> CreateAccountAsync(CreateAccountDto request)
+    public async Task<AccountDto?> CreateAccountAsync(CreateAccountDto requestDto)
     {
-        var requestMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/accounts");
-        if (!string.IsNullOrWhiteSpace(request.SystemId))
-        {
-            requestMessage.Headers.Add("x-system-id", request.SystemId);
-        }
-        requestMessage.Content = JsonContent.Create(request);
+        var request = CreateRequest(HttpMethod.Post, "api/v1/accounts", systemId: requestDto.SystemId);
+        request.Content = JsonContent.Create(requestDto);
 
-        var response = await _http.SendAsync(requestMessage);
+        var response = await _http.SendAsync(request);
         return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AccountDto>() : null;
     }
 
@@ -249,35 +447,48 @@ public class LoyaltyApiClient
     // --- REWARDS ---
     public async Task<List<RewardDto>> GetActiveRewardsAsync(string systemId)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "api/v1/rewards/active");
-        request.Headers.Add("x-system-id", systemId);
-
+        var request = CreateRequest(HttpMethod.Get, "api/v1/rewards/active", systemId: systemId);
         var response = await _http.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
-            return new List<RewardDto>();
+            return [];
         }
 
-        return await response.Content.ReadFromJsonAsync<List<RewardDto>>() ?? new List<RewardDto>();
+        return await response.Content.ReadFromJsonAsync<List<RewardDto>>() ?? [];
     }
 
     public async Task<PagedResult<RewardDto>?> GetRewardsAsync(RewardSearchFilterDto filter)
     {
         var query = $"?page={filter.Page}&pageSize={filter.PageSize}";
-        if (!string.IsNullOrEmpty(filter.SystemId)) query += $"&systemId={filter.SystemId}";
-        if (filter.IsActive.HasValue) query += $"&isActive={filter.IsActive.Value}";
-        if (!string.IsNullOrEmpty(filter.SearchTerm)) query += $"&searchTerm={filter.SearchTerm}";
+        if (!string.IsNullOrEmpty(filter.SystemId))
+        {
+            query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
+        }
+
+        if (filter.IsActive.HasValue)
+        {
+            query += $"&isActive={filter.IsActive.Value}";
+        }
+
+        if (!string.IsNullOrEmpty(filter.SearchTerm))
+        {
+            query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
+        }
+
+        if (!string.IsNullOrEmpty(filter.StockFilter))
+        {
+            query += $"&stockFilter={Uri.EscapeDataString(filter.StockFilter)}";
+        }
 
         return await _http.GetFromJsonAsync<PagedResult<RewardDto>>($"api/v1/rewards{query}");
     }
 
-    public async Task<RewardDto?> CreateRewardAsync(string systemId, CreateRewardDto request)
+    public async Task<RewardDto?> CreateRewardAsync(string systemId, CreateRewardDto requestDto)
     {
-        var requestMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/rewards");
-        requestMessage.Headers.Add("x-system-id", systemId);
-        requestMessage.Content = JsonContent.Create(request);
+        var request = CreateRequest(HttpMethod.Post, "api/v1/rewards", systemId: systemId);
+        request.Content = JsonContent.Create(requestDto);
 
-        var response = await _http.SendAsync(requestMessage);
+        var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to create reward.");
         return await response.Content.ReadFromJsonAsync<RewardDto>();
     }
@@ -297,30 +508,28 @@ public class LoyaltyApiClient
     }
 
     // --- CONSUMER ACTIONS (Events & Redemptions) ---
-    public async Task<int?> ProcessEventAsync(string systemId, EventProcessRequest request)
+    public async Task<int?> ProcessEventAsync(string systemId, EventProcessRequest requestDto)
     {
-        var requestMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/events/process");
-        requestMessage.Headers.Add("x-system-id", systemId);
-        requestMessage.Content = JsonContent.Create(request);
+        var request = CreateRequest(HttpMethod.Post, "api/v1/events/process", systemId: systemId);
+        request.Content = JsonContent.Create(requestDto);
 
-        var response = await _http.SendAsync(requestMessage);
+        var response = await _http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
             var result = await response.Content.ReadFromJsonAsync<ProcessEventResponse>();
             return result?.CurrentBalance;
         }
-        
+
         var errorContent = await response.Content.ReadAsStringAsync();
         throw new Exception(errorContent);
     }
 
-    public async Task<bool> ClaimRewardAsync(string systemId, RedemptionClaimRequest request)
+    public async Task<bool> ClaimRewardAsync(string systemId, RedemptionClaimRequest requestDto)
     {
-        var requestMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/redemption/claim");
-        requestMessage.Headers.Add("x-system-id", systemId);
-        requestMessage.Content = JsonContent.Create(request);
+        var request = CreateRequest(HttpMethod.Post, "api/v1/redemption/claim", systemId: systemId);
+        request.Content = JsonContent.Create(requestDto);
 
-        var response = await _http.SendAsync(requestMessage);
+        var response = await _http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
             var result = await response.Content.ReadFromJsonAsync<ClaimRewardResponse>();
@@ -329,6 +538,27 @@ public class LoyaltyApiClient
 
         var errorContent = await response.Content.ReadAsStringAsync();
         throw new Exception(errorContent);
+    }
+
+    private HttpRequestMessage CreateRequest(HttpMethod method, string requestUri, bool admin = false, string? systemId = null)
+    {
+        var request = new HttpRequestMessage(method, requestUri);
+
+        if (!string.IsNullOrWhiteSpace(systemId))
+        {
+            request.Headers.Add("x-system-id", systemId);
+        }
+
+        if (admin)
+        {
+            var token = _httpContextAccessor.HttpContext?.User?.FindFirst("admin_token")?.Value;
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                request.Headers.Add("x-admin-token", token);
+            }
+        }
+
+        return request;
     }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response, string fallbackMessage)
@@ -354,7 +584,28 @@ public class LoyaltyApiClient
     }
 }
 
-// Wrapper responses for simple anonymous types returned by endpoints
+public class AdminLoginRequest
+{
+    public string Username { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+}
+
+public class AdminSessionDto
+{
+    public Guid UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public string Token { get; set; } = string.Empty;
+    public DateTime ExpiresAtUtc { get; set; }
+}
+
+public class AdminMeResponse
+{
+    public Guid UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+}
+
 public class EventProcessRequest
 {
     public string ExternalUserId { get; set; } = string.Empty;
@@ -389,8 +640,8 @@ public class DashboardInsightsResponse
     public int NetPointsMovement { get; set; }
     public double AveragePendingAgeHours { get; set; }
     public double OldestPendingAgeHours { get; set; }
-    public List<DashboardTopItemDto> TopEventKeys { get; set; } = new();
-    public List<DashboardTopItemDto> TopRewards { get; set; } = new();
+    public List<DashboardTopItemDto> TopEventKeys { get; set; } = [];
+    public List<DashboardTopItemDto> TopRewards { get; set; } = [];
 }
 
 public class DashboardTopItemDto
@@ -407,6 +658,8 @@ public class AdminRuleDto
     public string CalculationType { get; set; } = string.Empty;
     public decimal Value { get; set; }
     public bool IsActive { get; set; }
+    public string Status { get; set; } = "Draft";
+    public DateTime? PublishedAt { get; set; }
 }
 
 public class UpdateRuleDto
@@ -416,6 +669,7 @@ public class UpdateRuleDto
     public string CalculationType { get; set; } = string.Empty;
     public decimal Value { get; set; }
     public bool IsActive { get; set; }
+    public string? Status { get; set; }
 }
 
 public class AdminRedemptionDto
@@ -427,6 +681,10 @@ public class AdminRedemptionDto
     public string Status { get; set; } = string.Empty;
     public int PointCost { get; set; }
     public DateTime? RedeemedAt { get; set; }
+    public string? HandledBy { get; set; }
+    public DateTime? HandledAt { get; set; }
+    public string? CancelReason { get; set; }
+    public string? StaffNote { get; set; }
 }
 
 public class AdminLedgerEntryDto
@@ -446,6 +704,7 @@ public class SystemDto
     public string DisplayName { get; set; } = string.Empty;
     public Guid? ApiKey { get; set; }
     public DateTime? CreatedAt { get; set; }
+    public DateTime? LastApiKeyRotatedAt { get; set; }
     public string? Password { get; set; }
 }
 
@@ -462,6 +721,13 @@ public class UpdateSystemRequest
     public string? Password { get; set; }
 }
 
+public class RotateApiKeyResponse
+{
+    public string SystemId { get; set; } = string.Empty;
+    public Guid? ApiKey { get; set; }
+    public DateTime? LastRotated { get; set; }
+}
+
 public class SystemSearchFilterDto
 {
     public int Page { get; set; } = 1;
@@ -469,7 +735,6 @@ public class SystemSearchFilterDto
     public string? SearchTerm { get; set; }
 }
 
-// === GENERIC DATATYPES ===
 public class PagedResult<T>
 {
     public IEnumerable<T> Items { get; set; } = Enumerable.Empty<T>();
@@ -478,7 +743,6 @@ public class PagedResult<T>
     public int PageSize { get; set; }
 }
 
-// Wrapper responses for simple anonymous types returned by endpoints
 public class ProcessEventResponse
 {
     public int CurrentBalance { get; set; }
@@ -588,6 +852,20 @@ public class RewardSearchFilterDto
     public string? SystemId { get; set; }
     public string? SearchTerm { get; set; }
     public bool? IsActive { get; set; }
+    public string? StockFilter { get; set; }
+}
+
+public class RewardStockAdjustmentRequest
+{
+    public int Quantity { get; set; }
+    public string Reason { get; set; } = string.Empty;
+}
+
+public class RewardStockAdjustmentResponse
+{
+    public Guid RewardId { get; set; }
+    public int PreviousStock { get; set; }
+    public int NewStock { get; set; }
 }
 
 public class RedemptionSearchFilterDto
@@ -606,6 +884,13 @@ public class PendingRedemptionSearchFilterDto
     public string? SystemId { get; set; }
 }
 
+public class UpdateRedemptionStatusRequest
+{
+    public string Status { get; set; } = string.Empty;
+    public string? StaffNote { get; set; }
+    public string? Reason { get; set; }
+}
+
 public class LedgerSearchFilterDto
 {
     public int Page { get; set; } = 1;
@@ -620,6 +905,7 @@ public class RuleSearchFilterDto
     public int PageSize { get; set; } = 10;
     public string? SystemId { get; set; }
     public string? EventKey { get; set; }
+    public string? Status { get; set; }
 }
 
 public class ReconciliationReportDto
@@ -631,4 +917,61 @@ public class ReconciliationReportDto
     public int LedgerBalance { get; set; }
     public int Difference { get; set; }
     public string Status { get; set; } = string.Empty;
+}
+
+public class QuickLookupQuery
+{
+    public string? ExternalUserId { get; set; }
+    public string? Mobile { get; set; }
+    public string? Email { get; set; }
+}
+
+public class QuickLookupRewardDto
+{
+    public Guid RewardId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int PointCost { get; set; }
+    public int StockQuantity { get; set; }
+}
+
+public class QuickLookupResponse
+{
+    public Guid AccountId { get; set; }
+    public string ExternalUserId { get; set; } = string.Empty;
+    public string? Mobile { get; set; }
+    public string? Email { get; set; }
+    public string? SystemId { get; set; }
+    public int CurrentBalance { get; set; }
+    public int LifetimePoints { get; set; }
+    public string? Tier { get; set; }
+    public List<AdminLedgerEntryDto> RecentPointHistory { get; set; } = [];
+    public List<QuickLookupRewardDto> AvailableRewards { get; set; } = [];
+    public List<AdminRedemptionDto> RecentClaims { get; set; } = [];
+}
+
+public class PointAdjustmentRequest
+{
+    public string ExternalUserId { get; set; } = string.Empty;
+    public string? SystemId { get; set; }
+    public string AdjustmentType { get; set; } = string.Empty;
+    public int Points { get; set; }
+    public string Reason { get; set; } = string.Empty;
+}
+
+public class PointAdjustmentResponse
+{
+    public Guid AccountId { get; set; }
+    public string ExternalUserId { get; set; } = string.Empty;
+    public int PreviousBalance { get; set; }
+    public int NewBalance { get; set; }
+}
+
+public class DailyReportResponse
+{
+    public DateTime Date { get; set; }
+    public string? SystemId { get; set; }
+    public int IssuedPoints { get; set; }
+    public int RedeemedPoints { get; set; }
+    public int PendingClaims { get; set; }
+    public int LowStockRewards { get; set; }
 }

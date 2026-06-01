@@ -3,6 +3,7 @@
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
 @inject IJSRuntime JSRuntime
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Systems</PageTitle>
 
@@ -25,6 +26,13 @@
             </button>
         </div>
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(_resultMessage))
+    {
+        <div class="rounded-md border px-3 py-2 text-sm @(_isResultError ? "border-destructive/50 bg-destructive/5 text-destructive" : "border-[#26b050]/30 bg-[#26b050]/5 text-[#26b050]")">
+            @_resultMessage
+        </div>
+    }
 
     @if (_isLoading)
     {
@@ -66,11 +74,30 @@
                         <div class="rounded-lg border bg-muted/50 p-4 space-y-3 mt-2">
                             <div>
                                 <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">API Key</p>
-                                <p class="font-mono text-sm">@(sys.ApiKey?.ToString() ?? "N/A")</p>
+                                <div class="flex items-center gap-2">
+                                    <p class="font-mono text-sm">@(FormatApiKey(sys.SystemId, sys.ApiKey))</p>
+                                    <button @onclick="() => ToggleApiKeyVisibility(sys.SystemId)" class="text-muted-foreground hover:text-primary transition-colors" title="Show or hide API key" aria-label="Show or hide API key">
+                                        @if (_visibleApiKeys.Contains(sys.SystemId))
+                                        {
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.88 9.88 3.62 3.62"/><path d="m6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M12 8a4 4 0 1 1-4 4"/><path d="m1 1 22 22"/></svg>
+                                        }
+                                        else
+                                        {
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                        }
+                                    </button>
+                                    <button @onclick="() => CopyApiKeyAsync(sys)" class="text-muted-foreground hover:text-primary transition-colors" title="Copy API key" aria-label="Copy API key">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                    </button>
+                                </div>
                             </div>
                             <div>
                                 <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Created</p>
                                 <p class="text-sm">@(sys.CreatedAt?.ToString("MMM dd, yyyy") ?? "N/A")</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Last Rotated</p>
+                                <p class="text-sm">@(sys.LastApiKeyRotatedAt?.ToString("MMM dd, yyyy HH:mm") ?? "N/A")</p>
                             </div>
                             <div class="pt-1">
                                 <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Login Secret</p>
@@ -97,6 +124,12 @@
                         <a href="/rules?systemId=@sys.SystemId" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3">
                             Point Rules
                         </a>
+                        @if (canRotateApiKey)
+                        {
+                            <button @onclick="() => RotateApiKeyAsync(sys.SystemId)" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3" title="Rotate API Key" aria-label="Rotate API Key">
+                                Rotate Key
+                            </button>
+                        }
                         <button @onclick="() => OpenEditModal(sys)" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 w-9" title="Edit System" aria-label="Edit system">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
                                 <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
@@ -299,11 +332,18 @@
     private string _errorMessage = "";
     private string _pageErrorMessage = "";
     private string? _deleteModalMessage;
+    private string? _resultMessage;
+    private bool _isResultError;
     private HashSet<string> _visiblePasswords = new();
+    private HashSet<string> _visibleApiKeys = new();
     private System.Timers.Timer? _searchTimer;
+    private bool canRotateApiKey;
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var role = authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+        canRotateApiKey = role == "Admin";
         await LoadSystems();
     }
 
@@ -499,5 +539,77 @@
             _visiblePasswords.Remove(systemId);
         else
             _visiblePasswords.Add(systemId);
+    }
+
+    private void ToggleApiKeyVisibility(string systemId)
+    {
+        if (_visibleApiKeys.Contains(systemId))
+            _visibleApiKeys.Remove(systemId);
+        else
+            _visibleApiKeys.Add(systemId);
+    }
+
+    private string FormatApiKey(string systemId, Guid? apiKey)
+    {
+        if (!apiKey.HasValue)
+        {
+            return "N/A";
+        }
+
+        var fullValue = apiKey.Value.ToString();
+        if (_visibleApiKeys.Contains(systemId))
+        {
+            return fullValue;
+        }
+
+        if (fullValue.Length <= 8)
+        {
+            return "********";
+        }
+
+        return $"{fullValue[..4]}********{fullValue[^4..]}";
+    }
+
+    private async Task CopyApiKeyAsync(SystemDto system)
+    {
+        if (!system.ApiKey.HasValue)
+        {
+            _resultMessage = "API key is not available for this system.";
+            _isResultError = true;
+            return;
+        }
+
+        await JSRuntime.InvokeVoidAsync("navigator.clipboard.writeText", system.ApiKey.Value.ToString());
+        _resultMessage = $"API key copied for {system.DisplayName}.";
+        _isResultError = false;
+    }
+
+    private async Task RotateApiKeyAsync(string systemId)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Rotate API key for {systemId}?");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await ApiClient.RotateSystemApiKeyAsync(systemId);
+            if (result == null)
+            {
+                _resultMessage = "System not found.";
+                _isResultError = true;
+                return;
+            }
+
+            _resultMessage = $"API key rotated for {systemId}.";
+            _isResultError = false;
+            await LoadSystems();
+        }
+        catch (Exception ex)
+        {
+            _resultMessage = ex.Message;
+            _isResultError = true;
+        }
     }
 }

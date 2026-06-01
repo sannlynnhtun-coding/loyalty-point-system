@@ -32,6 +32,7 @@ public class SystemService : ISystemService
                 DisplayName = s.DisplayName,
                 ApiKey = s.ApiKey,
                 CreatedAt = s.CreatedAt,
+                LastApiKeyRotatedAt = s.LastApiKeyRotatedAt,
                 Password = s.Password
             })
             .ToListAsync();
@@ -60,6 +61,7 @@ public class SystemService : ISystemService
                 DisplayName = s.DisplayName,
                 ApiKey = s.ApiKey,
                 CreatedAt = s.CreatedAt,
+                LastApiKeyRotatedAt = s.LastApiKeyRotatedAt,
                 Password = s.Password
             })
             .ToListAsync();
@@ -98,6 +100,7 @@ public class SystemService : ISystemService
             DisplayName = newSystem.DisplayName,
             ApiKey = newSystem.ApiKey,
             CreatedAt = newSystem.CreatedAt,
+            LastApiKeyRotatedAt = newSystem.LastApiKeyRotatedAt,
             Password = newSystem.Password
         };
     }

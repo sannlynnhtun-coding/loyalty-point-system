@@ -1,6 +1,7 @@
 using LoyaltySystem.Api.Features.EventProcessing;
 using LoyaltySystem.Configuration;
 using LoyaltySystem.Database.AppDbContextModels;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -12,6 +13,9 @@ builder.AddStageConfig();
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider, LoyaltySystem.Api.Infrastructure.CurrentSystemProvider>();
+builder.Services.AddScoped<LoyaltySystem.Api.Infrastructure.IAdminPrincipalAccessor, LoyaltySystem.Api.Infrastructure.AdminPrincipalAccessor>();
+builder.Services.AddDataProtection();
+builder.Services.AddScoped<IPasswordHasher<AdminUser>, PasswordHasher<AdminUser>>();
 
 // Add DbContext
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -24,6 +28,8 @@ builder.Services.AddScoped<LoyaltySystem.Api.Features.Rewards.IRewardService, Lo
 builder.Services.AddScoped<LoyaltySystem.Api.Features.Redemptions.IRedemptionService, LoyaltySystem.Api.Features.Redemptions.RedemptionService>();
 builder.Services.AddScoped<LoyaltySystem.Api.Features.Systems.ISystemService, LoyaltySystem.Api.Features.Systems.SystemService>();
 builder.Services.AddScoped<LoyaltySystem.Api.Features.Admin.IAdminService, LoyaltySystem.Api.Features.Admin.AdminService>();
+builder.Services.AddScoped<LoyaltySystem.Api.Features.Admin.IAdminAuthService, LoyaltySystem.Api.Features.Admin.AdminAuthService>();
+builder.Services.AddScoped<LoyaltySystem.Api.Features.Admin.IAdminTokenService, LoyaltySystem.Api.Features.Admin.AdminTokenService>();
 
 // Add CORS policy for Blazor App
 builder.Services.AddCors(options =>
@@ -63,6 +69,7 @@ app.UseHttpsRedirection();
 app.UseCors("AllowAll");
 
 app.UseAuthorization();
+app.UseMiddleware<LoyaltySystem.Api.Infrastructure.AdminApiAuthorizationMiddleware>();
 
 app.MapControllers();
 

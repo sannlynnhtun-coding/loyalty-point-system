@@ -35,4 +35,5 @@ public class RewardSearchFilterDto
     public string? SystemId { get; set; }
     public string? SearchTerm { get; set; }
     public bool? IsActive { get; set; }
+    public string? StockFilter { get; set; } // LowStock, OutOfStock
 }

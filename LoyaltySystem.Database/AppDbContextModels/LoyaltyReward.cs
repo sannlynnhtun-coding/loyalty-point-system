@@ -21,5 +21,7 @@ public partial class LoyaltyReward
 
     public virtual ICollection<LoyaltyRedemption> LoyaltyRedemptions { get; set; } = new List<LoyaltyRedemption>();
 
+    public virtual ICollection<RewardStockAdjustment> RewardStockAdjustments { get; set; } = new List<RewardStockAdjustment>();
+
     public virtual LoyaltySystem? System { get; set; }
 }

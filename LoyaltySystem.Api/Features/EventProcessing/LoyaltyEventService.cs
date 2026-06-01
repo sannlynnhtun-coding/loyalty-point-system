@@ -61,7 +61,7 @@ public class LoyaltyEventService : ILoyaltyEventService
 
             // 2. Calculate Points via Rule
             var rule = await _dbContext.LoyaltyRules
-                .FirstOrDefaultAsync(r => r.SystemId == systemId && r.EventKey == req.EventKey && (r.IsActive ?? true));
+                .FirstOrDefaultAsync(r => r.SystemId == systemId && r.EventKey == req.EventKey && r.Status == "Published");
 
             if (rule == null)
             {

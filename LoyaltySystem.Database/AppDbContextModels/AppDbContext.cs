@@ -11,6 +11,8 @@ public partial class AppDbContext : DbContext
     {
     }
 
+    public virtual DbSet<AdminUser> AdminUsers { get; set; }
+
     public virtual DbSet<LoyaltyAccount> LoyaltyAccounts { get; set; }
 
     public virtual DbSet<LoyaltyLedger> LoyaltyLedgers { get; set; }
@@ -23,8 +25,25 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<LoyaltySystem> LoyaltySystems { get; set; }
 
+    public virtual DbSet<RewardStockAdjustment> RewardStockAdjustments { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AdminUser>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_AdminUsers");
+
+            entity.HasIndex(e => e.Username, "UQ_AdminUsers_Username").IsUnique();
+
+            entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PasswordHash).HasMaxLength(500);
+            entity.Property(e => e.Role).HasMaxLength(20);
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.Username).HasMaxLength(100);
+        });
+
         modelBuilder.Entity<LoyaltyAccount>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__LoyaltyA__3214EC07ACF61DDD");
@@ -82,9 +101,15 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PK__LoyaltyR__3214EC07FF0D0E7B");
 
+            entity.HasIndex(e => e.HandledBy, "IX_LoyaltyRedemptions_HandledBy");
+
             entity.Property(e => e.Id).HasDefaultValueSql("(newid())");
+            entity.Property(e => e.CancelReason).HasMaxLength(500);
+            entity.Property(e => e.HandledBy).HasMaxLength(100);
+            entity.Property(e => e.HandledAt).HasColumnType("datetime2");
             entity.Property(e => e.Notes).HasMaxLength(500);
             entity.Property(e => e.RedeemedAt).HasDefaultValueSql("(getdate())");
+            entity.Property(e => e.StaffNote).HasMaxLength(500);
             entity.Property(e => e.Status)
                 .HasMaxLength(20)
                 .HasDefaultValue("Pending");
@@ -117,12 +142,19 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PK__LoyaltyR__3214EC0785B2EF7D");
 
-            entity.HasIndex(e => new { e.SystemId, e.EventKey }, "UQ_SystemEvent").IsUnique();
+            entity.HasIndex(e => new { e.SystemId, e.EventKey }, "IX_LoyaltyRules_SystemEvent");
+            entity.HasIndex(e => new { e.SystemId, e.EventKey }, "UQ_LoyaltyRules_Published")
+                .IsUnique()
+                .HasFilter("([Status]='Published')");
 
             entity.Property(e => e.CalculationType).HasMaxLength(20);
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.EventKey).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.PublishedAt).HasColumnType("datetime2");
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Draft");
             entity.Property(e => e.SystemId).HasMaxLength(50);
             entity.Property(e => e.Value).HasColumnType("decimal(18, 2)");
 
@@ -139,7 +171,28 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.ApiKey).HasDefaultValueSql("(newid())");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(getdate())");
             entity.Property(e => e.DisplayName).HasMaxLength(100);
+            entity.Property(e => e.LastApiKeyRotatedAt).HasColumnType("datetime2");
             entity.Property(e => e.Password).IsUnicode(true);
+        });
+
+        modelBuilder.Entity<RewardStockAdjustment>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_RewardStockAdjustments");
+
+            entity.HasIndex(e => e.AdjustedAt, "IX_RewardStockAdjustments_AdjustedAt");
+            entity.HasIndex(e => e.RewardId, "IX_RewardStockAdjustments_RewardId");
+
+            entity.Property(e => e.AdjustedAt).HasDefaultValueSql("(getutcdate())");
+            entity.Property(e => e.Reason).HasMaxLength(500);
+
+            entity.HasOne(d => d.AdjustedByAdminUser).WithMany(p => p.RewardStockAdjustments)
+                .HasForeignKey(d => d.AdjustedByAdminUserId)
+                .HasConstraintName("FK_RewardStockAdjustments_AdminUsers");
+
+            entity.HasOne(d => d.Reward).WithMany(p => p.RewardStockAdjustments)
+                .HasForeignKey(d => d.RewardId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_RewardStockAdjustments_LoyaltyRewards");
         });
 
         OnModelCreatingPartial(modelBuilder);

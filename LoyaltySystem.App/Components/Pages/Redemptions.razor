@@ -253,6 +253,19 @@
                         Use this only after the reward has been given to the customer.
                     </p>
                 }
+
+                <div class="space-y-2">
+                    <label class="text-sm font-medium">Staff Note (Optional)</label>
+                    <textarea @bind="statusStaffNote" class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Internal note for this claim"></textarea>
+                </div>
+
+                @if (targetStatus == "Cancelled")
+                {
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium">Cancel Reason (Required)</label>
+                        <textarea @bind="statusReason" class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Why was this claim cancelled?"></textarea>
+                    </div>
+                }
             </div>
 
             <div class="flex items-center p-6 border-t gap-2 justify-end bg-muted/20">
@@ -291,6 +304,8 @@
     private bool isUpdatingStatus;
     private AdminRedemptionDto? statusClaim;
     private string targetStatus = "";
+    private string statusStaffNote = string.Empty;
+    private string statusReason = string.Empty;
 
     // === AUTOCOMPLETE ===
     private List<AccountDto> _userSearchResults = new();
@@ -365,6 +380,8 @@
     {
         statusClaim = claim;
         targetStatus = newStatus;
+        statusStaffNote = string.Empty;
+        statusReason = string.Empty;
         isStatusModalOpen = true;
         resultMessage = null;
         isResultError = false;
@@ -380,12 +397,21 @@
         isStatusModalOpen = false;
         statusClaim = null;
         targetStatus = "";
+        statusStaffNote = string.Empty;
+        statusReason = string.Empty;
     }
 
     private async Task ConfirmStatusUpdate()
     {
         if (statusClaim == null || string.IsNullOrWhiteSpace(targetStatus) || isUpdatingStatus)
         {
+            return;
+        }
+
+        if (targetStatus == "Cancelled" && string.IsNullOrWhiteSpace(statusReason))
+        {
+            resultMessage = "Please provide a cancel reason before cancelling this claim.";
+            isResultError = true;
             return;
         }
 
@@ -397,7 +423,7 @@
         isUpdatingStatus = true;
         try
         {
-            await ApiClient.UpdateRedemptionStatusAsync(id, newStatus);
+            await ApiClient.UpdateRedemptionStatusAsync(id, newStatus, statusStaffNote, statusReason);
             resultMessage = newStatus == "Cancelled"
                 ? "Reward claim cancelled. Points were refunded and stock was restored."
                 : "Reward claim marked fulfilled successfully.";
@@ -405,6 +431,8 @@
             isStatusModalOpen = false;
             statusClaim = null;
             targetStatus = "";
+            statusStaffNote = string.Empty;
+            statusReason = string.Empty;
             await LoadRedemptions();
             if (activeTab == "History")
             {

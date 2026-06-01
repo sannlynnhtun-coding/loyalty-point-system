@@ -61,6 +61,16 @@ public class RewardService : IRewardService
             query = query.Where(r => r.Name.Contains(filter.SearchTerm) || (r.Description != null && r.Description.Contains(filter.SearchTerm)));
         }
 
+        if (!string.IsNullOrEmpty(filter.StockFilter))
+        {
+            query = filter.StockFilter switch
+            {
+                "LowStock" => query.Where(r => (r.StockQuantity ?? 0) > 0 && (r.StockQuantity ?? 0) <= 5),
+                "OutOfStock" => query.Where(r => (r.StockQuantity ?? 0) <= 0),
+                _ => query
+            };
+        }
+
         var totalCount = await query.CountAsync();
 
         var items = await query

@@ -331,7 +331,9 @@
 
         try
         {
-            results = await ApiClient.RunReconciliationAsync(SystemState.SelectedSystemId, autoRepair);
+            results = autoRepair
+                ? await ApiClient.RepairBalancesAsync(SystemState.SelectedSystemId)
+                : await ApiClient.CheckBalancesAsync(SystemState.SelectedSystemId);
         }
         catch (Exception ex)
         {

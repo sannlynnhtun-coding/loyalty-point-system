@@ -14,6 +14,8 @@ public partial class LoyaltySystem
     public DateTime? CreatedAt { get; set; }
     public string? Password { get; set; }
 
+    public DateTime? LastApiKeyRotatedAt { get; set; }
+
 
     public virtual ICollection<LoyaltyAccount> LoyaltyAccounts { get; set; } = new List<LoyaltyAccount>();
 

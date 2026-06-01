@@ -20,6 +20,15 @@
         </div>
         <div class="flex items-center gap-2">
             <SystemSwitcher />
+            <AuthorizeView>
+                <Authorized>
+                    <form method="post" action="/auth/logout">
+                        <button type="submit" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-destructive/10 text-destructive h-10 w-10 active:scale-95 border border-border/60 bg-background/70 backdrop-blur-sm" title="Sign out" aria-label="Sign out">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M13 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8"/></svg>
+                        </button>
+                    </form>
+                </Authorized>
+            </AuthorizeView>
             <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground h-10 w-10 active:scale-95 border border-border/60 bg-background/70 backdrop-blur-sm" @onclick="ToggleThemeAsync" title="@ThemeToggleLabel" aria-label="@ThemeToggleLabel">
                 @if (isDarkMode)
                 {
@@ -79,6 +88,16 @@
         <div class="hidden md:flex h-16 items-center justify-end px-8 border-b border-border/40 bg-background/60 backdrop-blur-xl sticky top-0 z-30 shadow-sm">
             <div class="flex items-center gap-3">
                 <SystemSwitcher />
+                <AuthorizeView>
+                    <Authorized Context="authState">
+                        <span class="text-xs text-muted-foreground hidden lg:inline">@authState.User.Identity?.Name (@authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value)</span>
+                        <form method="post" action="/auth/logout">
+                            <button type="submit" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-destructive/10 text-destructive h-10 w-10 active:scale-95 border border-border/60 bg-background/70 backdrop-blur-sm" title="Sign out" aria-label="Sign out">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M13 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8"/></svg>
+                            </button>
+                        </form>
+                    </Authorized>
+                </AuthorizeView>
                 <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground h-10 w-10 active:scale-95 border border-border/60 bg-background/70 backdrop-blur-sm" @onclick="ToggleThemeAsync" title="@ThemeToggleLabel" aria-label="@ThemeToggleLabel">
                     @if (isDarkMode)
                     {

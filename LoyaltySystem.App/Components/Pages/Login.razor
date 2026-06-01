@@ -1,0 +1,69 @@
+@page "/login"
+@layout LoyaltySystem.App.Components.Layout.AuthLayout
+@using Microsoft.AspNetCore.Authorization
+@inject NavigationManager Navigation
+
+@attribute [AllowAnonymous]
+
+<PageTitle>Admin Login</PageTitle>
+
+<div class="flex min-h-screen items-center justify-center px-4">
+    <div class="w-full max-w-md rounded-lg border bg-card p-6 shadow-sm">
+        <div class="mb-6 text-center">
+            <h1 class="text-2xl font-semibold">Loyalty Admin</h1>
+            <p class="mt-2 text-sm text-muted-foreground">Sign in with your admin account.</p>
+        </div>
+
+        @if (errorText is not null)
+        {
+            <div class="mb-4 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                @errorText
+            </div>
+        }
+
+        <form method="post" action="/auth/login" class="space-y-4">
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+
+            <div class="space-y-1">
+                <label for="username" class="text-sm font-medium">Username</label>
+                <input id="username" name="username" type="text" autocomplete="username" required class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" />
+            </div>
+
+            <div class="space-y-1">
+                <label for="password" class="text-sm font-medium">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2" />
+            </div>
+
+            <button type="submit" class="inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                Sign In
+            </button>
+        </form>
+
+        <p class="mt-4 text-xs text-muted-foreground">
+            Default bootstrap login: <span class="font-medium">admin / Admin@12345!</span>
+        </p>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    private string? errorText;
+
+    protected override void OnParametersSet()
+    {
+        var currentRelative = Navigation.ToBaseRelativePath(Navigation.Uri);
+        ReturnUrl = string.IsNullOrWhiteSpace(ReturnUrl) ? "/" : ReturnUrl;
+
+        errorText = Error switch
+        {
+            "missing" => "Please enter username and password.",
+            "invalid" => "Username or password is incorrect.",
+            _ => null
+        };
+    }
+}

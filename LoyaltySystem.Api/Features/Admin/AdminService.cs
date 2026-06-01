@@ -1,8 +1,11 @@
+using System.Data;
+using System.Linq.Expressions;
+using System.Text.Json;
+using Dapper;
 using LoyaltySystem.Api.Features.Shared;
+using LoyaltySystem.Api.Infrastructure;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
-using Dapper;
-using System.Data;
 
 namespace LoyaltySystem.Api.Features.Admin;
 
@@ -15,17 +18,60 @@ public interface IAdminService
     Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto dto);
     Task<PagedResult<AdminRedemptionDto>> GetPendingRedemptionsPagedAsync(PendingRedemptionSearchFilterDto filter);
     Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter);
-    Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus);
+    Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus, string handledBy, string? staffNote, string? reason);
     Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null);
     Task<PagedResult<AdminLedgerEntryDto>> SearchLedgerPagedAsync(LedgerSearchFilterDto filter);
     Task<bool> DeleteRuleAsync(int ruleId);
     Task<PagedResult<AdminRuleDto>> GetRulesPagedAsync(RuleSearchFilterDto filter);
     Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false);
+    Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query, string? defaultSystemId = null);
+    Task<PointAdjustmentResponse> AdjustPointsAsync(PointAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null);
+    Task<RewardStockAdjustmentResponse> AdjustRewardStockAsync(Guid rewardId, RewardStockAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null);
+    Task<RotateApiKeyResponse?> RotateApiKeyAsync(string systemId);
+    Task<DailyReportResponse> GetDailyReportAsync(DateTime? date, string? systemId = null, int lowStockThreshold = 5);
+    Task<AdminRuleDto?> PublishRuleAsync(int ruleId, string? defaultSystemId = null);
 }
 
 public class AdminService : IAdminService
 {
     private readonly AppDbContext _dbContext;
+    private static readonly Expression<Func<LoyaltyRule, AdminRuleDto>> RuleProjection = r => new AdminRuleDto
+    {
+        Id = r.Id,
+        SystemId = r.SystemId ?? string.Empty,
+        EventKey = r.EventKey,
+        CalculationType = r.CalculationType,
+        Value = r.Value,
+        IsActive = r.IsActive ?? false,
+        Status = string.IsNullOrWhiteSpace(r.Status) ? "Draft" : r.Status!,
+        PublishedAt = r.PublishedAt
+    };
+
+    private static readonly Expression<Func<LoyaltyRedemption, AdminRedemptionDto>> RedemptionProjection = r => new AdminRedemptionDto
+    {
+        Id = r.Id,
+        SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
+        ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
+        RewardName = r.Reward != null ? r.Reward.Name : "",
+        PointCost = r.Reward != null ? r.Reward.PointCost : 0,
+        Status = r.Status ?? "Pending",
+        RedeemedAt = r.RedeemedAt,
+        HandledBy = r.HandledBy,
+        HandledAt = r.HandledAt,
+        CancelReason = r.CancelReason,
+        StaffNote = r.StaffNote
+    };
+
+    private static readonly Expression<Func<LoyaltyLedger, AdminLedgerEntryDto>> LedgerProjection = l => new AdminLedgerEntryDto
+    {
+        Id = l.Id,
+        SystemId = l.Account != null ? l.Account.SystemId ?? "" : "",
+        PointDelta = l.PointDelta,
+        EventKey = l.EventKey,
+        ReferenceId = l.ReferenceId ?? "",
+        Description = l.Description ?? "",
+        CreatedAt = l.CreatedAt
+    };
 
     public AdminService(AppDbContext dbContext)
     {
@@ -38,8 +84,10 @@ public class AdminService : IAdminService
             ? await _dbContext.LoyaltySystems.CountAsync()
             : await _dbContext.LoyaltySystems.CountAsync(s => s.SystemId == systemId);
         var userCount = await _dbContext.LoyaltyAccounts.CountAsync(a => string.IsNullOrEmpty(systemId) || a.SystemId == systemId);
-        var rulesCount = await _dbContext.LoyaltyRules.CountAsync(r => r.IsActive == true && (string.IsNullOrEmpty(systemId) || r.SystemId == systemId));
-        var pendingRedemptions = await _dbContext.LoyaltyRedemptions.Include(r => r.Account).CountAsync(r => r.Status == "Pending" && (string.IsNullOrEmpty(systemId) || (r.Account != null && r.Account.SystemId == systemId)));
+        var rulesCount = await _dbContext.LoyaltyRules.CountAsync(r => r.Status == "Published" && (string.IsNullOrEmpty(systemId) || r.SystemId == systemId));
+        var pendingRedemptions = await _dbContext.LoyaltyRedemptions
+            .Include(r => r.Account)
+            .CountAsync(r => r.Status == "Pending" && (string.IsNullOrEmpty(systemId) || (r.Account != null && r.Account.SystemId == systemId)));
 
         return new DashboardStatsResponse
         {
@@ -146,52 +194,91 @@ public class AdminService : IAdminService
         return await _dbContext.LoyaltyRules
             .Where(r => string.IsNullOrEmpty(systemId) || r.SystemId == systemId)
             .OrderByDescending(r => r.Id)
-            .Select(r => new AdminRuleDto
-            {
-                Id = r.Id,
-                SystemId = r.SystemId ?? string.Empty,
-                EventKey = r.EventKey,
-                CalculationType = r.CalculationType,
-                Value = r.Value,
-                IsActive = r.IsActive ?? false
-            })
+            .Select(RuleProjection)
             .ToListAsync();
     }
 
     public async Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto)
     {
-        var systemId = dto.SystemId ?? string.Empty;
+        var systemId = (dto.SystemId ?? string.Empty).Trim();
         await EnsureSystemExistsAsync(systemId);
 
+        var status = NormalizeRuleStatus(dto.Status, defaultStatus: "Draft");
+        var initialStatus = status == "Published" ? "Draft" : status;
         var newRule = new LoyaltyRule
         {
             SystemId = systemId,
-            EventKey = dto.EventKey,
+            EventKey = dto.EventKey.Trim(),
             CalculationType = dto.CalculationType,
             Value = dto.Value,
-            IsActive = true
+            IsActive = initialStatus == "Published",
+            Status = initialStatus,
+            PublishedAt = initialStatus == "Published" ? DateTime.UtcNow : null
         };
 
         _dbContext.LoyaltyRules.Add(newRule);
         await _dbContext.SaveChangesAsync();
 
-        dto.Id = newRule.Id;
-        return dto;
+        if (status == "Published")
+        {
+            return await PublishRuleAsync(newRule.Id, systemId);
+        }
+
+        return await _dbContext.LoyaltyRules
+            .Where(x => x.Id == newRule.Id)
+            .Select(RuleProjection)
+            .FirstOrDefaultAsync();
     }
 
     public async Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto dto)
     {
         var rule = await _dbContext.LoyaltyRules.FindAsync(ruleId);
-        if (rule == null) return false;
+        if (rule == null)
+        {
+            return false;
+        }
 
-        var systemId = dto.SystemId ?? string.Empty;
+        var systemId = (dto.SystemId ?? string.Empty).Trim();
         await EnsureSystemExistsAsync(systemId);
 
         rule.SystemId = systemId;
-        rule.EventKey = dto.EventKey;
+        rule.EventKey = dto.EventKey.Trim();
         rule.CalculationType = dto.CalculationType;
         rule.Value = dto.Value;
-        rule.IsActive = dto.IsActive;
+
+        var requestedStatus = NormalizeRuleStatus(dto.Status, dto.IsActive ? "Published" : "Draft");
+        if (requestedStatus == "Published")
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+            var siblings = await _dbContext.LoyaltyRules
+                .Where(x =>
+                    x.Id != rule.Id &&
+                    x.SystemId == rule.SystemId &&
+                    x.EventKey == rule.EventKey &&
+                    x.Status == "Published")
+                .ToListAsync();
+
+            foreach (var sibling in siblings)
+            {
+                sibling.Status = "Archived";
+                sibling.IsActive = false;
+            }
+
+            rule.Status = "Published";
+            rule.IsActive = true;
+            rule.PublishedAt = DateTime.UtcNow;
+
+            await _dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return true;
+        }
+
+        rule.Status = requestedStatus;
+        rule.IsActive = false;
+        if (requestedStatus != "Published")
+        {
+            rule.PublishedAt = null;
+        }
 
         await _dbContext.SaveChangesAsync();
         return true;
@@ -210,16 +297,7 @@ public class AdminService : IAdminService
             .OrderByDescending(r => r.RedeemedAt)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .Select(r => new AdminRedemptionDto
-            {
-                Id = r.Id,
-                SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
-                ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
-                RewardName = r.Reward != null ? r.Reward.Name : "",
-                PointCost = r.Reward != null ? r.Reward.PointCost : 0,
-                Status = r.Status ?? "Pending",
-                RedeemedAt = r.RedeemedAt
-            })
+            .Select(RedemptionProjection)
             .ToListAsync();
 
         return new PagedResult<AdminRedemptionDto>
@@ -231,11 +309,16 @@ public class AdminService : IAdminService
         };
     }
 
-    public async Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus)
+    public async Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus, string handledBy, string? staffNote, string? reason)
     {
         if (newStatus is not ("Fulfilled" or "Cancelled"))
         {
             throw new InvalidOperationException("Reward claim can only be marked as Fulfilled or Cancelled.");
+        }
+
+        if (newStatus == "Cancelled" && string.IsNullOrWhiteSpace(reason))
+        {
+            throw new InvalidOperationException("Cancellation reason is required.");
         }
 
         await using var transaction = await _dbContext.Database.BeginTransactionAsync();
@@ -245,7 +328,10 @@ public class AdminService : IAdminService
             .Include(r => r.Reward)
             .FirstOrDefaultAsync(r => r.Id == id);
 
-        if (claim == null) return false;
+        if (claim == null)
+        {
+            return false;
+        }
 
         if (!string.Equals(claim.Status, "Pending", StringComparison.OrdinalIgnoreCase))
         {
@@ -273,9 +359,15 @@ public class AdminService : IAdminService
                 ExpiryDate = DateTime.UtcNow.AddYears(1),
                 RemainingPoints = claim.Reward.PointCost
             });
+
+            claim.CancelReason = reason?.Trim();
         }
 
         claim.Status = newStatus;
+        claim.HandledBy = handledBy;
+        claim.HandledAt = DateTime.UtcNow;
+        claim.StaffNote = string.IsNullOrWhiteSpace(staffNote) ? null : staffNote.Trim();
+
         await _dbContext.SaveChangesAsync();
         await transaction.CommitAsync();
 
@@ -312,16 +404,7 @@ public class AdminService : IAdminService
             .OrderByDescending(r => r.RedeemedAt)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .Select(r => new AdminRedemptionDto
-            {
-                Id = r.Id,
-                SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
-                ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
-                RewardName = r.Reward != null ? r.Reward.Name : "",
-                PointCost = r.Reward != null ? r.Reward.PointCost : 0,
-                Status = r.Status ?? "Pending",
-                RedeemedAt = r.RedeemedAt
-            })
+            .Select(RedemptionProjection)
             .ToListAsync();
 
         return new PagedResult<AdminRedemptionDto>
@@ -339,16 +422,7 @@ public class AdminService : IAdminService
             .Include(l => l.Account)
             .Where(l => l.Account != null && l.Account.ExternalUserId == userId && (string.IsNullOrEmpty(systemId) || l.Account.SystemId == systemId))
             .OrderByDescending(l => l.CreatedAt)
-            .Select(l => new AdminLedgerEntryDto
-            {
-                Id = l.Id,
-                SystemId = l.Account != null ? l.Account.SystemId ?? "" : "",
-                PointDelta = l.PointDelta,
-                EventKey = l.EventKey,
-                ReferenceId = l.ReferenceId ?? "",
-                Description = l.Description ?? "",
-                CreatedAt = l.CreatedAt
-            })
+            .Select(LedgerProjection)
             .ToListAsync();
     }
 
@@ -369,16 +443,7 @@ public class AdminService : IAdminService
             .OrderByDescending(l => l.CreatedAt)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .Select(l => new AdminLedgerEntryDto
-            {
-                Id = l.Id,
-                SystemId = l.Account != null ? l.Account.SystemId ?? "" : "",
-                PointDelta = l.PointDelta,
-                EventKey = l.EventKey,
-                ReferenceId = l.ReferenceId ?? "",
-                Description = l.Description ?? "",
-                CreatedAt = l.CreatedAt
-            })
+            .Select(LedgerProjection)
             .ToListAsync();
 
         return new PagedResult<AdminLedgerEntryDto>
@@ -404,9 +469,13 @@ public class AdminService : IAdminService
     public async Task<bool> DeleteRuleAsync(int ruleId)
     {
         var rule = await _dbContext.LoyaltyRules.FindAsync(ruleId);
-        if (rule == null) return false;
+        if (rule == null)
+        {
+            return false;
+        }
 
-        _dbContext.LoyaltyRules.Remove(rule);
+        rule.Status = "Archived";
+        rule.IsActive = false;
         await _dbContext.SaveChangesAsync();
         return true;
     }
@@ -425,21 +494,18 @@ public class AdminService : IAdminService
             query = query.Where(r => r.EventKey.Contains(filter.EventKey));
         }
 
+        if (!string.IsNullOrEmpty(filter.Status))
+        {
+            query = query.Where(r => r.Status == filter.Status);
+        }
+
         var totalCount = await query.CountAsync();
 
         var items = await query
             .OrderByDescending(r => r.Id)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .Select(r => new AdminRuleDto
-            {
-                Id = r.Id,
-                SystemId = r.SystemId ?? string.Empty,
-                EventKey = r.EventKey,
-                CalculationType = r.CalculationType,
-                Value = r.Value,
-                IsActive = r.IsActive ?? false
-            })
+            .Select(RuleProjection)
             .ToListAsync();
 
         return new PagedResult<AdminRuleDto>
@@ -449,6 +515,348 @@ public class AdminService : IAdminService
             Page = filter.Page,
             PageSize = filter.PageSize
         };
+    }
+
+    public async Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query, string? defaultSystemId = null)
+    {
+        if (string.IsNullOrWhiteSpace(query.ExternalUserId) &&
+            string.IsNullOrWhiteSpace(query.Mobile) &&
+            string.IsNullOrWhiteSpace(query.Email))
+        {
+            return null;
+        }
+
+        var accountQuery = _dbContext.LoyaltyAccounts.AsQueryable();
+
+        if (!string.IsNullOrEmpty(defaultSystemId))
+        {
+            accountQuery = accountQuery.Where(x => x.SystemId == defaultSystemId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.ExternalUserId))
+        {
+            accountQuery = accountQuery.Where(x => x.ExternalUserId == query.ExternalUserId.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Mobile))
+        {
+            accountQuery = accountQuery.Where(x => x.Mobile == query.Mobile.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Email))
+        {
+            accountQuery = accountQuery.Where(x => x.Email == query.Email.Trim());
+        }
+
+        var account = await accountQuery.OrderByDescending(x => x.UpdatedAt).FirstOrDefaultAsync();
+        if (account == null)
+        {
+            return null;
+        }
+
+        var recentHistory = await _dbContext.LoyaltyLedgers
+            .Where(x => x.AccountId == account.Id)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(10)
+            .Select(LedgerProjection)
+            .ToListAsync();
+
+        var availableRewards = await _dbContext.LoyaltyRewards
+            .Where(x => x.SystemId == account.SystemId && (x.IsActive ?? true) && (x.StockQuantity ?? 0) > 0)
+            .OrderBy(x => x.PointCost)
+            .Take(10)
+            .Select(x => new QuickLookupRewardDto
+            {
+                RewardId = x.Id,
+                Name = x.Name,
+                PointCost = x.PointCost,
+                StockQuantity = x.StockQuantity ?? 0
+            })
+            .ToListAsync();
+
+        var recentClaims = await _dbContext.LoyaltyRedemptions
+            .Where(x => x.AccountId == account.Id)
+            .Include(x => x.Account)
+            .Include(x => x.Reward)
+            .OrderByDescending(x => x.RedeemedAt)
+            .Take(10)
+            .Select(RedemptionProjection)
+            .ToListAsync();
+
+        return new QuickLookupResponse
+        {
+            AccountId = account.Id,
+            ExternalUserId = account.ExternalUserId,
+            Mobile = account.Mobile,
+            Email = account.Email,
+            SystemId = account.SystemId,
+            CurrentBalance = account.CurrentBalance ?? 0,
+            LifetimePoints = account.LifetimePoints ?? 0,
+            Tier = account.Tier,
+            RecentPointHistory = recentHistory,
+            AvailableRewards = availableRewards,
+            RecentClaims = recentClaims
+        };
+    }
+
+    public async Task<PointAdjustmentResponse> AdjustPointsAsync(PointAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null)
+    {
+        if (request.Points <= 0)
+        {
+            throw new InvalidOperationException("Points must be greater than zero.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Reason))
+        {
+            throw new InvalidOperationException("Reason is required.");
+        }
+
+        var systemId = ResolveSystemId(request.SystemId, defaultSystemId);
+        if (string.IsNullOrWhiteSpace(systemId))
+        {
+            throw new InvalidOperationException("Select a system before making manual point adjustments.");
+        }
+        var account = await FindAccountForAdjustmentAsync(systemId, request.ExternalUserId.Trim());
+        if (account == null)
+        {
+            throw new InvalidOperationException("Customer not found for the selected system.");
+        }
+
+        var isDeduct = request.AdjustmentType.Equals("Deduct", StringComparison.OrdinalIgnoreCase);
+        if (!isDeduct && !request.AdjustmentType.Equals("Add", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Adjustment type must be Add or Deduct.");
+        }
+
+        var previousBalance = account.CurrentBalance ?? 0;
+        var delta = isDeduct ? -request.Points : request.Points;
+        var newBalance = previousBalance + delta;
+        if (newBalance < 0)
+        {
+            throw new InvalidOperationException("Cannot deduct points below zero balance.");
+        }
+
+        account.CurrentBalance = newBalance;
+        if (!isDeduct)
+        {
+            account.LifetimePoints = (account.LifetimePoints ?? 0) + request.Points;
+        }
+
+        account.UpdatedAt = DateTime.UtcNow;
+
+        var metadata = JsonSerializer.Serialize(new
+        {
+            reason = request.Reason.Trim(),
+            handledBy = actor.Username,
+            role = actor.Role
+        });
+
+        _dbContext.LoyaltyLedgers.Add(new LoyaltyLedger
+        {
+            AccountId = account.Id,
+            PointDelta = delta,
+            EventKey = isDeduct ? "MANUAL_DEDUCT" : "MANUAL_ADD",
+            ReferenceId = Guid.NewGuid().ToString("N"),
+            Description = $"{(isDeduct ? "Deducted" : "Added")} {request.Points} points manually. Reason: {request.Reason.Trim()}",
+            ExpiryDate = !isDeduct ? DateTime.UtcNow.AddYears(1) : null,
+            RemainingPoints = !isDeduct ? request.Points : 0,
+            Metadata = metadata
+        });
+
+        await _dbContext.SaveChangesAsync();
+
+        return new PointAdjustmentResponse
+        {
+            AccountId = account.Id,
+            ExternalUserId = account.ExternalUserId,
+            PreviousBalance = previousBalance,
+            NewBalance = newBalance
+        };
+    }
+
+    public async Task<RewardStockAdjustmentResponse> AdjustRewardStockAsync(Guid rewardId, RewardStockAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null)
+    {
+        if (request.Quantity <= 0)
+        {
+            throw new InvalidOperationException("Stock quantity must be greater than zero.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Reason))
+        {
+            throw new InvalidOperationException("Reason is required.");
+        }
+
+        var reward = await _dbContext.LoyaltyRewards.FirstOrDefaultAsync(x => x.Id == rewardId);
+        if (reward == null)
+        {
+            throw new InvalidOperationException("Reward not found.");
+        }
+
+        var scopeSystemId = ResolveSystemId(null, defaultSystemId);
+        if (!string.IsNullOrWhiteSpace(scopeSystemId) && !string.Equals(reward.SystemId, scopeSystemId, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Reward does not belong to the selected system.");
+        }
+
+        var previousStock = reward.StockQuantity ?? 0;
+        var newStock = previousStock + request.Quantity;
+        reward.StockQuantity = newStock;
+
+        _dbContext.RewardStockAdjustments.Add(new RewardStockAdjustment
+        {
+            RewardId = reward.Id,
+            QuantityDelta = request.Quantity,
+            Reason = request.Reason.Trim(),
+            AdjustedByAdminUserId = actor.UserId,
+            AdjustedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync();
+
+        return new RewardStockAdjustmentResponse
+        {
+            RewardId = reward.Id,
+            PreviousStock = previousStock,
+            NewStock = newStock
+        };
+    }
+
+    public async Task<RotateApiKeyResponse?> RotateApiKeyAsync(string systemId)
+    {
+        var system = await _dbContext.LoyaltySystems.FindAsync(systemId);
+        if (system == null)
+        {
+            return null;
+        }
+
+        system.ApiKey = Guid.NewGuid();
+        system.LastApiKeyRotatedAt = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync();
+
+        return new RotateApiKeyResponse
+        {
+            SystemId = system.SystemId,
+            ApiKey = system.ApiKey,
+            LastRotated = system.LastApiKeyRotatedAt
+        };
+    }
+
+    public async Task<DailyReportResponse> GetDailyReportAsync(DateTime? date, string? systemId = null, int lowStockThreshold = 5)
+    {
+        var day = (date ?? DateTime.UtcNow.Date).Date;
+        var dayEnd = day.AddDays(1);
+
+        var ledgerQuery = _dbContext.LoyaltyLedgers
+            .Include(x => x.Account)
+            .Where(x => x.CreatedAt >= day && x.CreatedAt < dayEnd);
+
+        if (!string.IsNullOrEmpty(systemId))
+        {
+            ledgerQuery = ledgerQuery.Where(x => x.Account != null && x.Account.SystemId == systemId);
+        }
+
+        var issuedPoints = await ledgerQuery
+            .Where(x => x.PointDelta > 0)
+            .Select(x => (int?)x.PointDelta)
+            .SumAsync() ?? 0;
+
+        var redeemedPoints = await ledgerQuery
+            .Where(x => x.PointDelta < 0)
+            .Select(x => (int?)(-x.PointDelta))
+            .SumAsync() ?? 0;
+
+        var pendingClaimsQuery = _dbContext.LoyaltyRedemptions
+            .Include(x => x.Account)
+            .Where(x => x.Status == "Pending");
+
+        if (!string.IsNullOrEmpty(systemId))
+        {
+            pendingClaimsQuery = pendingClaimsQuery.Where(x => x.Account != null && x.Account.SystemId == systemId);
+        }
+
+        var pendingClaims = await pendingClaimsQuery.CountAsync();
+
+        var rewardsQuery = _dbContext.LoyaltyRewards.Where(x => (x.IsActive ?? true));
+        if (!string.IsNullOrEmpty(systemId))
+        {
+            rewardsQuery = rewardsQuery.Where(x => x.SystemId == systemId);
+        }
+
+        var lowStockRewards = await rewardsQuery.CountAsync(x => (x.StockQuantity ?? 0) <= lowStockThreshold);
+
+        return new DailyReportResponse
+        {
+            Date = day,
+            SystemId = systemId,
+            IssuedPoints = issuedPoints,
+            RedeemedPoints = redeemedPoints,
+            PendingClaims = pendingClaims,
+            LowStockRewards = lowStockRewards
+        };
+    }
+
+    public async Task<AdminRuleDto?> PublishRuleAsync(int ruleId, string? defaultSystemId = null)
+    {
+        var rule = await _dbContext.LoyaltyRules.FirstOrDefaultAsync(x => x.Id == ruleId);
+        if (rule == null)
+        {
+            return null;
+        }
+
+        var scopeSystemId = rule.SystemId ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(defaultSystemId) && !string.Equals(rule.SystemId, defaultSystemId, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Rule does not belong to selected system.");
+        }
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+        var targetEventKey = rule.EventKey;
+
+        var existingPublished = await _dbContext.LoyaltyRules
+            .Where(x => x.Id != rule.Id && x.SystemId == scopeSystemId && x.EventKey == targetEventKey && x.Status == "Published")
+            .ToListAsync();
+
+        foreach (var current in existingPublished)
+        {
+            current.Status = "Archived";
+            current.IsActive = false;
+        }
+
+        rule.Status = "Published";
+        rule.IsActive = true;
+        rule.PublishedAt = DateTime.UtcNow;
+
+        await _dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return await _dbContext.LoyaltyRules
+            .Where(x => x.Id == rule.Id)
+            .Select(RuleProjection)
+            .FirstOrDefaultAsync();
+    }
+
+    private async Task ArchiveOtherPublishedRulesAsync(LoyaltyRule publishedRule)
+    {
+        var siblings = await _dbContext.LoyaltyRules
+            .Where(x =>
+                x.Id != publishedRule.Id &&
+                x.SystemId == publishedRule.SystemId &&
+                x.EventKey == publishedRule.EventKey &&
+                x.Status == "Published")
+            .ToListAsync();
+
+        if (!siblings.Any())
+        {
+            return;
+        }
+
+        foreach (var sibling in siblings)
+        {
+            sibling.Status = "Archived";
+            sibling.IsActive = false;
+        }
+
+        await _dbContext.SaveChangesAsync();
     }
 
     private async Task EnsureSystemExistsAsync(string systemId)
@@ -467,4 +875,47 @@ public class AdminService : IAdminService
 
         await _dbContext.SaveChangesAsync();
     }
+
+    private async Task<LoyaltyAccount?> FindAccountForAdjustmentAsync(string? systemId, string externalUserId)
+    {
+        var query = _dbContext.LoyaltyAccounts.Where(x => x.ExternalUserId == externalUserId);
+
+        if (!string.IsNullOrWhiteSpace(systemId))
+        {
+            query = query.Where(x => x.SystemId == systemId);
+        }
+
+        return await query.OrderByDescending(x => x.UpdatedAt).FirstOrDefaultAsync();
+    }
+
+    private static string ResolveSystemId(string? requestedSystemId, string? defaultSystemId)
+    {
+        if (!string.IsNullOrWhiteSpace(requestedSystemId))
+        {
+            return requestedSystemId.Trim();
+        }
+
+        return string.IsNullOrWhiteSpace(defaultSystemId) ? string.Empty : defaultSystemId.Trim();
+    }
+
+    private static string NormalizeRuleStatus(string? requestedStatus, string defaultStatus)
+    {
+        if (string.IsNullOrWhiteSpace(requestedStatus))
+        {
+            return defaultStatus;
+        }
+
+        if (requestedStatus.Equals("Published", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Published";
+        }
+
+        if (requestedStatus.Equals("Archived", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Archived";
+        }
+
+        return "Draft";
+    }
+
 }
