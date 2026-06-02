@@ -98,12 +98,27 @@ GO
 IF EXISTS
 (
     SELECT 1
-    FROM sys.default_constraints
-    WHERE parent_object_id = OBJECT_ID(N'dbo.LoyaltyRules')
-      AND name = N'DF_LoyaltyRules_Status'
+    FROM sys.default_constraints dc
+    INNER JOIN sys.columns c
+        ON c.object_id = dc.parent_object_id
+       AND c.column_id = dc.parent_column_id
+    WHERE dc.parent_object_id = OBJECT_ID(N'dbo.LoyaltyRules')
+      AND c.name = N'Status'
 )
 BEGIN
-    ALTER TABLE dbo.LoyaltyRules DROP CONSTRAINT DF_LoyaltyRules_Status;
+    DECLARE @StatusDefaultConstraint sysname;
+    DECLARE @DropStatusDefaultSql NVARCHAR(MAX);
+
+    SELECT @StatusDefaultConstraint = dc.name
+    FROM sys.default_constraints dc
+    INNER JOIN sys.columns c
+        ON c.object_id = dc.parent_object_id
+       AND c.column_id = dc.parent_column_id
+    WHERE dc.parent_object_id = OBJECT_ID(N'dbo.LoyaltyRules')
+      AND c.name = N'Status';
+
+    SET @DropStatusDefaultSql = N'ALTER TABLE dbo.LoyaltyRules DROP CONSTRAINT ' + QUOTENAME(@StatusDefaultConstraint);
+    EXEC sp_executesql @DropStatusDefaultSql;
 END;
 GO
 
@@ -128,9 +143,22 @@ GO
 IF EXISTS
 (
     SELECT 1
+    FROM sys.key_constraints
+    WHERE name = N'UQ_SystemEvent'
+      AND parent_object_id = OBJECT_ID(N'dbo.LoyaltyRules')
+)
+BEGIN
+    ALTER TABLE dbo.LoyaltyRules DROP CONSTRAINT UQ_SystemEvent;
+END;
+GO
+
+IF EXISTS
+(
+    SELECT 1
     FROM sys.indexes
     WHERE name = N'UQ_SystemEvent'
       AND object_id = OBJECT_ID(N'dbo.LoyaltyRules')
+      AND is_unique_constraint = 0
 )
 BEGIN
     DROP INDEX UQ_SystemEvent ON dbo.LoyaltyRules;
@@ -181,5 +209,12 @@ BEGIN
 END;
 GO
 
-COMMIT TRANSACTION;
+IF XACT_STATE() = 1
+BEGIN
+    COMMIT TRANSACTION;
+END
+ELSE IF XACT_STATE() = -1
+BEGIN
+    ROLLBACK TRANSACTION;
+END;
 GO
