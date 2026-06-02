@@ -1,12 +1,362 @@
 # LoyaltySystem
 
+LoyaltySystem is a multi-system loyalty points platform for businesses that need to issue points, manage customer balances, offer rewards, and safely handle reward claims from an admin portal.
+
+The product is designed for non-technical office users. The admin UI focuses on clear labels, simple workflows, confirmation steps for risky actions, and role-based access so staff can work quickly without accidentally changing critical data.
+
+## Project Overview
+
+The solution has three main projects:
+
+- `LoyaltySystem.Api`: ASP.NET Core API for public integrations, customer/reward operations, and protected admin operations.
+- `LoyaltySystem.App`: Blazor Server admin portal used by staff, managers, and admins.
+- `LoyaltySystem.Database`: EF Core database models for SQL Server.
+
+Supporting folders:
+
+- `Config`: shared environment configuration files.
+- `artifacts/db`: deterministic SQL upgrade scripts.
+- `LoyaltySystem.App/Styles`: Tailwind source CSS.
+- `LoyaltySystem.App/wwwroot/app.css`: generated/minified CSS output.
+
+## Core Concepts
+
+`System`
+: A business, branch, or external application using the loyalty platform. API integrations route data by sending `x-system-id`.
+
+`Customer`
+: A loyalty account inside one system. Customers are identified by `ExternalUserId` and can also have mobile/email contact data.
+
+`Point Rule`
+: Defines how points are earned for an event key. Rules now support `Draft`, `Published`, and `Archived`.
+
+`Ledger`
+: The point history. Every earn, redeem, refund, and manual adjustment is written as a ledger entry.
+
+`Reward`
+: An item customers can claim using points. Rewards have point cost, stock quantity, and active/inactive status.
+
+`Reward Claim`
+: A customer's reward redemption request. Claim statuses are `Pending`, `Fulfilled`, or `Cancelled`.
+
+## Main User Roles
+
+- `Staff`: Can view dashboards, customers, point history, claims, reports, and fulfill/cancel pending reward claims.
+- `Manager`: Has Staff access plus operational actions such as manual point adjustment, reward restock, rule create/update/publish/archive, and balance repair.
+- `Admin`: Has Manager access plus security/system actions such as API key rotation.
+
+Admin APIs under `/api/v1/admin/*` require an admin token. The Blazor app manages login using a secure cookie session and forwards the admin token to the API.
+
+## Admin Login Flow
+
+1. User opens the admin portal.
+2. If not authenticated, the app redirects to `/login`.
+3. Login posts to the app endpoint `/auth/login`.
+4. The app calls API endpoint `POST /api/v1/admin/auth/login`.
+5. API validates the admin user and returns an admin token.
+6. The app stores the session in a secure cookie.
+7. Admin API calls include `x-admin-token`.
+
+Bootstrap login:
+
+```text
+Username: admin
+Password: Admin@12345!
 ```
+
+This bootstrap account is seeded by the SQL upgrade script and should be changed or replaced for real production use.
+
+## Admin Portal Flow
+
+### 1. Dashboard
+
+The dashboard gives staff a quick operational overview:
+
+- Pending reward claims
+- Issued points
+- Redeemed points
+- Low-stock rewards
+- Shortcuts to customers, rules, claims, and point history
+
+Goal: show office staff what needs attention without forcing them to inspect every screen.
+
+### 2. Systems
+
+Systems represent businesses/branches using the loyalty platform.
+
+Flow:
+
+1. Admin creates a system.
+2. API key is generated automatically.
+3. API key is masked by default in the UI.
+4. Admin can copy or rotate the API key.
+5. `LastApiKeyRotatedAt` is tracked for safety.
+
+Admin-only action:
+
+- Rotate API key.
+
+### 3. Point Rules
+
+Point rules control how customers earn points.
+
+Flow:
+
+1. Manager/Admin creates a rule as `Draft`.
+2. Rule is reviewed before use.
+3. Manager/Admin publishes the rule.
+4. When publishing a rule for the same `SystemId + EventKey`, the old published rule is archived.
+5. Public event processing uses only `Published` rules.
+
+Calculation types:
+
+- `Ratio`: amount-based earning.
+- `Flat`: fixed points earning.
+
+### 4. Customers
+
+The Customers screen shows loyalty accounts with balances and contact info.
+
+Common flow:
+
+1. Staff searches customers by ID, mobile, or email.
+2. Staff opens point history for a customer.
+3. Staff checks current balance and recent activity.
+
+### 5. Customer Quick Lookup
+
+Quick Lookup is the counter-first workflow for busy staff.
+
+Search options:
+
+- `ExternalUserId`
+- `Mobile`
+- `Email`
+
+The screen shows:
+
+- Current balance
+- Lifetime points
+- Recent point history
+- Available rewards
+- Recent reward claims
+
+Manager/Admin can also perform manual point adjustments:
+
+- Add points
+- Deduct points
+- Required reason
+- Deduct is blocked if balance would go below zero
+- Adjustment is written to ledger using dedicated event keys
+
+Ledger event keys:
+
+- `MANUAL_ADD`
+- `MANUAL_DEDUCT`
+
+### 6. Rewards
+
+Rewards are items customers exchange points for.
+
+Flow:
+
+1. Manager/Admin creates a reward.
+2. Staff can search/filter rewards.
+3. Manager/Admin can update reward details.
+4. Delete action is treated as `Deactivate Reward`.
+5. Inactive rewards remain searchable.
+6. Manager/Admin can restock rewards with a required reason.
+
+Reward filters:
+
+- Active
+- Inactive
+- Low Stock (`<= 5`)
+- Out of Stock
+
+Restock creates a `RewardStockAdjustment` audit record.
+
+### 7. Reward Claims
+
+Reward Claims are the main daily work queue.
+
+Flow:
+
+1. Customer claims a reward through the public claim API.
+2. Points are deducted and reward stock is reduced.
+3. Claim is created as `Pending`.
+4. Staff reviews pending claims.
+5. Staff can mark claim as `Fulfilled` or `Cancelled`.
+
+Fulfill:
+
+- Optional staff note.
+- Saves `HandledBy` and `HandledAt`.
+- Completed claims cannot be changed again.
+
+Cancel:
+
+- Requires cancel reason.
+- Refunds deducted points.
+- Restores reward stock.
+- Saves `CancelReason`, `HandledBy`, `HandledAt`, and optional `StaffNote`.
+- Cancelled claims cannot be changed again.
+
+### 8. Point History
+
+Point History shows customer-friendly transaction history.
+
+It is used to answer:
+
+- Why did the customer get points?
+- Why were points deducted?
+- Was a claim cancelled and refunded?
+- Did a manual adjustment happen?
+
+### 9. Balance Check / Reconciliation
+
+Reconciliation is split into two clear steps:
+
+1. `Check Balances`: finds mismatches between stored balances and ledger totals.
+2. `Repair Balances`: updates stored balances after confirmation.
+
+Repair is Manager/Admin only.
+
+The UI shows affected count before repair so staff can review impact first.
+
+### 10. Daily Reports
+
+Daily report shows operational totals for a selected date/system:
+
+- Issued points
+- Redeemed points
+- Pending claims
+- Low-stock rewards
+
+API endpoint:
+
+```http
+GET /api/v1/admin/reports/daily
+```
+
+## Public Integration Flow
+
+Public integration APIs remain backward-compatible and do not require admin login.
+
+External systems must send:
+
+```http
+x-system-id: your-system-id
+```
+
+### Earn Points
+
+1. External system sends an event to `POST /api/v1/events/process`.
+2. API finds or creates the customer account.
+3. API checks idempotency using `EventKey + ReferenceId`.
+4. API finds a `Published` point rule.
+5. API calculates points.
+6. API writes a ledger entry.
+7. API updates customer balance.
+
+### Claim Reward
+
+1. External system sends claim request to `POST /api/v1/redemption/claim`.
+2. API validates customer, reward, balance, and stock.
+3. API deducts points using FIFO remaining points.
+4. API decreases reward stock.
+5. API creates a `Pending` reward claim.
+6. Staff handles fulfillment/cancellation from the admin portal.
+
+## Admin API Summary
+
+Auth:
+
+```http
+POST /api/v1/admin/auth/login
+POST /api/v1/admin/auth/logout
+GET  /api/v1/admin/auth/me
+```
+
+Operations:
+
+```http
+GET  /api/v1/admin/customers/quick-lookup
+POST /api/v1/admin/points/adjust
+POST /api/v1/admin/rewards/{id}/stock-adjustments
+POST /api/v1/admin/systems/{systemId}/rotate-api-key
+GET  /api/v1/admin/reports/daily
+POST /api/v1/admin/rules/{id}/publish
+POST /api/v1/admin/reconcile/check
+POST /api/v1/admin/reconcile/repair
+```
+
+Existing admin endpoints are still available, but protected by admin token enforcement.
+
+## Database Upgrade
+
+Apply the SQL upgrade script before using the new admin safety features:
+
+```text
+artifacts/db/20260602_admin_safety_operations.sql
+```
+
+The script adds:
+
+- `AdminUsers`
+- `RewardStockAdjustments`
+- Claim accountability columns
+- Rule lifecycle columns
+- API key rotation timestamp
+- Bootstrap admin account
+
+EF model classes are updated manually because this repository does not currently use an active EF migrations pipeline.
+
+## Local Development
+
+Build the full solution:
+
+```powershell
+dotnet build LoyaltySystem.slnx
+```
+
+The app build also runs Tailwind CSS:
+
+```powershell
+npm run build:css
+```
+
+Database scaffold command, if the model needs to be regenerated:
+
+```powershell
 dotnet ef dbcontext scaffold "REMOVED" Microsoft.EntityFrameworkCore.SqlServer --output-dir AppDbContextModels --context AppDbContext --force
 ```
 
+## Configuration
+
+Main configuration is under `Config`.
+
+Typical values:
+
+- `ConnectionStrings:DefaultConnection`
+- `ApiBaseAddress`
+
+The Blazor app calls the API using `ApiBaseAddress`.
+
 ## AI Agent Integration Rules
 
-- Treat tenant routing as header-based for all API integration work.
-- Always send tenant context in `x-system-id`.
+- Treat system routing as header-based for all API integration work.
+- Always send system context in `x-system-id`.
 - Do not move `systemId` into query/body unless an endpoint explicitly requires it.
-- For new endpoints, keep `x-system-id` as the default pattern to preserve multi-tenant isolation and consistency across clients.
+- For new endpoints, keep `x-system-id` as the default pattern to preserve multi-system isolation and consistency across clients.
+- Do not change public integration routes unless backward compatibility is explicitly planned.
+- Admin-only routes belong under `/api/v1/admin/*`.
+- Admin API changes must enforce role checks server-side, not only hide UI buttons.
+
+## Current Safety Defaults
+
+- Low-stock threshold: `<= 5`.
+- Admin session timeout: 8 hours.
+- Reward claim statuses: `Pending`, `Fulfilled`, `Cancelled`.
+- Rule statuses: `Draft`, `Published`, `Archived`.
+- Public integration APIs keep existing behavior and route contracts.
