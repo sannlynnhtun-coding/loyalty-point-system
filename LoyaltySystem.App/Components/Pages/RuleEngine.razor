@@ -39,7 +39,7 @@
         </div>
     }
 
-    <div class="flex items-center gap-4 mb-6">
+    <div class="flex flex-wrap items-center gap-4 mb-6">
         <div class="relative flex-1 max-w-sm">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
             <input type="text"
@@ -49,12 +49,27 @@
                    @bind:event="oninput"
                    @onkeyup="HandleSearchKeyUp" />
         </div>
-        <select @bind="_filter.Status" @bind:after="ReloadRules" class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-            <option value="">All Statuses</option>
-            <option value="Draft">Draft</option>
-            <option value="Published">Published</option>
-            <option value="Archived">Archived</option>
-        </select>
+        <fieldset>
+            <legend class="sr-only">Filter by status</legend>
+            <InputRadioGroup @bind-Value="_filter.Status" @bind-Value:after="ReloadRules" class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-2 text-xs font-medium text-muted-foreground">
+                    <InputRadio Value="@string.Empty" class="h-3.5 w-3.5 focus:ring-ring" />
+                    All
+                </label>
+                <label class="inline-flex items-center gap-1.5 rounded-md border border-amber-500/20 bg-amber-500/10 px-2.5 py-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+                    <InputRadio Value='@("Draft")' class="h-3.5 w-3.5 text-amber-600 focus:ring-ring" />
+                    Draft
+                </label>
+                <label class="inline-flex items-center gap-1.5 rounded-md border border-[#26b050]/20 bg-[#26b050]/10 px-2.5 py-2 text-xs font-medium text-[#26b050]">
+                    <InputRadio Value='@("Published")' class="h-3.5 w-3.5 text-[#26b050] focus:ring-ring" />
+                    Published
+                </label>
+                <label class="inline-flex items-center gap-1.5 rounded-md border border-destructive/20 bg-destructive/10 px-2.5 py-2 text-xs font-medium text-destructive">
+                    <InputRadio Value='@("Archived")' class="h-3.5 w-3.5 text-destructive focus:ring-ring" />
+                    Archived
+                </label>
+            </InputRadioGroup>
+        </fieldset>
         <button class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground border border-input h-10 w-10" @onclick="ReloadRules">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
         </button>
