@@ -4,6 +4,7 @@
 @using LoyaltySystem.App.Components.Layout
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @implements IDisposable
 
 <PageTitle>Customers - Admin</PageTitle>
@@ -15,9 +16,6 @@
             <p class="text-sm text-muted-foreground">View customer point balances, contact details, and tiers. Customer ကိုရှာပြီး point balance ကြည့်နိုင်ပါတယ်။</p>
         </div>
         <div class="flex items-center gap-2">
-            <a href="/customers/quick-lookup" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
-                Quick Lookup
-            </a>
             <button @onclick="OpenCreateModal" class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 mr-2">
                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="16" x2="22" y1="11" y2="11"/>
@@ -33,6 +31,127 @@
             @resultMessage
         </div>
     }
+
+    <section class="rounded-xl border bg-card p-4 space-y-4" aria-label="Customer details lookup">
+        <div class="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
+            <div>
+                <h3 class="font-semibold">Find customer details</h3>
+                <p class="text-sm text-muted-foreground">Use an exact username, mobile number, or email to view rewards, claims, and recent point activity.</p>
+            </div>
+            <span class="text-xs text-muted-foreground">Scope: @(currentSystemId ?? "All systems")</span>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-4">
+            <input @bind="quickLookupQuery.ExternalUserId" class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Username" />
+            <input @bind="quickLookupQuery.Mobile" class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Mobile" />
+            <input @bind="quickLookupQuery.Email" class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Email" />
+            <button @onclick="() => RunQuickLookupAsync()" class="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50" disabled="@isQuickLookupLoading">
+                @(isQuickLookupLoading ? "Finding..." : "Find customer")
+            </button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(quickLookupMessage))
+        {
+            <div class="rounded-md border px-3 py-2 text-sm @(isQuickLookupError ? "border-destructive/50 bg-destructive/5 text-destructive" : "border-[#26b050]/30 bg-[#26b050]/5 text-[#26b050]")">
+                @quickLookupMessage
+            </div>
+        }
+
+        @if (quickLookup is not null)
+        {
+            <div class="grid gap-4 lg:grid-cols-3">
+                <div class="rounded-lg border bg-muted/20 p-4">
+                    <p class="text-xs text-muted-foreground">Customer</p>
+                    <p class="text-lg font-semibold">@(string.IsNullOrWhiteSpace(quickLookup.FullName) ? quickLookup.ExternalUserId : quickLookup.FullName)</p>
+                    <p class="text-sm text-muted-foreground">@quickLookup.ExternalUserId</p>
+                    <p class="mt-2 text-sm text-muted-foreground">@quickLookup.Mobile · @quickLookup.Email</p>
+                    <p class="mt-3 text-sm">Current balance: <span class="font-semibold text-[#26b050]">@quickLookup.CurrentBalance pts</span></p>
+                    <p class="text-sm">Lifetime points: <span class="font-semibold">@quickLookup.LifetimePoints</span></p>
+                    <p class="text-sm">Tier: <span class="font-semibold">@quickLookup.Tier</span></p>
+                    <a href="@BuildHistoryUrl(quickLookup.AccountId, quickLookup.ExternalUserId, quickLookup.SystemId)" class="mt-3 inline-flex text-sm font-medium text-primary hover:underline">View full point history</a>
+                </div>
+
+                <div class="rounded-lg border p-4 lg:col-span-2">
+                    <p class="mb-2 text-sm font-semibold">Recent point history</p>
+                    @if (quickLookup.RecentPointHistory.Any())
+                    {
+                        <div class="space-y-2">
+                            @foreach (var item in quickLookup.RecentPointHistory.Take(5))
+                            {
+                                <div class="flex items-center justify-between border-b pb-2 text-sm last:border-b-0 last:pb-0">
+                                    <span>@item.EventKey</span>
+                                    <span class="font-semibold @(item.PointDelta >= 0 ? "text-[#26b050]" : "text-destructive")">@(item.PointDelta >= 0 ? "+" : string.Empty)@item.PointDelta pts</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-sm text-muted-foreground">No point history yet.</p>
+                    }
+                </div>
+            </div>
+
+            @if (canAdjustPoints)
+            {
+                <div class="rounded-lg border p-4 space-y-3">
+                    <h4 class="text-sm font-semibold">Manual point adjustment</h4>
+                    <div class="grid gap-3 md:grid-cols-3">
+                        <select @bind="adjustmentType" class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
+                            <option value="Add">Add points</option>
+                            <option value="Deduct">Deduct points</option>
+                        </select>
+                        <input type="number" min="1" @bind="adjustmentPoints" class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Points" />
+                        <input @bind="adjustmentReason" class="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Reason" />
+                    </div>
+                    <button @onclick="AdjustPointsAsync" class="inline-flex h-10 items-center justify-center rounded-md border border-input px-4 text-sm hover:bg-accent disabled:pointer-events-none disabled:opacity-50" disabled="@isAdjustingPoints">
+                        @(isAdjustingPoints ? "Saving..." : "Confirm adjustment")
+                    </button>
+                </div>
+            }
+
+            <div class="grid gap-4 lg:grid-cols-2">
+                <div class="rounded-lg border p-4">
+                    <h4 class="mb-2 text-sm font-semibold">Available rewards</h4>
+                    @if (quickLookup.AvailableRewards.Any())
+                    {
+                        <div class="space-y-2">
+                            @foreach (var reward in quickLookup.AvailableRewards.Take(6))
+                            {
+                                <div class="flex items-center justify-between border-b pb-2 text-sm last:border-b-0 last:pb-0">
+                                    <span>@reward.Name</span>
+                                    <span class="text-muted-foreground">@reward.PointCost pts · @reward.StockQuantity left</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-sm text-muted-foreground">No rewards available.</p>
+                    }
+                </div>
+                <div class="rounded-lg border p-4">
+                    <h4 class="mb-2 text-sm font-semibold">Recent claims</h4>
+                    @if (quickLookup.RecentClaims.Any())
+                    {
+                        <div class="space-y-2">
+                            @foreach (var claim in quickLookup.RecentClaims.Take(6))
+                            {
+                                <div class="flex items-center justify-between border-b pb-2 text-sm last:border-b-0 last:pb-0">
+                                    <span>@claim.RewardName</span>
+                                    <span class="text-muted-foreground">@claim.Status</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-sm text-muted-foreground">No recent claims.</p>
+                    }
+                </div>
+            </div>
+        }
+    </section>
 
     @if (isLoading)
     {
@@ -59,7 +178,7 @@
     {
         <!-- Filtering -->
         <div class="flex items-center space-x-2 py-4">
-            <input type="text" @bind="filter.SearchTerm" @bind:event="oninput" @onkeyup="HandleSearch" placeholder="Search customers by ID, phone, or email..." class="flex h-10 w-full md:max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
+            <input type="text" @bind="filter.SearchTerm" @bind:event="oninput" @onkeyup="HandleSearch" placeholder="Search by username, name, phone, or email..." class="flex h-10 w-full md:max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" />
             <button @onclick="Reload" aria-label="Search customers" title="Search customers" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground border border-input h-10 w-10">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </button>
@@ -74,7 +193,7 @@
                             {
                                 <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
                             }
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Customer ID</th>
+                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Customer</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Tier</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Balances</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Contact</th>
@@ -90,7 +209,10 @@
                                 {
                                     <td class="p-4 align-middle font-medium text-muted-foreground text-xs" data-label="System">@account.SystemId</td>
                                 }
-                                <td class="p-4 align-middle font-medium" data-label="Customer ID">@account.ExternalUserId</td>
+                                <td class="p-4 align-middle" data-label="Customer">
+                                    <div class="font-medium">@(string.IsNullOrWhiteSpace(account.FullName) ? "-" : account.FullName)</div>
+                                    <div class="text-xs text-muted-foreground">@account.ExternalUserId</div>
+                                </td>
                                 <td class="p-4 align-middle" data-label="Tier">
                                     @if (!string.IsNullOrEmpty(account.Tier))
                                     {
@@ -112,6 +234,9 @@
                                 <td class="p-4 align-middle text-muted-foreground" data-label="Last Updated">@(account.UpdatedAt?.ToString("dd MMM yyyy") ?? "-")</td>
                                 <td class="p-4 align-middle" data-label="Actions">
                                     <div class="flex items-center gap-2 justify-end">
+                                        <button @onclick="() => OpenCustomerSummaryAsync(account)" title="View customer summary" aria-label="View customer summary" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-primary/10 text-primary h-8 w-8">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                        </button>
                                         <a href="@BuildHistoryUrl(account)" title="View account history" aria-label="View account history" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-primary/10 text-primary h-8 w-8">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
                                                 <path d="M3 3v5h5"></path>
@@ -166,8 +291,13 @@
                 @if (isEditing || !string.IsNullOrEmpty(currentSystemId))
                 {
                     <div class="space-y-2">
-                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Customer ID</label>
+                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Username</label>
                         <input type="text" @bind="modalAccount.ExternalUserId" disabled="@isEditing" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. user_12345" />
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Full Name</label>
+                        <input type="text" @bind="modalAccount.FullName" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="e.g. Aung Aung" />
                     </div>
                     
                     <div class="grid grid-cols-2 gap-4">
@@ -273,6 +403,16 @@
     private string? resultMessage;
     private bool isResultError;
     private string? currentSystemId;
+    private QuickLookupQuery quickLookupQuery = new();
+    private QuickLookupResponse? quickLookup;
+    private bool isQuickLookupLoading;
+    private bool isAdjustingPoints;
+    private bool canAdjustPoints;
+    private string adjustmentType = "Add";
+    private int adjustmentPoints = 1;
+    private string adjustmentReason = string.Empty;
+    private string? quickLookupMessage;
+    private bool isQuickLookupError;
     
     private PagedResult<AccountDto>? pagedResult;
     private AccountSearchFilterDto filter = new() { Page = 1, PageSize = 10 };
@@ -282,6 +422,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var role = authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+        canAdjustPoints = role is "Manager" or "Admin";
         SystemState.OnChange += OnSystemStateChanged;
         currentSystemId = SystemState.SelectedSystemId;
         filter.SystemId = currentSystemId;
@@ -298,6 +441,8 @@
         currentSystemId = SystemState.SelectedSystemId;
         filter.SystemId = currentSystemId;
         filter.Page = 1;
+        quickLookup = null;
+        quickLookupMessage = null;
         await LoadData();
         await InvokeAsync(StateHasChanged);
     }
@@ -342,19 +487,104 @@
         await LoadData();
     }
 
-    private static string BuildHistoryUrl(AccountDto account)
+    private async Task RunQuickLookupAsync(string? systemId = null)
     {
-        var baseUrl = $"/accounts/{account.Id}/history";
-        var queryParts = new List<string>();
+        quickLookupMessage = null;
+        isQuickLookupError = false;
+        quickLookup = null;
 
-        if (!string.IsNullOrWhiteSpace(account.ExternalUserId))
+        if (string.IsNullOrWhiteSpace(quickLookupQuery.ExternalUserId) &&
+            string.IsNullOrWhiteSpace(quickLookupQuery.Mobile) &&
+            string.IsNullOrWhiteSpace(quickLookupQuery.Email))
         {
-            queryParts.Add($"externalUserId={Uri.EscapeDataString(account.ExternalUserId)}");
+            quickLookupMessage = "Enter a username, mobile number, or email.";
+            isQuickLookupError = true;
+            return;
         }
 
-        if (!string.IsNullOrWhiteSpace(account.SystemId))
+        isQuickLookupLoading = true;
+        try
         {
-            queryParts.Add($"systemId={Uri.EscapeDataString(account.SystemId)}");
+            quickLookup = await ApiClient.QuickLookupAsync(quickLookupQuery, systemId ?? currentSystemId);
+            if (quickLookup is null)
+            {
+                quickLookupMessage = "Customer not found.";
+                isQuickLookupError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            quickLookupMessage = ex.Message;
+            isQuickLookupError = true;
+        }
+        finally
+        {
+            isQuickLookupLoading = false;
+        }
+    }
+
+    private async Task OpenCustomerSummaryAsync(AccountDto account)
+    {
+        quickLookupQuery = new QuickLookupQuery { ExternalUserId = account.ExternalUserId };
+        await RunQuickLookupAsync(account.SystemId);
+    }
+
+    private async Task AdjustPointsAsync()
+    {
+        if (quickLookup is null)
+        {
+            return;
+        }
+
+        isAdjustingPoints = true;
+        quickLookupMessage = null;
+        isQuickLookupError = false;
+
+        try
+        {
+            await ApiClient.AdjustPointsAsync(new PointAdjustmentRequest
+            {
+                ExternalUserId = quickLookup.ExternalUserId,
+                SystemId = quickLookup.SystemId,
+                AdjustmentType = adjustmentType,
+                Points = adjustmentPoints,
+                Reason = adjustmentReason
+            });
+
+            await RunQuickLookupAsync(quickLookup.SystemId);
+            await LoadData();
+            resultMessage = "Point adjustment saved successfully.";
+            isResultError = false;
+        }
+        catch (Exception ex)
+        {
+            quickLookupMessage = ex.Message;
+            isQuickLookupError = true;
+        }
+        finally
+        {
+            isAdjustingPoints = false;
+        }
+    }
+
+    private static string BuildHistoryUrl(AccountDto account)
+    {
+        return BuildHistoryUrl(account.Id, account.ExternalUserId, account.SystemId);
+    }
+
+    private static string BuildHistoryUrl(Guid accountId, string externalUserId, string? systemId)
+    {
+        var baseUrl = $"/accounts/{accountId}/history";
+        var queryParts = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(externalUserId))
+        {
+            queryParts.Add($"externalUserId={Uri.EscapeDataString(externalUserId)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(systemId))
+        {
+            queryParts.Add($"systemId={Uri.EscapeDataString(systemId)}");
         }
 
         return queryParts.Count == 0 ? baseUrl : $"{baseUrl}?{string.Join("&", queryParts)}";
@@ -375,6 +605,7 @@
         {
             Id = account.Id,
             ExternalUserId = account.ExternalUserId,
+            FullName = account.FullName,
             Tier = account.Tier,
             Mobile = account.Mobile,
             Email = account.Email
@@ -395,6 +626,7 @@
         {
             var updateDto = new UpdateAccountDto
             {
+                FullName = modalAccount.FullName,
                 Tier = modalAccount.Tier,
                 Mobile = modalAccount.Mobile,
                 Email = modalAccount.Email
@@ -409,6 +641,7 @@
             {
                 SystemId = currentSystemId ?? string.Empty,
                 ExternalUserId = modalAccount.ExternalUserId,
+                FullName = modalAccount.FullName,
                 Tier = modalAccount.Tier,
                 Mobile = modalAccount.Mobile,
                 Email = modalAccount.Email

@@ -58,6 +58,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.CurrentBalance).HasDefaultValue(0);
             entity.Property(e => e.Email).HasMaxLength(150);
             entity.Property(e => e.ExternalUserId).HasMaxLength(100);
+            entity.Property(e => e.FullName).HasMaxLength(150);
             entity.Property(e => e.LifetimePoints).HasDefaultValue(0);
             entity.Property(e => e.Mobile).HasMaxLength(20);
             entity.Property(e => e.SystemId).HasMaxLength(50);

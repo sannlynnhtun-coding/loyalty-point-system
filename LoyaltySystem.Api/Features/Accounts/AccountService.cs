@@ -37,6 +37,7 @@ public class AccountService : IAccountService
         {
             AccountId = account.Id,
             ExternalUserId = account.ExternalUserId,
+            FullName = account.FullName,
             CurrentBalance = account.CurrentBalance ?? 0,
             LifetimePoints = account.LifetimePoints ?? 0,
             Tier = account.Tier ?? string.Empty
@@ -134,7 +135,8 @@ public class AccountService : IAccountService
 
         if (!string.IsNullOrEmpty(filter.SearchTerm))
         {
-            query = query.Where(a => a.ExternalUserId.Contains(filter.SearchTerm) || 
+            query = query.Where(a => a.ExternalUserId.Contains(filter.SearchTerm) ||
+                                     (a.FullName != null && a.FullName.Contains(filter.SearchTerm)) ||
                                      (a.Email != null && a.Email.Contains(filter.SearchTerm)) ||
                                      (a.Mobile != null && a.Mobile.Contains(filter.SearchTerm)));
         }
@@ -150,6 +152,7 @@ public class AccountService : IAccountService
                 Id = a.Id,
                 SystemId = a.SystemId,
                 ExternalUserId = a.ExternalUserId,
+                FullName = a.FullName,
                 CurrentBalance = a.CurrentBalance ?? 0,
                 LifetimePoints = a.LifetimePoints ?? 0,
                 Tier = a.Tier,
@@ -179,6 +182,7 @@ public class AccountService : IAccountService
             Id = account.Id,
             SystemId = account.SystemId,
             ExternalUserId = account.ExternalUserId,
+            FullName = account.FullName,
             CurrentBalance = account.CurrentBalance ?? 0,
             LifetimePoints = account.LifetimePoints ?? 0,
             Tier = account.Tier,
@@ -195,6 +199,7 @@ public class AccountService : IAccountService
             Id = Guid.NewGuid(),
             SystemId = systemId,
             ExternalUserId = dto.ExternalUserId,
+            FullName = dto.FullName?.Trim(),
             Tier = dto.Tier ?? "Bronze",
             CurrentBalance = 0,
             LifetimePoints = 0,
@@ -211,6 +216,7 @@ public class AccountService : IAccountService
             Id = account.Id,
             SystemId = account.SystemId,
             ExternalUserId = account.ExternalUserId,
+            FullName = account.FullName,
             CurrentBalance = account.CurrentBalance ?? 0,
             LifetimePoints = account.LifetimePoints ?? 0,
             Tier = account.Tier,
@@ -226,6 +232,7 @@ public class AccountService : IAccountService
             .FirstOrDefaultAsync(account => account.Id == id && account.SystemId == systemId);
         if (account == null) return false;
 
+        account.FullName = dto.FullName?.Trim();
         account.Tier = dto.Tier;
         account.Mobile = dto.Mobile;
         account.Email = dto.Email;
