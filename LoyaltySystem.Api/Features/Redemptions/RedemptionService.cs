@@ -1,5 +1,6 @@
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace LoyaltySystem.Api.Features.Redemptions;
 
@@ -19,10 +20,15 @@ public class RedemptionService : IRedemptionService
 
     public async Task<bool> ClaimRewardAsync(string systemId, string externalUserId, Guid rewardId, string? notes)
     {
-        using var transaction = await _dbContext.Database.BeginTransactionAsync();
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         try
         {
+            if (string.IsNullOrWhiteSpace(externalUserId) || rewardId == Guid.Empty)
+            {
+                throw new InvalidOperationException("ExternalUserId and RewardId are required.");
+            }
+
             var account = await _dbContext.LoyaltyAccounts
                 .FirstOrDefaultAsync(a => a.SystemId == systemId && a.ExternalUserId == externalUserId);
 

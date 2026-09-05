@@ -1,4 +1,5 @@
 @page "/audit"
+@attribute [Authorize]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
@@ -100,7 +101,7 @@
                                     <div>@entry.Description</div>
                                     @if (!string.IsNullOrWhiteSpace(entry.ReferenceId))
                                     {
-                                        <div class="mt-1 text-[11px] font-mono text-muted-foreground/70" title="@entry.ReferenceId">Ref: @entry.ReferenceId</div>
+                                        <div class="mt-1 text-xs font-mono text-muted-foreground/70" title="@entry.ReferenceId">Ref: @entry.ReferenceId</div>
                                     }
                                 </td>
                             </tr>

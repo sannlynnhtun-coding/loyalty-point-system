@@ -11,10 +11,10 @@ public interface IAccountService
     
     // CRUD + Pagination
     Task<PagedResult<AccountDto>> GetAccountsAsync(AccountSearchFilterDto filter);
-    Task<AccountDto?> GetAccountByIdAsync(Guid id);
+    Task<AccountDto?> GetAccountByIdAsync(Guid id, string systemId);
     Task<AccountDto> CreateAccountAsync(string systemId, CreateAccountDto dto);
-    Task<bool> UpdateAccountAsync(Guid id, UpdateAccountDto dto);
-    Task<bool> DeleteAccountAsync(Guid id);
+    Task<bool> UpdateAccountAsync(Guid id, string systemId, UpdateAccountDto dto);
+    Task<bool> DeleteAccountAsync(Guid id, string systemId);
 }
 
 public class AccountService : IAccountService
@@ -168,9 +168,10 @@ public class AccountService : IAccountService
         };
     }
 
-    public async Task<AccountDto?> GetAccountByIdAsync(Guid id)
+    public async Task<AccountDto?> GetAccountByIdAsync(Guid id, string systemId)
     {
-        var account = await _dbContext.LoyaltyAccounts.FindAsync(id);
+        var account = await _dbContext.LoyaltyAccounts
+            .FirstOrDefaultAsync(account => account.Id == id && account.SystemId == systemId);
         if (account == null) return null;
 
         return new AccountDto
@@ -219,9 +220,10 @@ public class AccountService : IAccountService
         };
     }
 
-    public async Task<bool> UpdateAccountAsync(Guid id, UpdateAccountDto dto)
+    public async Task<bool> UpdateAccountAsync(Guid id, string systemId, UpdateAccountDto dto)
     {
-        var account = await _dbContext.LoyaltyAccounts.FindAsync(id);
+        var account = await _dbContext.LoyaltyAccounts
+            .FirstOrDefaultAsync(account => account.Id == id && account.SystemId == systemId);
         if (account == null) return false;
 
         account.Tier = dto.Tier;
@@ -233,9 +235,10 @@ public class AccountService : IAccountService
         return true;
     }
 
-    public async Task<bool> DeleteAccountAsync(Guid id)
+    public async Task<bool> DeleteAccountAsync(Guid id, string systemId)
     {
-        var account = await _dbContext.LoyaltyAccounts.FindAsync(id);
+        var account = await _dbContext.LoyaltyAccounts
+            .FirstOrDefaultAsync(account => account.Id == id && account.SystemId == systemId);
         if (account == null) return false;
 
         _dbContext.LoyaltyAccounts.Remove(account);

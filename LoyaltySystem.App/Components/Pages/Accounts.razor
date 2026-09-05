@@ -1,4 +1,5 @@
 @page "/accounts"
+@attribute [Authorize]
 @using LoyaltySystem.App.Services
 @using LoyaltySystem.App.Components.Layout
 @inject LoyaltyApiClient ApiClient
@@ -398,7 +399,7 @@
                 Mobile = modalAccount.Mobile,
                 Email = modalAccount.Email
             };
-            var success = await ApiClient.UpdateAccountAsync(modalAccount.Id, updateDto);
+            var success = await ApiClient.UpdateAccountAsync(modalAccount.Id, currentSystemId ?? string.Empty, updateDto);
             resultMessage = success ? "Customer saved successfully." : "Failed to save customer.";
             isResultError = !success;
         }
@@ -454,7 +455,7 @@
         try
         {
             var isLastItemOnPage = pagedResult?.Items.Count() == 1;
-            await ApiClient.DeleteAccountAsync(_accountToDelete.Id);
+            await ApiClient.DeleteAccountAsync(_accountToDelete.Id, currentSystemId ?? string.Empty);
 
             isDeleteModalOpen = false;
             _accountToDelete = null;

@@ -1,4 +1,5 @@
 @page "/sandbox"
+@attribute [Authorize(Roles = "Admin")]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 
@@ -208,6 +209,8 @@
     private string? _claimMessage;
     private bool _claimSuccess = false;
 
+    private string? ActiveApiKey => (_systems ?? []).FirstOrDefault(system => system.SystemId == _systemId)?.ApiKey?.ToString();
+
     private bool CanInteract => !string.IsNullOrWhiteSpace(_systemId) && !string.IsNullOrWhiteSpace(_userId) && _account != null;
 
     protected override async Task OnInitializedAsync()
@@ -271,7 +274,12 @@
         try
         {
             // Reset state
-            _account = await ApiClient.GetAccountAsync(_systemId, _userId);
+            if (string.IsNullOrWhiteSpace(ActiveApiKey))
+            {
+                throw new InvalidOperationException("The selected system does not have an API key.");
+            }
+
+            _account = await ApiClient.GetAccountAsync(_systemId, ActiveApiKey, _userId);
             if (_account == null)
             {
                 _lookupMessage = "Account not found for this System/User combination. (It will be auto-created on the first event).";
@@ -281,7 +289,7 @@
                 _lookupMessage = $"Account mapped! ID: {_account.AccountId}";
             }
             
-            _rewards = await ApiClient.GetActiveRewardsAsync(_systemId);
+            _rewards = await ApiClient.GetActiveRewardsAsync(_systemId, ActiveApiKey);
         }
         catch (Exception ex)
         {
@@ -304,7 +312,8 @@
         try
         {
             _eventRequest.ExternalUserId = _userId;
-            var newBalance = await ApiClient.ProcessEventAsync(_systemId, _eventRequest);
+            if (string.IsNullOrWhiteSpace(ActiveApiKey)) throw new InvalidOperationException("The selected system does not have an API key.");
+            var newBalance = await ApiClient.ProcessEventAsync(_systemId, ActiveApiKey, _eventRequest);
             
             _eventSuccess = true;
             _eventMessage = $"Successfully processed! New balance: {newBalance} pts";
@@ -337,7 +346,8 @@
                 RewardId = Guid.Parse(_selectedRewardId)
             };
             
-            _claimSuccess = await ApiClient.ClaimRewardAsync(_systemId, req);
+            if (string.IsNullOrWhiteSpace(ActiveApiKey)) throw new InvalidOperationException("The selected system does not have an API key.");
+            _claimSuccess = await ApiClient.ClaimRewardAsync(_systemId, ActiveApiKey, req);
             
             if (_claimSuccess)
             {

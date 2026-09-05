@@ -1,4 +1,5 @@
 @page "/rewards"
+@attribute [Authorize]
 @using LoyaltySystem.App.Services
 @using LoyaltySystem.App.Components.Layout
 @inject LoyaltyApiClient ApiClient
@@ -188,14 +189,14 @@
             @if (isEditing)
             {
                 <div class="rounded-md bg-muted/50 border px-3 py-2">
-                    <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">System</p>
+                    <p class="text-xs uppercase font-bold text-muted-foreground tracking-wider">System</p>
                     <p class="text-sm font-semibold">@modalReward.SystemId</p>
                 </div>
             }
             else
             {
                 <div class="rounded-md bg-muted/50 border px-3 py-2">
-                    <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">System</p>
+                    <p class="text-xs uppercase font-bold text-muted-foreground tracking-wider">System</p>
                     <p class="text-sm font-semibold">@(string.IsNullOrWhiteSpace(currentSystemId) ? "Please select a system from the header first" : currentSystemId)</p>
                     <p class="mt-1 text-xs text-muted-foreground">Reward က header မှာရွေးထားတဲ့ System အောက်မှာသိမ်းပါမယ်။</p>
                 </div>
@@ -593,7 +594,7 @@
 
             if (isEditing)
             {
-                await ApiClient.UpdateRewardAsync(modalReward.Id, new UpdateRewardDto
+                await ApiClient.UpdateRewardAsync(modalReward.Id, currentSystemId ?? string.Empty, new UpdateRewardDto
                 {
                     Name = trimmedName,
                     Description = trimmedDescription,
@@ -646,7 +647,7 @@
             var deletedRewardName = rewardToDelete.Name;
             var isLastItemOnPage = pagedResult?.Items.Count() == 1;
 
-            await ApiClient.DeleteRewardAsync(rewardToDelete.Id);
+            await ApiClient.DeleteRewardAsync(rewardToDelete.Id, currentSystemId ?? string.Empty);
             isDeleteModalOpen = false;
             rewardToDelete = null;
             deleteModalMessage = null;

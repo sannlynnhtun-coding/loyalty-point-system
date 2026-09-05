@@ -1,5 +1,6 @@
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace LoyaltySystem.Api.Features.EventProcessing;
 
@@ -19,10 +20,20 @@ public class LoyaltyEventService : ILoyaltyEventService
 
     public async Task<int> ProcessEventAsync(string systemId, EventProcessRequest req)
     {
-        using var transaction = await _dbContext.Database.BeginTransactionAsync();
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         try
         {
+            if (string.IsNullOrWhiteSpace(req.ExternalUserId) || string.IsNullOrWhiteSpace(req.EventKey))
+            {
+                throw new InvalidOperationException("ExternalUserId and EventKey are required.");
+            }
+
+            if (req.EventValue < 0)
+            {
+                throw new InvalidOperationException("EventValue cannot be negative.");
+            }
+
             // 1. Get Account or Create
             var account = await _dbContext.LoyaltyAccounts
                 .FirstOrDefaultAsync(a => a.SystemId == systemId && a.ExternalUserId == req.ExternalUserId);

@@ -63,6 +63,15 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
+# Database upgrade scripts are source artifacts and must be version-controlled.
+!artifacts/
+artifacts/*
+!artifacts/db/
+!artifacts/db/*.sql
+
+# Runtime encryption keys are local deployment state, never source code.
+data-protection-keys/
+
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt
 

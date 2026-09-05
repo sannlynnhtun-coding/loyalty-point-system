@@ -15,13 +15,13 @@ public interface IAdminService
     Task<DashboardInsightsResponse> GetDashboardInsightsAsync(string? systemId = null, int days = 7);
     Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null);
     Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto);
-    Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto dto);
+    Task<bool> UpdateRuleAsync(int ruleId, string systemId, UpdateRuleDto dto);
     Task<PagedResult<AdminRedemptionDto>> GetPendingRedemptionsPagedAsync(PendingRedemptionSearchFilterDto filter);
     Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter);
-    Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus, string handledBy, string? staffNote, string? reason);
+    Task<bool> UpdateRedemptionStatusAsync(Guid id, string systemId, string newStatus, string handledBy, string? staffNote, string? reason);
     Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null);
     Task<PagedResult<AdminLedgerEntryDto>> SearchLedgerPagedAsync(LedgerSearchFilterDto filter);
-    Task<bool> DeleteRuleAsync(int ruleId);
+    Task<bool> DeleteRuleAsync(int ruleId, string systemId);
     Task<PagedResult<AdminRuleDto>> GetRulesPagedAsync(RuleSearchFilterDto filter);
     Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false);
     Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query, string? defaultSystemId = null);
@@ -201,7 +201,10 @@ public class AdminService : IAdminService
     public async Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto)
     {
         var systemId = (dto.SystemId ?? string.Empty).Trim();
-        await EnsureSystemExistsAsync(systemId);
+        if (!await _dbContext.LoyaltySystems.AnyAsync(system => system.SystemId == systemId))
+        {
+            throw new InvalidOperationException("Selected system does not exist.");
+        }
 
         var status = NormalizeRuleStatus(dto.Status, defaultStatus: "Draft");
         var initialStatus = status == "Published" ? "Draft" : status;
@@ -230,18 +233,20 @@ public class AdminService : IAdminService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto dto)
+    public async Task<bool> UpdateRuleAsync(int ruleId, string systemId, UpdateRuleDto dto)
     {
-        var rule = await _dbContext.LoyaltyRules.FindAsync(ruleId);
+        var rule = await _dbContext.LoyaltyRules
+            .FirstOrDefaultAsync(candidate => candidate.Id == ruleId && candidate.SystemId == systemId);
         if (rule == null)
         {
             return false;
         }
 
-        var systemId = (dto.SystemId ?? string.Empty).Trim();
-        await EnsureSystemExistsAsync(systemId);
+        if (!string.Equals(dto.SystemId?.Trim(), systemId, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Rules cannot be moved between systems.");
+        }
 
-        rule.SystemId = systemId;
         rule.EventKey = dto.EventKey.Trim();
         rule.CalculationType = dto.CalculationType;
         rule.Value = dto.Value;
@@ -309,7 +314,7 @@ public class AdminService : IAdminService
         };
     }
 
-    public async Task<bool> UpdateRedemptionStatusAsync(Guid id, string newStatus, string handledBy, string? staffNote, string? reason)
+    public async Task<bool> UpdateRedemptionStatusAsync(Guid id, string systemId, string newStatus, string handledBy, string? staffNote, string? reason)
     {
         if (newStatus is not ("Fulfilled" or "Cancelled"))
         {
@@ -321,12 +326,12 @@ public class AdminService : IAdminService
             throw new InvalidOperationException("Cancellation reason is required.");
         }
 
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         var claim = await _dbContext.LoyaltyRedemptions
             .Include(r => r.Account)
             .Include(r => r.Reward)
-            .FirstOrDefaultAsync(r => r.Id == id);
+            .FirstOrDefaultAsync(r => r.Id == id && r.Account != null && r.Account.SystemId == systemId);
 
         if (claim == null)
         {
@@ -466,9 +471,10 @@ public class AdminService : IAdminService
         return results.ToList();
     }
 
-    public async Task<bool> DeleteRuleAsync(int ruleId)
+    public async Task<bool> DeleteRuleAsync(int ruleId, string systemId)
     {
-        var rule = await _dbContext.LoyaltyRules.FindAsync(ruleId);
+        var rule = await _dbContext.LoyaltyRules
+            .FirstOrDefaultAsync(candidate => candidate.Id == ruleId && candidate.SystemId == systemId);
         if (rule == null)
         {
             return false;
@@ -611,6 +617,8 @@ public class AdminService : IAdminService
             throw new InvalidOperationException("Reason is required.");
         }
 
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
         var systemId = ResolveSystemId(request.SystemId, defaultSystemId);
         if (string.IsNullOrWhiteSpace(systemId))
         {
@@ -634,6 +642,34 @@ public class AdminService : IAdminService
         if (newBalance < 0)
         {
             throw new InvalidOperationException("Cannot deduct points below zero balance.");
+        }
+
+        if (isDeduct)
+        {
+            var remainingToDeduct = request.Points;
+            var pointLots = await _dbContext.LoyaltyLedgers
+                .Where(ledger => ledger.AccountId == account.Id && ledger.RemainingPoints > 0)
+                .OrderBy(ledger => ledger.ExpiryDate)
+                .ThenBy(ledger => ledger.Id)
+                .ToListAsync();
+
+            foreach (var lot in pointLots)
+            {
+                if (remainingToDeduct == 0)
+                {
+                    break;
+                }
+
+                var available = lot.RemainingPoints ?? 0;
+                var consumed = Math.Min(available, remainingToDeduct);
+                lot.RemainingPoints = available - consumed;
+                remainingToDeduct -= consumed;
+            }
+
+            if (remainingToDeduct != 0)
+            {
+                throw new InvalidOperationException("Point lots do not match the account balance; run reconciliation before deducting points.");
+            }
         }
 
         account.CurrentBalance = newBalance;
@@ -664,6 +700,7 @@ public class AdminService : IAdminService
         });
 
         await _dbContext.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return new PointAdjustmentResponse
         {
@@ -809,7 +846,7 @@ public class AdminService : IAdminService
             throw new InvalidOperationException("Rule does not belong to selected system.");
         }
 
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var targetEventKey = rule.EventKey;
 
         var existingPublished = await _dbContext.LoyaltyRules

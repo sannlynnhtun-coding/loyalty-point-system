@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "App + API",
+    "Projects": [
+      {
+        "Path": "LoyaltySystem.Api\\LoyaltySystem.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "LoyaltySystem.App\\LoyaltySystem.App.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      }
+    ]
+  }
+]

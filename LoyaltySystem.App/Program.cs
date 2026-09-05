@@ -1,5 +1,6 @@
 using LoyaltySystem.App.Components;
 using LoyaltySystem.Configuration;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
 using System.Security.Claims;
@@ -13,6 +14,14 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddHttpContextAccessor();
+var dataProtectionKeyPath = builder.Configuration["DataProtection:KeyRingPath"] ?? "data-protection-keys";
+if (!Path.IsPathRooted(dataProtectionKeyPath))
+{
+    dataProtectionKeyPath = Path.Combine(builder.Environment.ContentRootPath, dataProtectionKeyPath);
+}
+
+Directory.CreateDirectory(dataProtectionKeyPath);
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeyPath));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {

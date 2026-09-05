@@ -82,7 +82,7 @@ public class LoyaltyApiClient
 
     public async Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto rule)
     {
-        var request = CreateRequest(HttpMethod.Post, "api/v1/admin/rules", admin: true);
+        var request = CreateRequest(HttpMethod.Post, "api/v1/admin/rules", admin: true, systemId: rule.SystemId);
         request.Content = JsonContent.Create(rule);
         var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to create rule.");
@@ -91,24 +91,24 @@ public class LoyaltyApiClient
 
     public async Task<bool> UpdateRuleAsync(int ruleId, UpdateRuleDto rule)
     {
-        var request = CreateRequest(HttpMethod.Put, $"api/v1/admin/rules/{ruleId}", admin: true);
+        var request = CreateRequest(HttpMethod.Put, $"api/v1/admin/rules/{ruleId}", admin: true, systemId: rule.SystemId);
         request.Content = JsonContent.Create(rule);
         var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to update rule.");
         return true;
     }
 
-    public async Task<AdminRuleDto?> PublishRuleAsync(int ruleId)
+    public async Task<AdminRuleDto?> PublishRuleAsync(int ruleId, string systemId)
     {
-        var request = CreateRequest(HttpMethod.Post, $"api/v1/admin/rules/{ruleId}/publish", admin: true);
+        var request = CreateRequest(HttpMethod.Post, $"api/v1/admin/rules/{ruleId}/publish", admin: true, systemId: systemId);
         var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to publish rule.");
         return await response.Content.ReadFromJsonAsync<AdminRuleDto>();
     }
 
-    public async Task<bool> DeleteRuleAsync(int ruleId)
+    public async Task<bool> DeleteRuleAsync(int ruleId, string systemId)
     {
-        var request = CreateRequest(HttpMethod.Delete, $"api/v1/admin/rules/{ruleId}", admin: true);
+        var request = CreateRequest(HttpMethod.Delete, $"api/v1/admin/rules/{ruleId}", admin: true, systemId: systemId);
         var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to delete rule.");
         return true;
@@ -155,9 +155,9 @@ public class LoyaltyApiClient
         return await response.Content.ReadFromJsonAsync<PagedResult<AdminRedemptionDto>>();
     }
 
-    public async Task UpdateRedemptionStatusAsync(Guid id, string newStatus, string? staffNote = null, string? reason = null)
+    public async Task UpdateRedemptionStatusAsync(Guid id, string systemId, string newStatus, string? staffNote = null, string? reason = null)
     {
-        var request = CreateRequest(HttpMethod.Put, $"api/v1/admin/redemptions/{id}/status", admin: true);
+        var request = CreateRequest(HttpMethod.Put, $"api/v1/admin/redemptions/{id}/status", admin: true, systemId: systemId);
         request.Content = JsonContent.Create(new UpdateRedemptionStatusRequest
         {
             Status = newStatus,
@@ -336,12 +336,17 @@ public class LoyaltyApiClient
     // --- SYSTEMS ---
     public async Task<List<SystemDto>> GetSystemsAsync()
     {
-        return await _http.GetFromJsonAsync<List<SystemDto>>("api/v1/systems") ?? [];
+        var request = CreateRequest(HttpMethod.Get, "api/v1/systems", admin: true);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to load systems.");
+        return await response.Content.ReadFromJsonAsync<List<SystemDto>>() ?? [];
     }
 
     public async Task<SystemDto?> CreateSystemAsync(CreateSystemRequest request)
     {
-        var response = await _http.PostAsJsonAsync("api/v1/systems", request);
+        var message = CreateRequest(HttpMethod.Post, "api/v1/systems", admin: true);
+        message.Content = JsonContent.Create(request);
+        var response = await _http.SendAsync(message);
         if (response.IsSuccessStatusCode)
         {
             return await response.Content.ReadFromJsonAsync<SystemDto>();
@@ -352,7 +357,8 @@ public class LoyaltyApiClient
 
     public async Task<bool> DeleteSystemAsync(string systemId)
     {
-        var response = await _http.DeleteAsync($"api/v1/systems/{Uri.EscapeDataString(systemId)}");
+        var request = CreateRequest(HttpMethod.Delete, $"api/v1/systems/{Uri.EscapeDataString(systemId)}", admin: true);
+        var response = await _http.SendAsync(request);
         return response.IsSuccessStatusCode;
     }
 
@@ -364,19 +370,24 @@ public class LoyaltyApiClient
             query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
         }
 
-        return await _http.GetFromJsonAsync<PagedResult<SystemDto>>($"api/v1/systems/paged{query}");
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/systems/paged{query}", admin: true);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode) return null;
+        return await response.Content.ReadFromJsonAsync<PagedResult<SystemDto>>();
     }
 
     public async Task<bool> UpdateSystemAsync(string systemId, UpdateSystemRequest request)
     {
-        var response = await _http.PutAsJsonAsync($"api/v1/systems/{Uri.EscapeDataString(systemId)}", request);
+        var message = CreateRequest(HttpMethod.Put, $"api/v1/systems/{Uri.EscapeDataString(systemId)}", admin: true);
+        message.Content = JsonContent.Create(request);
+        var response = await _http.SendAsync(message);
         return response.IsSuccessStatusCode;
     }
 
     // --- ACCOUNTS ---
-    public async Task<LoyaltyAccountResponse?> GetAccountAsync(string systemId, string userId)
+    public async Task<LoyaltyAccountResponse?> GetAccountAsync(string systemId, string apiKey, string userId)
     {
-        var request = CreateRequest(HttpMethod.Get, $"api/v1/accounts/lookup/{Uri.EscapeDataString(userId)}", systemId: systemId);
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/accounts/lookup/{Uri.EscapeDataString(userId)}", systemId: systemId, apiKey: apiKey);
         var response = await _http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
@@ -404,12 +415,16 @@ public class LoyaltyApiClient
             query += $"&searchTerm={Uri.EscapeDataString(filter.SearchTerm)}";
         }
 
-        return await _http.GetFromJsonAsync<PagedResult<AccountDto>>($"api/v1/accounts{query}");
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/accounts{query}", admin: true, systemId: filter.SystemId);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode) return null;
+        return await response.Content.ReadFromJsonAsync<PagedResult<AccountDto>>();
     }
 
-    public async Task<AccountDto?> GetAccountByIdAsync(Guid id)
+    public async Task<AccountDto?> GetAccountByIdAsync(Guid id, string systemId)
     {
-        var response = await _http.GetAsync($"api/v1/accounts/{id}");
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/accounts/{id}", admin: true, systemId: systemId);
+        var response = await _http.SendAsync(request);
         if (response.IsSuccessStatusCode)
         {
             return await response.Content.ReadFromJsonAsync<AccountDto>();
@@ -418,9 +433,12 @@ public class LoyaltyApiClient
         return null;
     }
 
-    public async Task<List<AccountHistoryDto>> GetAccountHistoryAsync(Guid accountId)
+    public async Task<List<AccountHistoryDto>> GetAccountHistoryAsync(Guid accountId, string systemId)
     {
-        return await _http.GetFromJsonAsync<List<AccountHistoryDto>>($"api/v1/accounts/{accountId}/history") ?? [];
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/accounts/{accountId}/history", admin: true, systemId: systemId);
+        var response = await _http.SendAsync(request);
+        await EnsureSuccessAsync(response, "Failed to load point history.");
+        return await response.Content.ReadFromJsonAsync<List<AccountHistoryDto>>() ?? [];
     }
 
     public async Task<AccountDto?> CreateAccountAsync(CreateAccountDto requestDto)
@@ -432,22 +450,25 @@ public class LoyaltyApiClient
         return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AccountDto>() : null;
     }
 
-    public async Task<bool> UpdateAccountAsync(Guid id, UpdateAccountDto request)
+    public async Task<bool> UpdateAccountAsync(Guid id, string systemId, UpdateAccountDto request)
     {
-        var response = await _http.PutAsJsonAsync($"api/v1/accounts/{id}", request);
+        var message = CreateRequest(HttpMethod.Put, $"api/v1/accounts/{id}", admin: true, systemId: systemId);
+        message.Content = JsonContent.Create(request);
+        var response = await _http.SendAsync(message);
         return response.IsSuccessStatusCode;
     }
 
-    public async Task<bool> DeleteAccountAsync(Guid id)
+    public async Task<bool> DeleteAccountAsync(Guid id, string systemId)
     {
-        var response = await _http.DeleteAsync($"api/v1/accounts/{id}");
+        var request = CreateRequest(HttpMethod.Delete, $"api/v1/accounts/{id}", admin: true, systemId: systemId);
+        var response = await _http.SendAsync(request);
         return response.IsSuccessStatusCode;
     }
 
     // --- REWARDS ---
-    public async Task<List<RewardDto>> GetActiveRewardsAsync(string systemId)
+    public async Task<List<RewardDto>> GetActiveRewardsAsync(string systemId, string apiKey)
     {
-        var request = CreateRequest(HttpMethod.Get, "api/v1/rewards/active", systemId: systemId);
+        var request = CreateRequest(HttpMethod.Get, "api/v1/rewards/active", systemId: systemId, apiKey: apiKey);
         var response = await _http.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
@@ -480,7 +501,10 @@ public class LoyaltyApiClient
             query += $"&stockFilter={Uri.EscapeDataString(filter.StockFilter)}";
         }
 
-        return await _http.GetFromJsonAsync<PagedResult<RewardDto>>($"api/v1/rewards{query}");
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/rewards{query}", admin: true, systemId: filter.SystemId);
+        var response = await _http.SendAsync(request);
+        if (!response.IsSuccessStatusCode) return null;
+        return await response.Content.ReadFromJsonAsync<PagedResult<RewardDto>>();
     }
 
     public async Task<RewardDto?> CreateRewardAsync(string systemId, CreateRewardDto requestDto)
@@ -493,24 +517,27 @@ public class LoyaltyApiClient
         return await response.Content.ReadFromJsonAsync<RewardDto>();
     }
 
-    public async Task<bool> UpdateRewardAsync(Guid id, UpdateRewardDto request)
+    public async Task<bool> UpdateRewardAsync(Guid id, string systemId, UpdateRewardDto request)
     {
-        var response = await _http.PutAsJsonAsync($"api/v1/rewards/{id}", request);
+        var message = CreateRequest(HttpMethod.Put, $"api/v1/rewards/{id}", admin: true, systemId: systemId);
+        message.Content = JsonContent.Create(request);
+        var response = await _http.SendAsync(message);
         await EnsureSuccessAsync(response, "Failed to update reward.");
         return true;
     }
 
-    public async Task<bool> DeleteRewardAsync(Guid id)
+    public async Task<bool> DeleteRewardAsync(Guid id, string systemId)
     {
-        var response = await _http.DeleteAsync($"api/v1/rewards/{id}");
+        var request = CreateRequest(HttpMethod.Delete, $"api/v1/rewards/{id}", admin: true, systemId: systemId);
+        var response = await _http.SendAsync(request);
         await EnsureSuccessAsync(response, "Failed to delete reward.");
         return true;
     }
 
     // --- CONSUMER ACTIONS (Events & Redemptions) ---
-    public async Task<int?> ProcessEventAsync(string systemId, EventProcessRequest requestDto)
+    public async Task<int?> ProcessEventAsync(string systemId, string apiKey, EventProcessRequest requestDto)
     {
-        var request = CreateRequest(HttpMethod.Post, "api/v1/events/process", systemId: systemId);
+        var request = CreateRequest(HttpMethod.Post, "api/v1/events/process", systemId: systemId, apiKey: apiKey);
         request.Content = JsonContent.Create(requestDto);
 
         var response = await _http.SendAsync(request);
@@ -524,9 +551,9 @@ public class LoyaltyApiClient
         throw new Exception(errorContent);
     }
 
-    public async Task<bool> ClaimRewardAsync(string systemId, RedemptionClaimRequest requestDto)
+    public async Task<bool> ClaimRewardAsync(string systemId, string apiKey, RedemptionClaimRequest requestDto)
     {
-        var request = CreateRequest(HttpMethod.Post, "api/v1/redemption/claim", systemId: systemId);
+        var request = CreateRequest(HttpMethod.Post, "api/v1/redemption/claim", systemId: systemId, apiKey: apiKey);
         request.Content = JsonContent.Create(requestDto);
 
         var response = await _http.SendAsync(request);
@@ -540,13 +567,18 @@ public class LoyaltyApiClient
         throw new Exception(errorContent);
     }
 
-    private HttpRequestMessage CreateRequest(HttpMethod method, string requestUri, bool admin = false, string? systemId = null)
+    private HttpRequestMessage CreateRequest(HttpMethod method, string requestUri, bool admin = false, string? systemId = null, string? apiKey = null)
     {
         var request = new HttpRequestMessage(method, requestUri);
 
         if (!string.IsNullOrWhiteSpace(systemId))
         {
             request.Headers.Add("x-system-id", systemId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            request.Headers.Add("x-api-key", apiKey);
         }
 
         if (admin)

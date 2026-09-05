@@ -247,7 +247,11 @@ External systems must send:
 
 ```http
 x-system-id: your-system-id
+x-api-key: your-system-api-key
 ```
+
+`x-system-id` selects the tenant; `x-api-key` authenticates the caller. Both
+headers are required for public integration endpoints.
 
 ### Earn Points
 
@@ -299,6 +303,7 @@ Apply the SQL upgrade script before using the new admin safety features:
 
 ```text
 artifacts/db/20260602_admin_safety_operations.sql
+artifacts/db/20260905_security_and_reconciliation.sql
 ```
 
 The script adds:

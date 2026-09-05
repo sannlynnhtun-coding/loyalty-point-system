@@ -1,4 +1,5 @@
 @page "/systems"
+@attribute [Authorize(Roles = "Admin")]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
@@ -7,12 +8,12 @@
 
 <PageTitle>Systems</PageTitle>
 
-<div class="flex-1 space-y-4 p-4 md:p-8 pt-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+<div class="systems-page flex h-full min-h-0 flex-col gap-3">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-            <h2 class="text-3xl font-bold tracking-tight">Systems</h2>
-            <p class="text-muted-foreground">
-                Manage each business or branch that uses the loyalty program. System တစ်ခုစီမှာ customers, rules, rewards သီးခြားရှိပါတယ်။
+            <h2 class="text-2xl font-bold tracking-tight">Systems</h2>
+            <p class="text-sm text-muted-foreground">
+                Manage businesses and branches in the loyalty program.
             </p>
         </div>
         <div class="flex items-center gap-2">
@@ -61,21 +62,21 @@
     }
     else
     {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             @foreach (var sys in _pagedResult.Items)
             {
-                <div class="rounded-xl border bg-card text-card-foreground shadow-sm flex flex-col">
-                    <div class="flex flex-col space-y-1.5 p-6 pb-2">
-                        <h3 class="font-semibold leading-none tracking-tight text-primary">@sys.DisplayName</h3>
-                        <p class="text-sm text-muted-foreground font-mono mt-1 opacity-70 whitespace-nowrap overflow-hidden text-ellipsis">ID: @sys.SystemId</p>
+                <div class="rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm flex flex-col">
+                    <div class="flex flex-col space-y-1 p-4 pb-2">
+                        <h3 class="font-semibold leading-none tracking-tight text-primary truncate">@sys.DisplayName</h3>
+                        <p class="text-xs text-muted-foreground font-mono opacity-70 whitespace-nowrap overflow-hidden text-ellipsis">ID: @sys.SystemId</p>
                     </div>
                     
-                    <div class="p-6 pt-0 flex-grow">
-                        <div class="rounded-lg border bg-muted/50 p-4 space-y-3 mt-2">
+                    <div class="p-4 pt-0 flex-grow">
+                        <div class="rounded-lg border bg-muted/50 p-3 grid grid-cols-2 gap-x-3 gap-y-1 mt-1">
                             <div>
-                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">API Key</p>
-                                <div class="flex items-center gap-2">
-                                    <p class="font-mono text-sm">@(FormatApiKey(sys.SystemId, sys.ApiKey))</p>
+                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">API Key</p>
+                                <div class="flex min-w-0 items-center gap-1">
+                                    <p class="font-mono text-xs truncate">@(FormatApiKey(sys.SystemId, sys.ApiKey))</p>
                                     <button @onclick="() => ToggleApiKeyVisibility(sys.SystemId)" class="text-muted-foreground hover:text-primary transition-colors" title="Show or hide API key" aria-label="Show or hide API key">
                                         @if (_visibleApiKeys.Contains(sys.SystemId))
                                         {
@@ -92,17 +93,17 @@
                                 </div>
                             </div>
                             <div>
-                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Created</p>
-                                <p class="text-sm">@(sys.CreatedAt?.ToString("MMM dd, yyyy") ?? "N/A")</p>
+                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Created</p>
+                                <p class="text-xs">@(sys.CreatedAt?.ToString("MMM dd, yyyy") ?? "N/A")</p>
                             </div>
                             <div>
-                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Last Rotated</p>
-                                <p class="text-sm">@(sys.LastApiKeyRotatedAt?.ToString("MMM dd, yyyy HH:mm") ?? "N/A")</p>
+                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Last Rotated</p>
+                                <p class="text-xs truncate">@(sys.LastApiKeyRotatedAt?.ToString("MMM dd, yyyy HH:mm") ?? "N/A")</p>
                             </div>
-                            <div class="pt-1">
-                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider mb-1">Login Secret</p>
-                                <div class="flex items-center gap-2">
-                                    <p class="font-mono text-xs opacity-80">
+                            <div>
+                                <p class="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Login Secret</p>
+                                <div class="flex min-w-0 items-center gap-1">
+                                    <p class="font-mono text-xs opacity-80 truncate">
                                         @(_visiblePasswords.Contains(sys.SystemId) ? (sys.Password ?? "None") : "••••••••")
                                     </p>
                                     <button @onclick="() => TogglePasswordVisibility(sys.SystemId)" title="Show or hide login secret" aria-label="Show or hide login secret" class="text-muted-foreground hover:text-primary transition-colors">
@@ -120,9 +121,9 @@
                         </div>
                     </div>
                     
-                    <div class="flex items-center p-6 pt-0 justify-end gap-2">
+                    <div class="flex flex-wrap items-center p-4 pt-0 justify-end gap-2">
                         <a href="/rules?systemId=@sys.SystemId" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3">
-                            Point Rules
+                            Rules
                         </a>
                         @if (canRotateApiKey)
                         {
@@ -320,7 +321,8 @@
 
 @code {
     private PagedResult<SystemDto> _pagedResult = new();
-    private SystemSearchFilterDto _filter = new() { PageSize = 6 };
+    // Three compact cards keep the page controls in view without requiring a page scroll.
+    private SystemSearchFilterDto _filter = new() { PageSize = 3 };
     private CreateSystemRequest _newSystemRequest = new();
     private UpdateSystemRequest _editSystemRequest = new();
     private SystemDto? _systemToDelete;

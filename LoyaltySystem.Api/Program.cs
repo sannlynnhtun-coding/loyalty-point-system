@@ -1,6 +1,7 @@
 using LoyaltySystem.Api.Features.EventProcessing;
 using LoyaltySystem.Configuration;
 using LoyaltySystem.Database.AppDbContextModels;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -14,7 +15,14 @@ builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider, LoyaltySystem.Api.Infrastructure.CurrentSystemProvider>();
 builder.Services.AddScoped<LoyaltySystem.Api.Infrastructure.IAdminPrincipalAccessor, LoyaltySystem.Api.Infrastructure.AdminPrincipalAccessor>();
-builder.Services.AddDataProtection();
+var dataProtectionKeyPath = builder.Configuration["DataProtection:KeyRingPath"] ?? "data-protection-keys";
+if (!Path.IsPathRooted(dataProtectionKeyPath))
+{
+    dataProtectionKeyPath = Path.Combine(builder.Environment.ContentRootPath, dataProtectionKeyPath);
+}
+
+Directory.CreateDirectory(dataProtectionKeyPath);
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeyPath));
 builder.Services.AddScoped<IPasswordHasher<AdminUser>, PasswordHasher<AdminUser>>();
 
 // Add DbContext
@@ -30,12 +38,6 @@ builder.Services.AddScoped<LoyaltySystem.Api.Features.Systems.ISystemService, Lo
 builder.Services.AddScoped<LoyaltySystem.Api.Features.Admin.IAdminService, LoyaltySystem.Api.Features.Admin.AdminService>();
 builder.Services.AddScoped<LoyaltySystem.Api.Features.Admin.IAdminAuthService, LoyaltySystem.Api.Features.Admin.AdminAuthService>();
 builder.Services.AddScoped<LoyaltySystem.Api.Features.Admin.IAdminTokenService, LoyaltySystem.Api.Features.Admin.AdminTokenService>();
-
-// Add CORS policy for Blazor App
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAll", policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
-});
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -66,10 +68,9 @@ app.MapScalarApiReference(options =>
 
 app.UseHttpsRedirection();
 
-app.UseCors("AllowAll");
-
 app.UseAuthorization();
 app.UseMiddleware<LoyaltySystem.Api.Infrastructure.AdminApiAuthorizationMiddleware>();
+app.UseMiddleware<LoyaltySystem.Api.Infrastructure.PublicIntegrationAuthorizationMiddleware>();
 
 app.MapControllers();
 

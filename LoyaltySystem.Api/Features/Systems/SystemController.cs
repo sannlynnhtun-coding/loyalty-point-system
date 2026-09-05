@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using LoyaltySystem.Api.Features.Admin;
+using LoyaltySystem.Api.Infrastructure;
 
 namespace LoyaltySystem.Api.Features.Systems;
 
@@ -7,20 +9,33 @@ namespace LoyaltySystem.Api.Features.Systems;
 public class SystemController : ControllerBase
 {
     private readonly ISystemService _systemService;
+    private readonly IAdminPrincipalAccessor _principalAccessor;
 
-    public SystemController(ISystemService systemService)
+    public SystemController(ISystemService systemService, IAdminPrincipalAccessor principalAccessor)
     {
         _systemService = systemService;
+        _principalAccessor = principalAccessor;
     }
 
     [HttpGet]
+    [RequireAdminRole(AdminRoles.Staff)]
     public async Task<IActionResult> GetSystems()
     {
         var systems = await _systemService.GetSystemsAsync();
+        if (!AdminRoles.HasRequiredRole(_principalAccessor.Current?.Role ?? string.Empty, AdminRoles.Admin))
+        {
+            foreach (var system in systems)
+            {
+                system.ApiKey = null;
+                system.Password = null;
+            }
+        }
+
         return Ok(systems);
     }
 
     [HttpGet("paged")]
+    [RequireAdminRole(AdminRoles.Admin)]
     public async Task<IActionResult> GetSystemsPaged([FromQuery] SystemSearchFilterDto filter)
     {
         var result = await _systemService.GetSystemsPagedAsync(filter);
@@ -28,6 +43,7 @@ public class SystemController : ControllerBase
     }
 
     [HttpPost]
+    [RequireAdminRole(AdminRoles.Admin)]
     public async Task<IActionResult> CreateSystem([FromBody] CreateSystemRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.SystemId) || string.IsNullOrWhiteSpace(request.DisplayName))
@@ -44,6 +60,7 @@ public class SystemController : ControllerBase
     }
 
     [HttpPut("{systemId}")]
+    [RequireAdminRole(AdminRoles.Admin)]
     public async Task<IActionResult> UpdateSystem(string systemId, [FromBody] UpdateSystemRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.DisplayName))
@@ -60,6 +77,7 @@ public class SystemController : ControllerBase
     }
 
     [HttpDelete("{systemId}")]
+    [RequireAdminRole(AdminRoles.Admin)]
     public async Task<IActionResult> DeleteSystem(string systemId)
     {
         var deleted = await _systemService.DeleteSystemAsync(systemId);

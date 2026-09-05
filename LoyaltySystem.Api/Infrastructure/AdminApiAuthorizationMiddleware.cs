@@ -16,12 +16,7 @@ public class AdminApiAuthorizationMiddleware
     public async Task InvokeAsync(HttpContext context, IAdminPrincipalAccessor principalAccessor, IAdminTokenService tokenService, AppDbContext dbContext)
     {
         var path = context.Request.Path.Value ?? string.Empty;
-        if (!path.StartsWith("/api/v1/admin", StringComparison.OrdinalIgnoreCase))
-        {
-            await _next(context);
-            return;
-        }
-
+        var isAdminRoute = path.StartsWith("/api/v1/admin", StringComparison.OrdinalIgnoreCase);
         if (path.StartsWith("/api/v1/admin/auth/login", StringComparison.OrdinalIgnoreCase))
         {
             await _next(context);
@@ -30,6 +25,12 @@ public class AdminApiAuthorizationMiddleware
 
         if (!context.Request.Headers.TryGetValue("x-admin-token", out var tokenValues))
         {
+            if (!isAdminRoute)
+            {
+                await _next(context);
+                return;
+            }
+
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             await context.Response.WriteAsync("Admin authentication is required.");
             return;
@@ -38,6 +39,12 @@ public class AdminApiAuthorizationMiddleware
         var token = tokenValues.FirstOrDefault();
         if (string.IsNullOrWhiteSpace(token) || !tokenService.TryValidateToken(token, out var payload) || payload == null)
         {
+            if (!isAdminRoute)
+            {
+                await _next(context);
+                return;
+            }
+
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             await context.Response.WriteAsync("Invalid or expired admin session.");
             return;
@@ -50,6 +57,12 @@ public class AdminApiAuthorizationMiddleware
 
         if (user == null)
         {
+            if (!isAdminRoute)
+            {
+                await _next(context);
+                return;
+            }
+
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             await context.Response.WriteAsync("Admin account was not found or is inactive.");
             return;

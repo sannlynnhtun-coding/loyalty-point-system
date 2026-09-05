@@ -1,5 +1,7 @@
 using LoyaltySystem.Api.Features.Shared;
 using Microsoft.AspNetCore.Mvc;
+using LoyaltySystem.Api.Features.Admin;
+using LoyaltySystem.Api.Infrastructure;
 
 namespace LoyaltySystem.Api.Features.Accounts;
 
@@ -29,12 +31,13 @@ public class AccountsController : ControllerBase
     }
 
     [HttpGet("{id}/history")]
+    [RequireAdminRole(AdminRoles.Staff)]
     public async Task<IActionResult> GetAccountHistory(string id)
     {
         var systemId = _systemProvider.SystemId;
-        if (!Guid.TryParse(id, out _) && string.IsNullOrWhiteSpace(systemId))
+        if (string.IsNullOrWhiteSpace(systemId))
         {
-            return BadRequest("x-system-id header is required when searching by ExternalUserId.");
+            return BadRequest("x-system-id header is required.");
         }
 
         var history = await _accountService.GetAccountHistoryAsync(id, systemId);
@@ -43,6 +46,7 @@ public class AccountsController : ControllerBase
     
     // CRUD + Pagination
     [HttpGet]
+    [RequireAdminRole(AdminRoles.Staff)]
     public async Task<IActionResult> GetAccounts([FromQuery] AccountSearchFilterDto filter)
     {
         filter.SystemId ??= _systemProvider.SystemId;
@@ -51,14 +55,19 @@ public class AccountsController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [RequireAdminRole(AdminRoles.Staff)]
     public async Task<IActionResult> GetAccountById(Guid id)
     {
-        var account = await _accountService.GetAccountByIdAsync(id);
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+
+        var account = await _accountService.GetAccountByIdAsync(id, systemId);
         if (account == null) return NotFound();
         return Ok(account);
     }
 
     [HttpPost]
+    [RequireAdminRole(AdminRoles.Manager)]
     public async Task<IActionResult> CreateAccount([FromBody] CreateAccountDto dto)
     {
         var systemId = _systemProvider.SystemId;
@@ -72,18 +81,26 @@ public class AccountsController : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [RequireAdminRole(AdminRoles.Manager)]
     public async Task<IActionResult> UpdateAccount(Guid id, [FromBody] UpdateAccountDto dto)
     {
-        var success = await _accountService.UpdateAccountAsync(id, dto);
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+
+        var success = await _accountService.UpdateAccountAsync(id, systemId, dto);
         if (!success) return NotFound();
 
         return NoContent();
     }
 
     [HttpDelete("{id}")]
+    [RequireAdminRole(AdminRoles.Manager)]
     public async Task<IActionResult> DeleteAccount(Guid id)
     {
-        var success = await _accountService.DeleteAccountAsync(id);
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+
+        var success = await _accountService.DeleteAccountAsync(id, systemId);
         if (!success) return NotFound();
 
         return NoContent();

@@ -1,4 +1,5 @@
 @page "/reconciliation"
+@attribute [Authorize]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
@@ -32,7 +33,7 @@
                 </div>
                 <div>
                     <h3 class="text-sm font-semibold">Balance Check</h3>
-                    <p class="text-[10px] text-muted-foreground uppercase tracking-wider">Check first, repair only after confirmation</p>
+                    <p class="text-xs text-muted-foreground uppercase tracking-wider">Check first, repair only after confirmation</p>
                 </div>
             </div>
             <div class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors bg-secondary text-secondary-foreground shadow-sm">
@@ -155,12 +156,12 @@
                 <table class="w-full caption-bottom text-sm responsive-table">
                     <thead class="bg-muted/30">
                         <tr class="transition-colors border-b">
-                            <th class="h-12 px-6 text-left align-middle font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">System</th>
-                            <th class="h-12 px-6 text-left align-middle font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">User</th>
-                            <th class="h-12 px-6 text-right align-middle font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">Stored Balance</th>
-                            <th class="h-12 px-6 text-right align-middle font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">Point History Balance</th>
-                            <th class="h-12 px-6 text-right align-middle font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">Difference</th>
-                            <th class="h-12 px-6 text-left align-middle font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">Status</th>
+                            <th class="h-12 px-6 text-left align-middle font-semibold text-muted-foreground uppercase text-xs tracking-wider">System</th>
+                            <th class="h-12 px-6 text-left align-middle font-semibold text-muted-foreground uppercase text-xs tracking-wider">User</th>
+                            <th class="h-12 px-6 text-right align-middle font-semibold text-muted-foreground uppercase text-xs tracking-wider">Stored Balance</th>
+                            <th class="h-12 px-6 text-right align-middle font-semibold text-muted-foreground uppercase text-xs tracking-wider">Point History Balance</th>
+                            <th class="h-12 px-6 text-right align-middle font-semibold text-muted-foreground uppercase text-xs tracking-wider">Difference</th>
+                            <th class="h-12 px-6 text-left align-middle font-semibold text-muted-foreground uppercase text-xs tracking-wider">Status</th>
                         </tr>
                     </thead>
                     <tbody class="[&_tr:last-child]:border-0">
@@ -169,11 +170,11 @@
                             <tr class="border-b transition-all hover:bg-muted/40 group @(row.Difference != 0 && !row.Status.Contains("Repaired") ? "bg-destructive/[0.02]" : "")">
                                 <td class="p-6 align-middle" data-label="System">
                                     <div class="font-bold text-foreground">@row.SystemName</div>
-                                    <div class="text-[11px] font-mono text-muted-foreground tracking-tight">@row.SystemId</div>
+                                    <div class="text-xs font-mono text-muted-foreground tracking-tight">@row.SystemId</div>
                                 </td>
                                 <td class="p-6 align-middle font-medium" data-label="Customer">
                                     <div class="flex items-center gap-2">
-                                        <div class="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold">@GetCustomerInitial(row.ExternalUserId)</div>
+                                        <div class="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold">@GetCustomerInitial(row.ExternalUserId)</div>
                                         @row.ExternalUserId
                                     </div>
                                 </td>
@@ -183,7 +184,7 @@
                                     @(row.Difference > 0 ? "+" : "")@row.Difference.ToString("N0")
                                 </td>
                                 <td class="p-6 align-middle" data-label="Status">
-                                    <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold shadow-sm transition-transform group-hover:scale-105 @GetStatusClasses(row.Status)">
+                                    <span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold shadow-sm transition-transform group-hover:scale-105 @GetStatusClasses(row.Status)">
                                         @if (row.Status.Contains("Balanced"))
                                         {
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-3 h-3 mr-1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>

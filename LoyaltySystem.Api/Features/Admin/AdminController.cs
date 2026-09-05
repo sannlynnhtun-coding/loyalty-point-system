@@ -96,7 +96,10 @@ public class AdminController : ControllerBase
     [RequireAdminRole(AdminRoles.Manager)]
     public async Task<IActionResult> CreateRule([FromBody] AdminRuleDto dto)
     {
-        dto.SystemId ??= _systemProvider.SystemId;
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+        if (dto.SystemId != null && !string.Equals(dto.SystemId, systemId, StringComparison.Ordinal)) return BadRequest("Rule system must match x-system-id.");
+        dto.SystemId = systemId;
         if (!IsValidRule(dto.SystemId, dto.EventKey, dto.CalculationType, dto.Value))
         {
             return BadRequest("Invalid rule data.");
@@ -110,13 +113,16 @@ public class AdminController : ControllerBase
     [RequireAdminRole(AdminRoles.Manager)]
     public async Task<IActionResult> UpdateRule(int id, [FromBody] UpdateRuleDto dto)
     {
-        dto.SystemId ??= _systemProvider.SystemId;
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+        if (dto.SystemId != null && !string.Equals(dto.SystemId, systemId, StringComparison.Ordinal)) return BadRequest("Rule system must match x-system-id.");
+        dto.SystemId = systemId;
         if (!IsValidRule(dto.SystemId, dto.EventKey, dto.CalculationType, dto.Value))
         {
             return BadRequest("Invalid rule data.");
         }
 
-        var success = await _adminService.UpdateRuleAsync(id, dto);
+        var success = await _adminService.UpdateRuleAsync(id, systemId, dto);
         if (!success)
         {
             return NotFound("Rule not found.");
@@ -131,7 +137,9 @@ public class AdminController : ControllerBase
     {
         try
         {
-            var result = await _adminService.PublishRuleAsync(id, _systemProvider.SystemId);
+            var systemId = _systemProvider.SystemId;
+            if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+            var result = await _adminService.PublishRuleAsync(id, systemId);
             if (result == null)
             {
                 return NotFound("Rule not found.");
@@ -149,7 +157,9 @@ public class AdminController : ControllerBase
     [RequireAdminRole(AdminRoles.Manager)]
     public async Task<IActionResult> DeleteRule(int id)
     {
-        var success = await _adminService.DeleteRuleAsync(id);
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
+        var success = await _adminService.DeleteRuleAsync(id, systemId);
         if (!success)
         {
             return NotFound("Rule not found.");
@@ -175,8 +185,11 @@ public class AdminController : ControllerBase
         try
         {
             var actor = GetCurrentActor();
+            var systemId = _systemProvider.SystemId;
+            if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
             var success = await _adminService.UpdateRedemptionStatusAsync(
                 id,
+                systemId,
                 request.Status,
                 actor.Username,
                 request.StaffNote,

@@ -28,5 +28,21 @@ public class SystemIdHeaderFilter : IOperationFilter
                 Description = "System Identifier for multi-tenant endpoints"
             });
         }
+
+        var hasApiKeyHeader = operation.Parameters.Any(p =>
+            p.Name.Equals("x-api-key", StringComparison.OrdinalIgnoreCase) &&
+            p.In == ParameterLocation.Header);
+
+        if (!hasApiKeyHeader)
+        {
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                Name = "x-api-key",
+                In = ParameterLocation.Header,
+                Required = false,
+                Schema = new OpenApiSchema { Type = "string", Format = "uuid" },
+                Description = "Required with x-system-id for public integration endpoints."
+            });
+        }
     }
 }

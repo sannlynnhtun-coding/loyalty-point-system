@@ -1,4 +1,5 @@
 @page "/redemptions"
+@attribute [Authorize]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
@@ -423,7 +424,7 @@
         isUpdatingStatus = true;
         try
         {
-            await ApiClient.UpdateRedemptionStatusAsync(id, newStatus, statusStaffNote, statusReason);
+            await ApiClient.UpdateRedemptionStatusAsync(id, SystemState.SelectedSystemId ?? string.Empty, newStatus, statusStaffNote, statusReason);
             resultMessage = newStatus == "Cancelled"
                 ? "Reward claim cancelled. Points were refunded and stock was restored."
                 : "Reward claim marked fulfilled successfully.";

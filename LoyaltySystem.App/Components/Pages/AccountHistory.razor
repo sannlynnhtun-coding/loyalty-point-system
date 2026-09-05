@@ -1,6 +1,8 @@
 @page "/accounts/{AccountId:guid}/history"
+@attribute [Authorize]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
+@inject SystemStateService SystemState
 
 <PageTitle>Point History</PageTitle>
 
@@ -92,7 +94,7 @@
                                     <div>@item.Description</div>
                                     @if (!string.IsNullOrWhiteSpace(item.ReferenceId))
                                     {
-                                        <div class="mt-1 text-[11px] font-mono text-muted-foreground/70">Ref: @item.ReferenceId</div>
+                                        <div class="mt-1 text-xs font-mono text-muted-foreground/70">Ref: @item.ReferenceId</div>
                                     }
                                 </td>
                             </tr>
@@ -135,8 +137,15 @@
 
         try
         {
-            account = await ApiClient.GetAccountByIdAsync(AccountId);
-            historyItems = await ApiClient.GetAccountHistoryAsync(AccountId);
+            var systemId = QuerySystemId ?? SystemState.SelectedSystemId;
+            if (string.IsNullOrWhiteSpace(systemId))
+            {
+                errorMessage = "Select a system before viewing customer history.";
+                return;
+            }
+
+            account = await ApiClient.GetAccountByIdAsync(AccountId, systemId);
+            historyItems = await ApiClient.GetAccountHistoryAsync(AccountId, systemId);
         }
         catch (Exception ex)
         {

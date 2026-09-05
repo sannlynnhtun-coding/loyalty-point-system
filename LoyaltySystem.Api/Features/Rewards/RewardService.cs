@@ -10,10 +10,10 @@ public interface IRewardService
     
     // CRUD + Pagination
     Task<PagedResult<RewardDto>> GetRewardsAsync(RewardSearchFilterDto filter);
-    Task<RewardDto?> GetRewardByIdAsync(Guid id);
+    Task<RewardDto?> GetRewardByIdAsync(Guid id, string systemId);
     Task<RewardDto> CreateRewardAsync(string systemId, CreateRewardDto dto);
-    Task<bool> UpdateRewardAsync(Guid id, UpdateRewardDto dto);
-    Task<bool> DeleteRewardAsync(Guid id);
+    Task<bool> UpdateRewardAsync(Guid id, string systemId, UpdateRewardDto dto);
+    Task<bool> DeleteRewardAsync(Guid id, string systemId);
 }
 
 public class RewardService : IRewardService
@@ -98,9 +98,10 @@ public class RewardService : IRewardService
         };
     }
 
-    public async Task<RewardDto?> GetRewardByIdAsync(Guid id)
+    public async Task<RewardDto?> GetRewardByIdAsync(Guid id, string systemId)
     {
-        var reward = await _dbContext.LoyaltyRewards.FindAsync(id);
+        var reward = await _dbContext.LoyaltyRewards
+            .FirstOrDefaultAsync(reward => reward.Id == id && reward.SystemId == systemId);
         if (reward == null) return null;
 
         return new RewardDto
@@ -143,9 +144,10 @@ public class RewardService : IRewardService
         };
     }
 
-    public async Task<bool> UpdateRewardAsync(Guid id, UpdateRewardDto dto)
+    public async Task<bool> UpdateRewardAsync(Guid id, string systemId, UpdateRewardDto dto)
     {
-        var reward = await _dbContext.LoyaltyRewards.FindAsync(id);
+        var reward = await _dbContext.LoyaltyRewards
+            .FirstOrDefaultAsync(reward => reward.Id == id && reward.SystemId == systemId);
         if (reward == null) return false;
 
         reward.Name = dto.Name;
@@ -158,9 +160,10 @@ public class RewardService : IRewardService
         return true;
     }
 
-    public async Task<bool> DeleteRewardAsync(Guid id)
+    public async Task<bool> DeleteRewardAsync(Guid id, string systemId)
     {
-        var reward = await _dbContext.LoyaltyRewards.FindAsync(id);
+        var reward = await _dbContext.LoyaltyRewards
+            .FirstOrDefaultAsync(reward => reward.Id == id && reward.SystemId == systemId);
         if (reward == null) return false;
 
         // Soft delete
