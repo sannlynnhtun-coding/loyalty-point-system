@@ -1,21 +1,20 @@
 @inherits LayoutComponentBase
 @inject IJSRuntime JSRuntime
 
-<div class="min-h-screen bg-background text-foreground flex flex-col md:flex-row w-full font-sans selection:bg-primary/30">
+<div class="app-shell font-sans selection:bg-primary/30">
     
     <!-- Desktop Sidebar -->
-    <aside class="premium-sidebar sidebar-scrollbar hidden md:flex flex-col w-64 border-r border-border/40 backdrop-blur-2xl px-4 py-6 sticky top-0 h-screen overflow-y-auto shadow-[1px_0_40px_rgba(0,0,0,0.03)] dark:shadow-[1px_0_40px_hsla(357,78%,58%,0.08)] z-40">
-        <NavMenu />
-    </aside>
+    @if (!isSidebarCollapsed)
+    {
+        <aside class="premium-sidebar sidebar-scrollbar hidden md:flex w-[16rem] shrink-0 flex-col border-r border-border/80 p-4 sticky top-0 h-[100dvh] overflow-y-auto z-40">
+            <NavMenu />
+        </aside>
+    }
 
     <!-- Mobile Header -->
-    <header class="md:hidden flex h-16 items-center justify-between border-b border-border/40 bg-background/60 backdrop-blur-2xl px-4 sticky top-0 z-50 shadow-sm">
+    <header class="md:hidden flex h-16 items-center justify-between border-b border-border bg-card/95 backdrop-blur-xl px-4 sticky top-0 z-50">
         <div class="flex items-center gap-2 font-bold tracking-tight text-lg premium-brand-title">
-            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="h-5 w-5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
-                </svg>
-            </div>
+            <img src="/favicon.png" alt="" class="h-8 w-8 shrink-0 object-contain" />
             <span>Loyalty Admin</span>
         </div>
         <div class="flex items-center gap-2">
@@ -60,15 +59,11 @@
         <div class="absolute inset-0 bg-background/80 backdrop-blur-sm transition-opacity duration-300 ease-in-out @(collapseNavMenu ? "opacity-0 invisible" : "opacity-100 visible pointer-events-auto")" @onclick="CloseNavMenu"></div>
         
         <!-- Drawer -->
-        <div class="premium-sidebar absolute inset-y-0 left-0 w-[280px] border-r shadow-2xl transition-transform duration-300 ease-in-out transform @(collapseNavMenu ? "-translate-x-full" : "translate-x-0 pointer-events-auto")">
+        <div class="premium-sidebar absolute inset-y-0 left-0 w-[16rem] border-r shadow-2xl transition-transform duration-300 ease-in-out transform @(collapseNavMenu ? "-translate-x-full" : "translate-x-0 pointer-events-auto")">
             <div class="flex flex-col h-full">
                 <div class="flex h-16 items-center px-6 border-b">
                     <div class="flex items-center gap-2 font-bold tracking-tight text-lg premium-brand-title">
-                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="h-5 w-5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
-                            </svg>
-                        </div>
+                        <img src="/favicon.png" alt="" class="h-8 w-8 shrink-0 object-contain" />
                         Loyalty Admin
                     </div>
                 </div>
@@ -83,22 +78,38 @@
     </div>
 
     <!-- Main Content Area -->
-    <main class="flex-1 flex flex-col w-full min-w-0">
+    <main class="flex min-h-[100dvh] min-w-0 w-full flex-1 flex-col bg-background">
         <!-- Desktop Topbar -->
-        <div class="hidden md:flex h-16 items-center justify-end px-8 border-b border-border/40 bg-background/60 backdrop-blur-xl sticky top-0 z-30 shadow-sm">
+        <div class="hidden md:flex h-16 shrink-0 items-center justify-between px-8 border-b border-border/60 bg-card sticky top-0 z-30">
+            <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30" @onclick="ToggleSidebar" title="@SidebarToggleLabel" aria-label="@SidebarToggleLabel" aria-expanded="@((!isSidebarCollapsed).ToString().ToLowerInvariant())">
+                @if (isSidebarCollapsed)
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <path d="M9 3v18m3-9h6m-3-3 3 3-3 3" />
+                    </svg>
+                }
+                else
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <path d="M9 3v18m6 6-3 3 3 3" />
+                    </svg>
+                }
+            </button>
             <div class="flex items-center gap-3">
                 <SystemSwitcher />
                 <AuthorizeView>
                     <Authorized Context="authState">
                         <span class="text-xs text-muted-foreground hidden lg:inline">@authState.User.Identity?.Name (@authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value)</span>
                         <form method="post" action="/auth/logout">
-                            <button type="submit" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-destructive/10 text-destructive h-10 w-10 active:scale-95 border border-border/60 bg-background/70 backdrop-blur-sm" title="Sign out" aria-label="Sign out">
+                            <button type="submit" class="inline-flex h-8 w-8 items-center justify-center whitespace-nowrap rounded-lg border border-border bg-card text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-destructive" title="Sign out" aria-label="Sign out">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M13 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8"/></svg>
                             </button>
                         </form>
                     </Authorized>
                 </AuthorizeView>
-                <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all hover:bg-accent hover:text-accent-foreground h-10 w-10 active:scale-95 border border-border/60 bg-background/70 backdrop-blur-sm" @onclick="ToggleThemeAsync" title="@ThemeToggleLabel" aria-label="@ThemeToggleLabel">
+                <button class="inline-flex h-8 w-8 items-center justify-center whitespace-nowrap rounded-lg border border-border bg-card text-sm font-medium text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground" @onclick="ToggleThemeAsync" title="@ThemeToggleLabel" aria-label="@ThemeToggleLabel">
                     @if (isDarkMode)
                     {
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
@@ -111,7 +122,7 @@
             </div>
         </div>
 
-        <div class="flex-1 p-4 md:p-8 overflow-y-auto">
+        <div class="app-content flex-1 overflow-y-auto bg-background p-4 md:p-8">
             @Body
         </div>
     </main>
@@ -127,8 +138,10 @@
 
 @code {
     private bool collapseNavMenu = true;
-    private bool isDarkMode = true;
+    private bool isSidebarCollapsed;
+    private bool isDarkMode = false;
     private string ThemeToggleLabel => isDarkMode ? "Switch to light mode" : "Switch to dark mode";
+    private string SidebarToggleLabel => isSidebarCollapsed ? "Show sidebar" : "Hide sidebar";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -145,13 +158,18 @@
         }
         catch
         {
-            isDarkMode = true;
+            isDarkMode = false;
         }
     }
 
     private void ToggleNavMenu()
     {
         collapseNavMenu = !collapseNavMenu;
+    }
+
+    private void ToggleSidebar()
+    {
+        isSidebarCollapsed = !isSidebarCollapsed;
     }
 
     private void CloseNavMenu()

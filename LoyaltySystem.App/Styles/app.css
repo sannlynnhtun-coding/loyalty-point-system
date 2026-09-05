@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,65 +6,65 @@
 
 @layer base {
   :root {
-    --background: 24 20% 98%;
-    --foreground: 355 18% 13%;
+    --background: 0 0% 98%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 355 18% 13%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 355 18% 13%;
+    --popover-foreground: 222 47% 11%;
 
-    --primary: 357 68% 45%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 222 47% 11%;
+    --primary-foreground: 210 40% 98%;
 
-    --secondary: 24 14% 94%;
-    --secondary-foreground: 355 16% 22%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 35% 20%;
 
-    --muted: 20 16% 95%;
-    --muted-foreground: 355 10% 43%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
 
-    --accent: 356 60% 95%;
-    --accent-foreground: 357 56% 28%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
 
-    --destructive: 0 78% 53%;
+    --destructive: 5 80% 65%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 20 12% 88%;
-    --input: 20 12% 88%;
-    --ring: 357 68% 45%;
+    --border: 214 32% 91%;
+    --input: 214 32% 88%;
+    --ring: 215 20% 65%;
 
     --radius: 0.75rem;
   }
 
   .dark {
-    --background: 355 16% 9%;
-    --foreground: 24 18% 96%;
+    --background: 222 32% 10%;
+    --foreground: 210 40% 96%;
 
-    --card: 355 14% 11%;
-    --card-foreground: 24 18% 96%;
+    --card: 222 28% 13%;
+    --card-foreground: 210 40% 96%;
 
-    --popover: 355 14% 11%;
-    --popover-foreground: 24 18% 96%;
+    --popover: 222 28% 13%;
+    --popover-foreground: 210 40% 96%;
 
-    --primary: 357 74% 58%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 210 40% 96%;
+    --primary-foreground: 222 32% 10%;
 
-    --secondary: 355 10% 17%;
-    --secondary-foreground: 24 18% 96%;
+    --secondary: 222 22% 18%;
+    --secondary-foreground: 210 40% 96%;
 
-    --muted: 355 10% 15%;
-    --muted-foreground: 24 10% 72%;
+    --muted: 222 22% 17%;
+    --muted-foreground: 215 20% 68%;
 
-    --accent: 357 28% 18%;
-    --accent-foreground: 357 72% 84%;
+    --accent: 217 19% 20%;
+    --accent-foreground: 210 40% 96%;
 
-    --destructive: 0 70% 52%;
+    --destructive: 5 73% 61%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 355 10% 20%;
-    --input: 355 10% 20%;
-    --ring: 357 74% 58%;
+    --border: 222 19% 23%;
+    --input: 222 19% 26%;
+    --ring: 215 20% 65%;
   }
 
   * {
@@ -73,49 +73,41 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', sans-serif;
-    font-size: 0.9375rem;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.8125rem;
     line-height: 1.5;
     font-feature-settings: "rlig" 1, "calt" 1;
-    background-image:
-      radial-gradient(circle at top left, hsl(var(--primary) / 0.07), transparent 26%),
-      radial-gradient(circle at bottom right, hsl(var(--accent-foreground) / 0.05), transparent 22%);
-  }
-
-  /* Compact layout must not shrink touch, pointer, or keyboard targets. */
-  button,
-  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
-  select {
-    min-height: 44px;
-  }
-
-  button {
-    min-width: 44px;
-  }
-
-  a.inline-flex {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  summary {
-    min-height: 44px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: hsl(var(--background));
   }
 }
 
 @layer components {
+  .app-shell {
+    @apply flex min-h-[100dvh] w-full flex-col overflow-hidden bg-background text-foreground md:flex-row;
+  }
+
   .premium-sidebar {
-    background-image:
-      linear-gradient(180deg, hsl(var(--card) / 0.98), hsl(var(--card) / 0.88)),
-      radial-gradient(circle at top, hsl(var(--primary) / 0.09), transparent 42%);
+    background: hsl(var(--card) / 0.98);
   }
 
   .sidebar-scrollbar {
-    scrollbar-width: thin;
+    scrollbar-width: none;
     scrollbar-color: hsl(var(--primary) / 0.45) transparent;
   }
 
   .sidebar-scrollbar::-webkit-scrollbar {
+    width: 0;
+  }
+
+  .sidebar-scrollbar:hover,
+  .sidebar-scrollbar:focus-within {
+    scrollbar-width: thin;
+  }
+
+  .sidebar-scrollbar:hover::-webkit-scrollbar,
+  .sidebar-scrollbar:focus-within::-webkit-scrollbar {
     width: 8px;
   }
 
@@ -142,60 +134,34 @@
   }
 
   .premium-nav-link {
-    @apply relative min-h-[44px] overflow-hidden border border-transparent;
+    @apply min-h-8 border border-transparent;
   }
 
   .premium-brand-title {
     @apply text-primary;
   }
 
-  .premium-nav-link::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 3px;
-    border-radius: 9999px;
-    background: hsl(var(--primary));
-    opacity: 0;
-    transition: opacity 200ms ease;
-  }
-
-  .premium-nav-link::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, hsl(var(--primary) / 0.1), transparent 68%);
-    opacity: 0;
-    transition: opacity 200ms ease;
-    pointer-events: none;
-  }
-
-  .premium-nav-link.active::before,
-  .premium-nav-link.active::after {
-    opacity: 1;
-  }
-
   .premium-nav-link.active {
-    color: hsl(var(--primary));
-    border-color: hsl(var(--primary) / 0.2);
-    background: linear-gradient(90deg, hsl(var(--primary) / 0.16), hsl(var(--primary) / 0.08));
-    box-shadow: 0 18px 40px hsl(var(--primary) / 0.12);
+    color: hsl(0 72% 46%);
+    border-color: hsl(0 72% 46% / 0.14);
+    background: hsl(0 72% 46% / 0.10);
+    box-shadow: none;
   }
 
   .ui-surface {
-    @apply rounded-2xl border border-border/60 bg-card/95 text-card-foreground shadow-soft backdrop-blur-sm;
+    @apply rounded-xl border border-border/80 bg-card text-card-foreground shadow-none;
   }
 
   .ui-card {
-    @apply ui-surface p-6;
+    @apply ui-surface p-4;
   }
 
   .ui-card-header {
-    @apply mb-5 flex flex-col gap-1;
+    @apply mb-3 flex flex-col gap-1;
   }
 
   .ui-card-title {
-    @apply text-lg font-semibold tracking-tight;
+    @apply text-base font-bold tracking-tight;
   }
 
   .ui-card-description {
@@ -203,7 +169,7 @@
   }
 
   .ui-input {
-    @apply flex min-h-[44px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50;
+    @apply flex min-h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-none transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .ui-label {
@@ -211,35 +177,60 @@
   }
 
   .ui-button {
-    @apply inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ring-offset-background;
+    @apply inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ring-offset-background;
   }
 
   .ui-button-default {
-    @apply ui-button min-h-[44px] bg-primary px-4 py-2 text-primary-foreground shadow-sm hover:bg-primary/90;
+    @apply ui-button min-h-10 bg-primary px-4 py-2 text-primary-foreground shadow-sm hover:bg-primary/90 active:translate-y-px;
   }
 
   .ui-button-secondary {
-    @apply ui-button min-h-[44px] border border-input bg-background px-4 py-2 hover:bg-accent hover:text-accent-foreground;
+    @apply ui-button min-h-10 border border-input bg-card px-4 py-2 hover:bg-accent hover:text-accent-foreground active:translate-y-px;
   }
 
   .ui-button-ghost {
-    @apply ui-button min-h-[44px] px-4 py-2 hover:bg-accent hover:text-accent-foreground;
+    @apply ui-button min-h-10 px-4 py-2 hover:bg-accent hover:text-accent-foreground active:translate-y-px;
   }
 
   .ui-button-destructive {
-    @apply ui-button min-h-[44px] bg-destructive px-4 py-2 text-destructive-foreground hover:bg-destructive/90;
+    @apply ui-button min-h-10 bg-destructive px-4 py-2 text-destructive-foreground hover:bg-destructive/90 active:translate-y-px;
   }
 
   .ui-badge {
-    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors;
+    @apply inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors;
   }
 
   .ui-badge-default {
-    @apply ui-badge border-transparent bg-primary/10 text-primary;
+    @apply ui-badge border-primary/15 bg-primary/10 text-primary;
   }
 
   .ui-badge-secondary {
     @apply ui-badge border-border bg-secondary text-secondary-foreground;
+  }
+
+  .dashboard-page .ui-card > .p-6 {
+    @apply p-0;
+  }
+
+  .dashboard-metric-grid .ui-card {
+    @apply min-h-[152px];
+  }
+
+  .dashboard-metric-grid .ui-card:hover {
+    transform: none;
+    border-color: hsl(var(--input));
+  }
+
+  .dashboard-metric-grid .ui-card-header {
+    @apply mb-3 flex-row-reverse items-center justify-between pb-0 text-muted-foreground;
+  }
+
+  .dashboard-metric-grid .ui-card-header h3 {
+    @apply text-[11px] font-medium text-slate-400;
+  }
+
+  .dashboard-metric-grid .ui-card-header > svg {
+    @apply h-7 w-7 rounded-lg bg-slate-100 p-1.5 text-slate-700;
   }
 }
 
@@ -255,6 +246,21 @@
   color: #e50000;
   font-size: 0.875rem;
   margin-top: 0.225rem;
+}
+
+@media (max-width: 767px) {
+  .app-shell {
+    min-height: 100dvh;
+  }
+
+  button,
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  a.inline-flex,
+  summary,
+  .premium-nav-link {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 768px) {
