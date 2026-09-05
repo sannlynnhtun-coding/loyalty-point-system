@@ -1,6 +1,8 @@
 ﻿@page "/"
 @attribute [Authorize]
 @using LoyaltySystem.App.Services
+@using System.Globalization
+@using System.Text
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
 @implements IDisposable
@@ -124,6 +126,79 @@
         </Card>
     </div>
 
+    <Card Class="point-trend-card">
+        <div class="ui-card-header point-trend-header">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="point-trend-kicker">Point flow</span>
+                    <span class="point-trend-range">@GetRangeLabel()</span>
+                </div>
+                <h3 class="text-base font-bold tracking-tight mt-1">Points issued and redeemed over time</h3>
+                <p class="text-xs text-muted-foreground mt-1">Spot the days that are growing your members’ balances.</p>
+            </div>
+            <div class="point-trend-legend" aria-label="Chart legend">
+                <span><i class="point-trend-dot point-trend-dot-issued"></i>Issued</span>
+                <span><i class="point-trend-dot point-trend-dot-redeemed"></i>Redeemed</span>
+            </div>
+        </div>
+
+        @if (!DailyPointMovement.Any(point => point.IssuedPoints != 0 || point.RedeemedPoints != 0))
+        {
+            <div class="point-trend-empty">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 17l5-5 4 3 7-8"/><path d="M3 21h18"/></svg>
+                <p>No point movement in this range yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="point-trend-canvas">
+                <svg class="point-trend-chart" viewBox="0 0 720 260" role="img" aria-labelledby="point-trend-title point-trend-desc">
+                    <title id="point-trend-title">Daily points issued and redeemed</title>
+                    <desc id="point-trend-desc">A line chart of issued and redeemed loyalty points for the selected period.</desc>
+                    <defs>
+                        <linearGradient id="issued-area" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#26b050" stop-opacity=".2" />
+                            <stop offset="100%" stop-color="#26b050" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    @foreach (var gridValue in GetTrendGridValues())
+                    {
+                        <line class="point-trend-grid-line" x1="44" y1="@GetTrendY(gridValue)" x2="700" y2="@GetTrendY(gridValue)" />
+                        @GetTrendAxisLabel(36, GetTrendY(gridValue) + 4, "end", FormatPointCount(gridValue))
+                    }
+                    <path class="point-trend-issued-area" d="@GetTrendAreaPath(point => point.IssuedPoints)" />
+                    <path class="point-trend-issued-line" d="@GetTrendPath(point => point.IssuedPoints)" />
+                    <path class="point-trend-redeemed-line" d="@GetTrendPath(point => point.RedeemedPoints)" />
+                    @for (var index = 0; index < DailyPointMovement.Count; index++)
+                    {
+                        var point = DailyPointMovement[index];
+                        <g class="point-trend-point">
+                            <title>@point.Date.ToString("dd MMM", CultureInfo.InvariantCulture): @point.IssuedPoints issued, @point.RedeemedPoints redeemed</title>
+                            <circle class="point-trend-issued-point" cx="@GetTrendX(index)" cy="@GetTrendY(point.IssuedPoints)" r="3.5" />
+                            <circle class="point-trend-redeemed-point" cx="@GetTrendX(index)" cy="@GetTrendY(point.RedeemedPoints)" r="3.5" />
+                        </g>
+                        @if (ShouldShowTrendLabel(index))
+                        {
+                            @GetTrendAxisLabel(GetTrendX(index), 246, "middle", point.Date.ToString(selectedRangeDays == 1 ? "HH:mm" : "d MMM", CultureInfo.InvariantCulture))
+                        }
+                    }
+                </svg>
+            </div>
+            <div class="sr-only">
+                <table>
+                    <caption>Daily point movement</caption>
+                    <thead><tr><th>Date</th><th>Issued</th><th>Redeemed</th></tr></thead>
+                    <tbody>
+                        @foreach (var point in DailyPointMovement)
+                        {
+                            <tr><td>@point.Date.ToString("d MMMM", CultureInfo.InvariantCulture)</td><td>@point.IssuedPoints</td><td>@point.RedeemedPoints</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </Card>
+
     <div class="grid gap-4 lg:grid-cols-2">
         <Card>
             <div class="ui-card-header">
@@ -240,6 +315,7 @@
     private int NetPointsMovement;
     private double AveragePendingAgeHours;
     private double OldestPendingAgeHours;
+    private List<DashboardTrendPointDto> DailyPointMovement = new();
     private List<DashboardTopItemDto> TopEventKeys = new();
     private List<DashboardTopItemDto> TopRewards = new();
 
@@ -292,6 +368,7 @@
                 NetPointsMovement = insights.NetPointsMovement;
                 AveragePendingAgeHours = insights.AveragePendingAgeHours;
                 OldestPendingAgeHours = insights.OldestPendingAgeHours;
+                DailyPointMovement = insights.DailyPointMovement ?? new List<DashboardTrendPointDto>();
                 TopEventKeys = insights.TopEventKeys ?? new List<DashboardTopItemDto>();
                 TopRewards = insights.TopRewards ?? new List<DashboardTopItemDto>();
             }
@@ -331,4 +408,76 @@
 
         return (int)Math.Round(count * 100d / max);
     }
+
+    private string GetRangeLabel() => selectedRangeDays switch
+    {
+        1 => "Today",
+        7 => "Last 7 days",
+        _ => "Last 30 days"
+    };
+
+    private int GetTrendMaximum()
+    {
+        var highestPoint = DailyPointMovement.SelectMany(point => new[] { point.IssuedPoints, point.RedeemedPoints }).DefaultIfEmpty(0).Max();
+        return Math.Max(1, (int)(Math.Ceiling(highestPoint / 4d) * 4));
+    }
+
+    private IEnumerable<int> GetTrendGridValues()
+    {
+        var maximum = GetTrendMaximum();
+        return Enumerable.Range(0, 5).Select(index => maximum * index / 4).Reverse();
+    }
+
+    private double GetTrendX(int index)
+    {
+        const double left = 44;
+        const double right = 700;
+        return DailyPointMovement.Count < 2 ? (left + right) / 2 : left + (right - left) * index / (DailyPointMovement.Count - 1d);
+    }
+
+    private double GetTrendY(int value)
+    {
+        const double top = 18;
+        const double bottom = 218;
+        return bottom - (bottom - top) * value / GetTrendMaximum();
+    }
+
+    private string GetTrendPath(Func<DashboardTrendPointDto, int> valueSelector)
+    {
+        var path = new StringBuilder();
+        for (var index = 0; index < DailyPointMovement.Count; index++)
+        {
+            path.Append(index == 0 ? "M " : " L ");
+            path.Append(GetTrendX(index).ToString("0.##", CultureInfo.InvariantCulture));
+            path.Append(' ');
+            path.Append(GetTrendY(valueSelector(DailyPointMovement[index])).ToString("0.##", CultureInfo.InvariantCulture));
+        }
+
+        return path.ToString();
+    }
+
+    private string GetTrendAreaPath(Func<DashboardTrendPointDto, int> valueSelector)
+    {
+        if (DailyPointMovement.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        return $"{GetTrendPath(valueSelector)} L {GetTrendX(DailyPointMovement.Count - 1).ToString("0.##", CultureInfo.InvariantCulture)} 218 L {GetTrendX(0).ToString("0.##", CultureInfo.InvariantCulture)} 218 Z";
+    }
+
+    private bool ShouldShowTrendLabel(int index)
+    {
+        if (index == 0 || index == DailyPointMovement.Count - 1)
+        {
+            return true;
+        }
+
+        var labelInterval = selectedRangeDays <= 7 ? 2 : 7;
+        return index % labelInterval == 0;
+    }
+
+    private static MarkupString GetTrendAxisLabel(double x, double y, string anchor, string label) => (MarkupString)$"<text class=\"point-trend-axis-label\" x=\"{x.ToString("0.##", CultureInfo.InvariantCulture)}\" y=\"{y.ToString("0.##", CultureInfo.InvariantCulture)}\" text-anchor=\"{anchor}\">{System.Net.WebUtility.HtmlEncode(label)}</text>";
+
+    private static string FormatPointCount(int value) => value >= 1_000 ? $"{value / 1_000d:0.#}k" : value.ToString();
 }

@@ -123,6 +123,36 @@ public class AdminService : IAdminService
             .Select(l => (int?)(-l.PointDelta))
             .SumAsync() ?? 0;
 
+        // Keep the aggregation in a small, single range query and fill empty days below.
+        // A continuous timeline makes quiet days as legible as busy ones on the dashboard.
+        var dailyLedgerRows = await ledgerQuery
+            .Select(l => new { Date = l.CreatedAt!.Value, l.PointDelta })
+            .ToListAsync();
+
+        var dailyTotals = dailyLedgerRows
+            .GroupBy(l => l.Date.Date)
+            .ToDictionary(
+                g => g.Key,
+                g => new
+                {
+                    Issued = g.Where(l => l.PointDelta > 0).Sum(l => l.PointDelta),
+                    Redeemed = g.Where(l => l.PointDelta < 0).Sum(l => -l.PointDelta)
+                });
+
+        var dailyPointMovement = Enumerable.Range(0, safeDays)
+            .Select(offset =>
+            {
+                var date = rangeStart.AddDays(offset);
+                var totals = dailyTotals.GetValueOrDefault(date);
+                return new DashboardTrendPointDto
+                {
+                    Date = date,
+                    IssuedPoints = totals?.Issued ?? 0,
+                    RedeemedPoints = totals?.Redeemed ?? 0
+                };
+            })
+            .ToList();
+
         var pendingQuery = _dbContext.LoyaltyRedemptions
             .Include(r => r.Account)
             .Where(r => r.Status == "Pending" && r.RedeemedAt.HasValue);
@@ -184,6 +214,7 @@ public class AdminService : IAdminService
             NetPointsMovement = issuedPoints - redeemedPoints,
             AveragePendingAgeHours = Math.Round(averagePendingAgeHours, 1),
             OldestPendingAgeHours = Math.Round(oldestPendingAgeHours, 1),
+            DailyPointMovement = dailyPointMovement,
             TopEventKeys = topEventKeys,
             TopRewards = topRewards
         };
@@ -593,6 +624,7 @@ public class AdminService : IAdminService
         {
             AccountId = account.Id,
             ExternalUserId = account.ExternalUserId,
+            FullName = account.FullName,
             Mobile = account.Mobile,
             Email = account.Email,
             SystemId = account.SystemId,

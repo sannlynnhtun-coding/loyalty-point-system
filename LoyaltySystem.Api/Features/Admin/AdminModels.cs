@@ -88,8 +88,16 @@ public class DashboardInsightsResponse
     public int NetPointsMovement { get; set; }
     public double AveragePendingAgeHours { get; set; }
     public double OldestPendingAgeHours { get; set; }
+    public List<DashboardTrendPointDto> DailyPointMovement { get; set; } = new();
     public List<DashboardTopItemDto> TopEventKeys { get; set; } = new();
     public List<DashboardTopItemDto> TopRewards { get; set; } = new();
+}
+
+public class DashboardTrendPointDto
+{
+    public DateTime Date { get; set; }
+    public int IssuedPoints { get; set; }
+    public int RedeemedPoints { get; set; }
 }
 
 public class DashboardTopItemDto
@@ -211,6 +219,7 @@ public class QuickLookupResponse
 {
     public Guid AccountId { get; set; }
     public string ExternalUserId { get; set; } = string.Empty;
+    public string? FullName { get; set; }
     public string? Mobile { get; set; }
     public string? Email { get; set; }
     public string? SystemId { get; set; }

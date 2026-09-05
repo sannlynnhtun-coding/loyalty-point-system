@@ -265,7 +265,7 @@ public class LoyaltyApiClient
         return await response.Content.ReadFromJsonAsync<List<ReconciliationReportDto>>() ?? [];
     }
 
-    public async Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query)
+    public async Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query, string? systemId = null)
     {
         var queryParts = new List<string>();
         if (!string.IsNullOrWhiteSpace(query.ExternalUserId))
@@ -284,7 +284,7 @@ public class LoyaltyApiClient
         }
 
         var qs = queryParts.Count == 0 ? string.Empty : $"?{string.Join("&", queryParts)}";
-        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/customers/quick-lookup{qs}", admin: true);
+        var request = CreateRequest(HttpMethod.Get, $"api/v1/admin/customers/quick-lookup{qs}", admin: true, systemId: systemId);
         var response = await _http.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
@@ -672,8 +672,16 @@ public class DashboardInsightsResponse
     public int NetPointsMovement { get; set; }
     public double AveragePendingAgeHours { get; set; }
     public double OldestPendingAgeHours { get; set; }
+    public List<DashboardTrendPointDto> DailyPointMovement { get; set; } = [];
     public List<DashboardTopItemDto> TopEventKeys { get; set; } = [];
     public List<DashboardTopItemDto> TopRewards { get; set; } = [];
+}
+
+public class DashboardTrendPointDto
+{
+    public DateTime Date { get; set; }
+    public int IssuedPoints { get; set; }
+    public int RedeemedPoints { get; set; }
 }
 
 public class DashboardTopItemDto
@@ -789,6 +797,7 @@ public class LoyaltyAccountResponse
 {
     public Guid AccountId { get; set; }
     public string ExternalUserId { get; set; } = string.Empty;
+    public string? FullName { get; set; }
     public int CurrentBalance { get; set; }
     public int LifetimePoints { get; set; }
     public string Tier { get; set; } = string.Empty;
@@ -815,6 +824,7 @@ public class AccountDto
     public Guid Id { get; set; }
     public string? SystemId { get; set; }
     public string ExternalUserId { get; set; } = string.Empty;
+    public string? FullName { get; set; }
     public int CurrentBalance { get; set; }
     public int LifetimePoints { get; set; }
     public string? Tier { get; set; }
@@ -827,6 +837,7 @@ public class CreateAccountDto
 {
     public string SystemId { get; set; } = string.Empty;
     public string ExternalUserId { get; set; } = string.Empty;
+    public string? FullName { get; set; }
     public string? Tier { get; set; }
     public string? Mobile { get; set; }
     public string? Email { get; set; }
@@ -834,6 +845,7 @@ public class CreateAccountDto
 
 public class UpdateAccountDto
 {
+    public string? FullName { get; set; }
     public string? Tier { get; set; }
     public string? Mobile { get; set; }
     public string? Email { get; set; }
@@ -970,6 +982,7 @@ public class QuickLookupResponse
 {
     public Guid AccountId { get; set; }
     public string ExternalUserId { get; set; } = string.Empty;
+    public string? FullName { get; set; }
     public string? Mobile { get; set; }
     public string? Email { get; set; }
     public string? SystemId { get; set; }

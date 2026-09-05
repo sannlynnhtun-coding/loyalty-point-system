@@ -232,6 +232,127 @@
   .dashboard-metric-grid .ui-card-header > svg {
     @apply h-7 w-7 rounded-lg bg-slate-100 p-1.5 text-slate-700;
   }
+
+  .point-trend-card {
+    @apply overflow-hidden;
+    background:
+      linear-gradient(115deg, hsl(var(--card)) 0%, hsl(var(--card)) 62%, rgba(38, 176, 80, 0.045) 100%);
+  }
+
+  .point-trend-header {
+    @apply mb-2 flex-row items-start justify-between gap-4;
+  }
+
+  .point-trend-kicker {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em];
+    color: #19793a;
+    background: rgba(38, 176, 80, 0.1);
+  }
+
+  .point-trend-range {
+    @apply text-[11px] font-medium text-muted-foreground;
+  }
+
+  .point-trend-legend {
+    @apply flex shrink-0 items-center gap-3 pt-1 text-[11px] font-medium text-muted-foreground;
+  }
+
+  .point-trend-legend span {
+    @apply inline-flex items-center gap-1.5;
+  }
+
+  .point-trend-dot {
+    @apply h-2 w-2 rounded-full;
+  }
+
+  .point-trend-dot-issued {
+    background: #26b050;
+  }
+
+  .point-trend-dot-redeemed {
+    background: hsl(var(--destructive));
+  }
+
+  .point-trend-canvas {
+    @apply mt-2 w-full;
+  }
+
+  .point-trend-chart {
+    @apply block h-auto w-full;
+    min-height: 220px;
+    overflow: visible;
+  }
+
+  .point-trend-grid-line {
+    stroke: hsl(var(--border));
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+
+  .point-trend-axis-label {
+    fill: hsl(var(--muted-foreground));
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .point-trend-issued-area {
+    fill: url(#issued-area);
+  }
+
+  .point-trend-issued-line,
+  .point-trend-redeemed-line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.75;
+  }
+
+  .point-trend-issued-line {
+    stroke: #26b050;
+  }
+
+  .point-trend-redeemed-line {
+    stroke: hsl(var(--destructive));
+  }
+
+  .point-trend-issued-point,
+  .point-trend-redeemed-point {
+    stroke: hsl(var(--card));
+    stroke-width: 2;
+    transition: r 150ms ease;
+  }
+
+  .point-trend-issued-point {
+    fill: #26b050;
+  }
+
+  .point-trend-redeemed-point {
+    fill: hsl(var(--destructive));
+  }
+
+  .point-trend-point:hover circle {
+    r: 5;
+  }
+
+  .point-trend-empty {
+    @apply flex min-h-[220px] flex-col items-center justify-center gap-3 text-sm text-muted-foreground;
+  }
+
+  .point-trend-empty svg {
+    @apply h-8 w-8;
+    color: #26b050;
+    opacity: 0.72;
+  }
+
+  .dark .point-trend-card {
+    background: linear-gradient(115deg, hsl(var(--card)) 0%, hsl(var(--card)) 62%, rgba(52, 211, 153, 0.06) 100%);
+  }
+
+  .dark .point-trend-kicker {
+    color: #6ee7a0;
+    background: rgba(52, 211, 153, 0.12);
+  }
 }
 
 .valid.modified:not([type=checkbox]) {
@@ -251,6 +372,10 @@
 @media (max-width: 767px) {
   .app-shell {
     min-height: 100dvh;
+  }
+
+  .point-trend-header {
+    @apply flex-col gap-2;
   }
 
   button,
