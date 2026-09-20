@@ -2,28 +2,97 @@
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
 @inject NavigationManager NavManager
-@implements IDisposable
+@implements IAsyncDisposable
 
 <div class="relative w-full max-w-[220px]">
-    <select class="flex h-9 w-full appearance-none items-center justify-between whitespace-nowrap rounded-lg border border-border bg-card px-3 py-1.5 pr-8 text-xs font-medium text-slate-600 shadow-sm ring-offset-background transition-colors hover:bg-slate-50 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50" @onchange="OnSystemChanged" value="@(SystemState.SelectedSystemId ?? string.Empty)">
-        <option value="">All Systems</option>
-        @if (Systems != null)
-        {
-            @foreach (var system in Systems)
-            {
-                <option value="@system.SystemId">
-                    @system.DisplayName
-                </option>
-            }
-        }
-    </select>
-    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-muted-foreground">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 opacity-50"><polyline points="6 9 12 15 18 9"/></svg>
-    </div>
+    <button type="button"
+            class="relative z-50 flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-border bg-card px-3 py-1.5 text-left text-xs font-medium text-slate-600 shadow-sm ring-offset-background transition-colors hover:bg-slate-50 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-ring/30 dark:text-slate-300 dark:hover:bg-slate-800"
+            @onclick="ToggleDropdown"
+            aria-haspopup="listbox"
+            aria-expanded="@isOpen">
+        <span class="truncate">@SelectedSystemName</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0 opacity-50"><polyline points="6 9 12 15 18 9" /></svg>
+    </button>
+
+    @if (isOpen)
+    {
+        <button type="button" class="fixed inset-0 z-40 cursor-default" @onclick="CloseDropdown" aria-label="Close system selector"></button>
+
+        <div class="absolute right-0 z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg">
+            <div class="border-b border-border p-2">
+                <div class="relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+                    <input type="search"
+                           class="h-9 w-full rounded-md border border-input bg-background py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-ring/30"
+                           placeholder="Search systems..."
+                           aria-label="Search systems"
+                           autocomplete="off"
+                           autofocus
+                           @bind="searchTerm"
+                           @bind:event="oninput"
+                           @onkeydown="HandleSearchKeyDown" />
+                </div>
+            </div>
+
+            <div class="max-h-64 overflow-y-auto p-1" role="listbox">
+                @if (ShowAllSystemsOption)
+                {
+                    <button type="button"
+                            class="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                            @onclick="() => SelectSystem(null)"
+                            role="option"
+                            aria-selected="@(SystemState.SelectedSystemId is null)">
+                        <span class="truncate">All Systems</span>
+                        @if (SystemState.SelectedSystemId is null)
+                        {
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><path d="m20 6-11 11-5-5" /></svg>
+                        }
+                    </button>
+                }
+
+                @foreach (var system in FilteredSystems)
+                {
+                    <button type="button"
+                            class="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+                            @onclick="() => SelectSystem(system.SystemId)"
+                            role="option"
+                            aria-selected="@(SystemState.SelectedSystemId == system.SystemId)"
+                            @key="system.SystemId">
+                        <span class="truncate">@system.DisplayName</span>
+                        @if (SystemState.SelectedSystemId == system.SystemId)
+                        {
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><path d="m20 6-11 11-5-5" /></svg>
+                        }
+                    </button>
+                }
+
+                @if (!ShowAllSystemsOption && FilteredSystems.Count == 0)
+                {
+                    <p class="px-2.5 py-5 text-center text-xs text-muted-foreground">No systems found.</p>
+                }
+            </div>
+        </div>
+    }
 </div>
 
 @code {
-    private List<SystemDto>? Systems;
+    private List<SystemDto> systems = [];
+    private bool isOpen;
+    private string searchTerm = string.Empty;
+
+    private string SelectedSystemName => systems
+        .FirstOrDefault(system => system.SystemId == SystemState.SelectedSystemId)?.DisplayName
+        ?? (SystemState.SelectedSystemId ?? "All Systems");
+
+    private List<SystemDto> FilteredSystems => string.IsNullOrWhiteSpace(searchTerm)
+        ? systems
+        : systems
+            .Where(system => system.DisplayName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
+                || system.SystemId.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    private bool ShowAllSystemsOption => string.IsNullOrWhiteSpace(searchTerm)
+        || "All Systems".Contains(searchTerm, StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync()
     {
@@ -32,48 +101,93 @@
         await LoadSystemsAsync();
     }
 
-    public void Dispose()
+    public ValueTask DisposeAsync()
     {
         SystemState.OnChange -= HandleStateChanged;
         SystemState.OnSystemsChanged -= HandleSystemsChanged;
+        return ValueTask.CompletedTask;
     }
 
     private async Task LoadSystemsAsync()
     {
         try
         {
-            Systems = await ApiClient.GetSystemsAsync();
+            systems = (await ApiClient.GetSystemsAsync())
+                .OrderBy(system => system.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(system => system.SystemId, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
         catch
         {
-            Systems = new List<SystemDto>();
+            systems = [];
         }
     }
 
-    private void HandleStateChanged()
+    private void ToggleDropdown()
     {
-        _ = InvokeAsync(StateHasChanged);
+        isOpen = !isOpen;
+        searchTerm = string.Empty;
     }
 
-    private void HandleSystemsChanged()
+    private void CloseDropdown()
     {
-        _ = InvokeAsync(async () =>
-        {
-            await LoadSystemsAsync();
-            StateHasChanged();
-        });
+        isOpen = false;
+        searchTerm = string.Empty;
     }
 
-    private void OnSystemChanged(ChangeEventArgs e)
+    private void HandleSearchKeyDown(KeyboardEventArgs args)
     {
-        var val = e.Value?.ToString();
-        if (SystemState.SelectedSystemId != val)
+        if (args.Key == "Escape")
         {
-            SystemState.SetSystemId(string.IsNullOrEmpty(val) ? null : val);
-            
-            // Sync the URL so it can be shared or bookmarked
-            var newUri = NavManager.GetUriWithQueryParameter("systemId", string.IsNullOrEmpty(val) ? null : val);
-            NavManager.NavigateTo(newUri, replace: true);
+            CloseDropdown();
         }
+        else if (args.Key == "Enter" && FilteredSystems.Count == 1)
+        {
+            SelectSystem(FilteredSystems[0].SystemId);
+        }
+    }
+
+    private async void HandleStateChanged()
+    {
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
+
+    private async void HandleSystemsChanged()
+    {
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                await LoadSystemsAsync();
+                StateHasChanged();
+            });
+        }
+        catch (Exception exception)
+        {
+            await DispatchExceptionAsync(exception);
+        }
+    }
+
+    private void SelectSystem(string? systemId)
+    {
+        CloseDropdown();
+
+        if (SystemState.SelectedSystemId == systemId)
+        {
+            return;
+        }
+
+        SystemState.SetSystemId(systemId);
+
+        // Sync the URL so the selected scope can be shared or bookmarked.
+        var newUri = NavManager.GetUriWithQueryParameter("systemId", systemId);
+        NavManager.NavigateTo(newUri, replace: true);
     }
 }
