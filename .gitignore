@@ -375,3 +375,4 @@ FodyWeavers.xsd
 
 .vs/
 /Config/custom-setting-server.json
+/.artifacts-verify/password-reset/app
