@@ -10,7 +10,7 @@ The solution has three main projects:
 
 - `LoyaltySystem.Api`: ASP.NET Core API for public integrations, customer/reward operations, and protected admin operations.
 - `LoyaltySystem.App`: Blazor Server admin portal used by staff, managers, and admins.
-- `LoyaltySystem.Database`: EF Core database models for SQL Server.
+- `LoyaltySystem.Database`: EF Core database models for MySQL 8.0+.
 
 Supporting folders:
 
@@ -60,7 +60,7 @@ Admin APIs under `/api/v1/admin/*` require an admin token. The Blazor app manage
 Bootstrap login:
 
 ```text
-Username: admin
+Username: loyalty_admin
 Password: Admin@12345!
 ```
 
@@ -297,23 +297,9 @@ POST /api/v1/admin/reconcile/repair
 
 Existing admin endpoints are still available, but protected by admin token enforcement.
 
-## Database Upgrade
+## Database Setup
 
-Apply the SQL upgrade script before using the new admin safety features:
-
-```text
-artifacts/db/20260602_admin_safety_operations.sql
-artifacts/db/20260905_security_and_reconciliation.sql
-```
-
-The script adds:
-
-- `AdminUsers`
-- `RewardStockAdjustments`
-- Claim accountability columns
-- Rule lifecycle columns
-- API key rotation timestamp
-- Bootstrap admin account
+Import `LoyaltySystem.schema.mysql.sql` into MySQL 8.0.13+ to create the snake_case schema, then optionally import `LoyaltySystem.seed.mysql.sql`. For a database created before the EF Core provider switch, apply `artifacts/db/20260920_mysql_efcore_compatibility.sql` once. The older SQL files under `artifacts/db` are historical SQL Server scripts and must not be applied to MySQL.
 
 EF model classes are updated manually because this repository does not currently use an active EF migrations pipeline.
 
@@ -334,7 +320,7 @@ npm run build:css
 Database scaffold command, if the model needs to be regenerated:
 
 ```powershell
-dotnet ef dbcontext scaffold "REMOVED" Microsoft.EntityFrameworkCore.SqlServer --output-dir AppDbContextModels --context AppDbContext --force
+dotnet ef dbcontext scaffold "Server=localhost;Database=loyalty_system;User ID=root;Password=your-password;" Pomelo.EntityFrameworkCore.MySql --output-dir AppDbContextModels --context AppDbContext --force
 ```
 
 ## Configuration

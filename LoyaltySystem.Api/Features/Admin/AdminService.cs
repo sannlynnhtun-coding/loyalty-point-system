@@ -1,7 +1,6 @@
 using System.Data;
 using System.Linq.Expressions;
 using System.Text.Json;
-using Dapper;
 using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Api.Infrastructure;
 using LoyaltySystem.Database.AppDbContextModels;
@@ -162,9 +161,12 @@ public class AdminService : IAdminService
             pendingQuery = pendingQuery.Where(r => r.Account != null && r.Account.SystemId == systemId);
         }
 
-        var pendingAgeMinutes = await pendingQuery
-            .Select(r => EF.Functions.DateDiffMinute(r.RedeemedAt!.Value, now))
+        var pendingRedeemedAt = await pendingQuery
+            .Select(r => r.RedeemedAt!.Value)
             .ToListAsync();
+        var pendingAgeMinutes = pendingRedeemedAt
+            .Select(redeemedAt => (now - redeemedAt).TotalMinutes)
+            .ToList();
 
         var averagePendingAgeHours = pendingAgeMinutes.Any() ? pendingAgeMinutes.Average() / 60d : 0d;
         var oldestPendingAgeHours = pendingAgeMinutes.Any() ? pendingAgeMinutes.Max() / 60d : 0d;
@@ -493,13 +495,76 @@ public class AdminService : IAdminService
 
     public async Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false)
     {
-        var connection = _dbContext.Database.GetDbConnection();
-        var results = await connection.QueryAsync<ReconciliationReportDto>(
-            "sp_ReconcileLoyaltyBalances",
-            new { SystemId = systemId, AutoRepair = autoRepair },
-            commandType: CommandType.StoredProcedure);
+        var accountQuery = _dbContext.LoyaltyAccounts
+            .Where(account => account.System != null);
 
-        return results.ToList();
+        if (!string.IsNullOrWhiteSpace(systemId))
+        {
+            accountQuery = accountQuery.Where(account => account.SystemId == systemId);
+        }
+
+        await using var transaction = autoRepair
+            ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable)
+            : null;
+
+        var rows = await accountQuery
+            .Select(account => new
+            {
+                Account = account,
+                SystemName = account.System!.DisplayName,
+                SystemId = account.SystemId!,
+                StoredBalance = account.CurrentBalance ?? 0,
+                LedgerBalance = account.LoyaltyLedgers.Sum(ledger => (int?)ledger.PointDelta) ?? 0
+            })
+            .OrderBy(row => row.SystemId)
+            .ThenBy(row => row.Account.ExternalUserId)
+            .ToListAsync();
+
+        var results = rows
+            .Select(row => new ReconciliationReportDto
+            {
+                SystemName = row.SystemName,
+                SystemId = row.SystemId,
+                ExternalUserId = row.Account.ExternalUserId,
+                StoredBalance = row.StoredBalance,
+                LedgerBalance = row.LedgerBalance,
+                Difference = row.StoredBalance - row.LedgerBalance,
+                Status = row.StoredBalance == row.LedgerBalance ? "Balanced" : "Mismatch"
+            })
+            .ToList();
+
+        if (autoRepair)
+        {
+            var repairedAt = DateTime.UtcNow;
+
+            for (var index = 0; index < rows.Count; index++)
+            {
+                var row = rows[index];
+                if (row.StoredBalance == row.LedgerBalance)
+                {
+                    continue;
+                }
+
+                row.Account.CurrentBalance = row.LedgerBalance;
+                row.Account.UpdatedAt = repairedAt;
+                _dbContext.LoyaltyLedgers.Add(new LoyaltyLedger
+                {
+                    AccountId = row.Account.Id,
+                    PointDelta = 0,
+                    EventKey = "SYSTEM_RECONCILE",
+                    Description = "Balance repaired from ledger total."
+                });
+
+                results[index].StoredBalance = row.LedgerBalance;
+                results[index].Difference = 0;
+                results[index].Status = "Repaired";
+            }
+
+            await _dbContext.SaveChangesAsync();
+            await transaction!.CommitAsync();
+        }
+
+        return results;
     }
 
     public async Task<bool> DeleteRuleAsync(int ruleId, string systemId)

@@ -10,7 +10,7 @@ A centralized, multi-tenant Loyalty Engine that handles points, tiers, rules, le
 ## 2. Tech Stack & Architecture
 - **Backend (`LoyaltySystem.Api`)**:
   - C# .NET 8 Web API.
-  - **Entity Framework Core** for ORM (SQL Server provider).
+  - **Entity Framework Core** for ORM (Pomelo MySQL provider).
   - **Vertical Slice Architecture**: Organized entirely by domains under the `Features/` directory (e.g., `Features/EventProcessing`, `Features/Redemptions`, `Features/Admin`). There are no monolithic `Controllers` or `Services` folders. Controllers and Services are bundled tightly with their DTOs in their respective feature folders.
   - **Scalar**: Used for interactive API documentation (`/scalar/v1`).
   
@@ -22,7 +22,7 @@ A centralized, multi-tenant Loyalty Engine that handles points, tiers, rules, le
 ---
 
 ## 3. Domain Entities & Database
-The SQL Server schema revolves around these core tables (managed via EF Core):
+The MySQL schema revolves around these core tables (managed via EF Core):
 
 *   **`LoyaltySystems` (Tenants)**: 
     *   Defines a tenant/business (e.g., "Genesis Gym"). Every API request must include the header `x-system-id` mapping to this entity to enforce multi-tenancy isolation.
