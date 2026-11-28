@@ -30,7 +30,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Events.OnValidatePrincipal = async context =>
         {
             var api = context.HttpContext.RequestServices.GetRequiredService<LoyaltySystem.App.Services.LoyaltyApiClient>();
-            var session = await api.GetAdminMeAsync(context.Principal?.FindFirst("admin_token")?.Value);
+            var token = context.Principal?.FindFirst("admin_token")?.Value;
+            var session = await api.GetAdminMeAsync(token);
+
             if (session == null)
             {
                 context.RejectPrincipal();
@@ -41,6 +43,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             foreach (var claim in identity.FindAll(ClaimTypes.Role).Concat(identity.FindAll("permission")).ToList()) identity.RemoveClaim(claim);
             identity.AddClaim(new Claim(ClaimTypes.Role, session.Role));
             identity.AddClaims(session.Permissions.Select(p => new Claim("permission", p)));
+
+            if (token is not null)
+                context.HttpContext.Features.Set(new LoyaltySystem.App.Services.RequestAdminSession(token, session));
         };
         options.Cookie.Name = "LoyaltyAdmin.Auth";
         options.Cookie.HttpOnly = true;

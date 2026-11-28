@@ -51,6 +51,7 @@ foreach (var permission in type.GetCustomAttributes<RequirePermissionAttribute>(
     var name = permission.Permission;
     Check(migration.Contains($"'{name}'"), $"Catalog includes {name}");
 }
+await BlazorSessionChecks.Run(Check);
 Console.WriteLine($"{checks} security checks passed.");
 
 sealed class TestEnvironment : IWebHostEnvironment
