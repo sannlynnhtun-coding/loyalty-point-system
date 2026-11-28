@@ -70,5 +70,5 @@ When a user attempts to spend points:
     *   `/Rewards` - Fetching active catalogs.
     *   `/Systems` - Tenant CRUD.
 *   `~/LoyaltySystem.App/`
-    *   `/Components/Pages/` - Blazor Views (`Index`, `Systems`, `Rules`, `Redemptions`, `Audit`, `Sandbox`).
+    *   `/Components/Pages/` - Blazor pages grouped by workflow.
     *   `/Services/LoyaltyApiClient.cs` - All Frontend-to-Backend HTTP mappings.

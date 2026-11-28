@@ -1,5 +1,5 @@
 -- Apply to an existing loyalty_system MySQL database before running the EF Core app.
--- Fresh databases created from LoyaltySystem.mysql.sql already include this column.
+-- Fresh databases created from setup/LoyaltySystem.mysql.sql already include this column.
 
 SET @notes_column_exists = (
     SELECT COUNT(*)

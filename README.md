@@ -15,7 +15,11 @@ The solution has three main projects:
 Supporting folders:
 
 - `Config`: shared environment configuration files.
-- `artifacts/db`: deterministic SQL upgrade scripts.
+- `artifacts/db/setup` contains the MySQL schema, seed data, and combined setup script.
+- `artifacts/db` contains MySQL upgrades. `artifacts/db/sql-server` contains historical SQL Server scripts.
+- `docs` contains project reference notes.
+- Run `./scripts/deploy.ps1 -List` to see the IIS deployment targets.
+- `LoyaltySystem.App/Components/Pages` groups Blazor pages by workflow.
 - `LoyaltySystem.App/Styles`: Tailwind source CSS.
 - `LoyaltySystem.App/wwwroot/app.css`: generated/minified CSS output.
 
@@ -299,7 +303,7 @@ Existing admin endpoints are still available, but protected by admin token enfor
 
 ## Database Setup
 
-Import `LoyaltySystem.schema.mysql.sql` into MySQL 8.0.13+ to create the snake_case schema, then optionally import `LoyaltySystem.seed.mysql.sql`. For a database created before the EF Core provider switch, apply `artifacts/db/20260920_mysql_efcore_compatibility.sql` once. The older SQL files under `artifacts/db` are historical SQL Server scripts and must not be applied to MySQL.
+Import `artifacts/db/setup/LoyaltySystem.schema.mysql.sql` into MySQL 8.0.13+ to create the snake_case schema, then optionally import `artifacts/db/setup/LoyaltySystem.seed.mysql.sql`. For a database created before the EF Core provider switch, apply `artifacts/db/20260920_mysql_efcore_compatibility.sql` once. Use the historical scripts under `artifacts/db/sql-server` only with SQL Server.
 
 EF model classes are updated manually because this repository does not currently use an active EF migrations pipeline.
 

@@ -13,6 +13,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$repositoryRoot = Split-Path -Parent $PSScriptRoot
 
 # PowerShell variables. You can set these here, or set environment variables before running.
 # Example:
@@ -37,7 +38,7 @@ $PublishProfiles = @(
 )
 
 function Show-Usage {
-    $scriptName = Split-Path -Leaf $PSCommandPath
+    $scriptName = "scripts\deploy.ps1"
 
     Write-Host "Usage:"
     Write-Host "  .\$scriptName [options] [target...]"
@@ -133,7 +134,7 @@ if ($List) {
 
 $selectedProfiles = @($PublishProfiles | Where-Object { Test-TargetRequested $_.Name })
 if ($selectedProfiles.Count -eq 0) {
-    throw "No matching publish targets. Run .\deploy.ps1 -List to see valid targets."
+    throw "No matching publish targets. Run .\scripts\deploy.ps1 -List to see valid targets."
 }
 
 $extraMsBuildArgs = @()
@@ -147,14 +148,15 @@ if ($PublishUsername) {
 Write-Host ("Publishing {0} target(s) with configuration {1}." -f $selectedProfiles.Count, $Configuration)
 
 foreach ($item in $selectedProfiles) {
-    if (-not (Test-Path -LiteralPath $item.Project)) {
+    $projectPath = Join-Path $repositoryRoot $item.Project
+    if (-not (Test-Path -LiteralPath $projectPath)) {
         throw "Project file not found: $($item.Project)"
     }
 
     $command = @(
         "dotnet",
         "publish",
-        $item.Project,
+        $projectPath,
         "--configuration",
         $Configuration,
         "-p:PublishProfile=$($item.Profile)"

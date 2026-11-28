@@ -68,6 +68,10 @@ artifacts/
 artifacts/*
 !artifacts/db/
 !artifacts/db/*.sql
+!artifacts/db/setup/
+!artifacts/db/setup/*.sql
+!artifacts/db/sql-server/
+!artifacts/db/sql-server/*.sql
 
 # Runtime encryption keys are local deployment state, never source code.
 data-protection-keys/
