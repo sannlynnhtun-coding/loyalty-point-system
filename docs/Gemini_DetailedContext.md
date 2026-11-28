@@ -62,10 +62,10 @@ When a user attempts to spend points:
 
 ## 5. Directory Mapping
 
-*   `~/LoyaltySystem.Api/Features/`
+*   `~/LoyaltySystem.Api/Features/` groups endpoints, service methods, and contracts by feature and action. Shared controller and service declarations sit at the feature level.
     *   `/Accounts` - APIs for checking user balances.
     *   `/Admin` - APIs for the Blazor Dashboard (Stats, Ledgers, Rules management).
-    *   `/EventProcessing` - The core transactional endpoints for calculating points.
+    *   `/Events/LoyaltyEvent/ProcessEvent` - The transactional endpoint for calculating points.
     *   `/Redemptions` - Claiming rewards and updating fulfillment statuses.
     *   `/Rewards` - Fetching active catalogs.
     *   `/Systems` - Tenant CRUD.

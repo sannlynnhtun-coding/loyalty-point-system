@@ -1,0 +1,32 @@
+using System.Data;
+using System.Linq.Expressions;
+using System.Text.Json;
+using LoyaltySystem.Api.Features.Shared;
+using LoyaltySystem.Api.Infrastructure;
+using LoyaltySystem.Database.AppDbContextModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace LoyaltySystem.Api.Features.Admin;
+
+public partial class AdminService
+{
+    public async Task<RotateApiKeyResponse?> RotateApiKeyAsync(string systemId)
+    {
+        var system = await _dbContext.LoyaltySystems.FindAsync(systemId);
+        if (system == null)
+        {
+            return null;
+        }
+
+        system.ApiKey = Guid.NewGuid();
+        system.LastApiKeyRotatedAt = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync();
+
+        return new RotateApiKeyResponse
+        {
+            SystemId = system.SystemId,
+            ApiKey = system.ApiKey,
+            LastRotated = system.LastApiKeyRotatedAt
+        };
+    }
+}

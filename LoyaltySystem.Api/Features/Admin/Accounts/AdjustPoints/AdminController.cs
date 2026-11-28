@@ -1,0 +1,24 @@
+using LoyaltySystem.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LoyaltySystem.Api.Features.Admin;
+
+public partial class AdminController
+{
+    [HttpPost("points/adjust")]
+    [RequireAdminRole(AdminRoles.Manager)]
+    public async Task<IActionResult> AdjustPoints([FromBody] PointAdjustmentRequest request)
+    {
+        try
+        {
+            var actor = GetCurrentActor();
+            request.SystemId ??= _systemProvider.SystemId;
+            var result = await _adminService.AdjustPointsAsync(request, actor, _systemProvider.SystemId);
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+}

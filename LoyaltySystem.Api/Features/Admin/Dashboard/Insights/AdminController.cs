@@ -1,0 +1,16 @@
+using LoyaltySystem.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LoyaltySystem.Api.Features.Admin;
+
+public partial class AdminController
+{
+    [HttpGet("dashboard/insights")]
+    [RequireAdminRole(AdminRoles.Staff)]
+    public async Task<IActionResult> GetDashboardInsights([FromQuery] int days = 7)
+    {
+        var systemId = _systemProvider.SystemId;
+        var insights = await _adminService.GetDashboardInsightsAsync(systemId, days);
+        return Ok(insights);
+    }
+}
