@@ -3,6 +3,8 @@ using LoyaltySystem.Configuration;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
 using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -163,12 +165,21 @@ app.MapPost("/auth/login", async (HttpContext httpContext, LoyaltySystem.App.Ser
         ExpiresUtc = session.ExpiresAtUtc
     });
 
-    if (string.IsNullOrWhiteSpace(returnUrl) || !Uri.TryCreate(returnUrl, UriKind.Relative, out _))
-    {
-        returnUrl = "/";
-    }
+    #region Redirect to a validated local path after sign-in
 
-    return Results.Redirect(returnUrl);
+    var urlHelper = new UrlHelper(new ActionContext
+    {
+        HttpContext = httpContext,
+        RouteData = httpContext.GetRouteData()
+    });
+
+    var destination = returnUrl.StartsWith('/') && urlHelper.IsLocalUrl(returnUrl)
+        ? returnUrl
+        : "/";
+
+    return Results.LocalRedirect(destination);
+
+    #endregion
 }).DisableAntiforgery();
 
 app.MapPost("/auth/logout", async (HttpContext httpContext) =>
