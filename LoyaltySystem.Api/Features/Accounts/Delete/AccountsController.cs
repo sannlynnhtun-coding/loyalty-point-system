@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Accounts;
 public partial class AccountsController
 {
     [HttpDelete("{id}")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("accounts.DeleteAccount")]
     public async Task<IActionResult> DeleteAccount(Guid id)
     {
         var systemId = _systemProvider.SystemId;

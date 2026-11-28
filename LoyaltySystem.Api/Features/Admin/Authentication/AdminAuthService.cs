@@ -28,19 +28,4 @@ public partial class AdminAuthService : IAdminAuthService
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
     }
-
-    public Task<AdminMeResponse?> MeAsync(string token)
-    {
-        if (!_tokenService.TryValidateToken(token, out var payload) || payload == null)
-        {
-            return Task.FromResult<AdminMeResponse?>(null);
-        }
-
-        return Task.FromResult<AdminMeResponse?>(new AdminMeResponse
-        {
-            UserId = payload.UserId,
-            Username = payload.Username,
-            Role = payload.Role
-        });
-    }
 }

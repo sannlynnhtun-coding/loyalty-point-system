@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPut("redemptions/{id}/status")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("admin.UpdateRedemptionStatus")]
     public async Task<IActionResult> UpdateRedemptionStatus(Guid id, [FromBody] UpdateRedemptionStatusRequest request)
     {
         try

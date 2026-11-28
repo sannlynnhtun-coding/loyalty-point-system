@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Accounts;
 public partial class AccountsController
 {
     [HttpPut("{id}")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("accounts.UpdateAccount")]
     public async Task<IActionResult> UpdateAccount(Guid id, [FromBody] UpdateAccountDto dto)
     {
         var systemId = _systemProvider.SystemId;

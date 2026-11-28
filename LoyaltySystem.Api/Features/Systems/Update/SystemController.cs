@@ -7,7 +7,7 @@ namespace LoyaltySystem.Api.Features.Systems;
 public partial class SystemController
 {
     [HttpPut("{systemId}")]
-    [RequireAdminRole(AdminRoles.Admin)]
+    [RequirePermission("systems.UpdateSystem")]
     public async Task<IActionResult> UpdateSystem(string systemId, [FromBody] UpdateSystemRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.DisplayName))

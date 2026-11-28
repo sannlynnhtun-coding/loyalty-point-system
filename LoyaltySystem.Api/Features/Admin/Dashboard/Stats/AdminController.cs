@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpGet("stats")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("admin.GetDashboardStats")]
     public async Task<IActionResult> GetDashboardStats()
     {
         var systemId = _systemProvider.SystemId;

@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Accounts;
 public partial class AccountsController
 {
     [HttpPost]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("accounts.CreateAccount")]
     public async Task<IActionResult> CreateAccount([FromBody] CreateAccountDto dto)
     {
         var systemId = _systemProvider.SystemId;

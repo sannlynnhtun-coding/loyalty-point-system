@@ -1,5 +1,5 @@
 @page "/redemptions"
-@attribute [Authorize]
+@attribute [Authorize(Policy = "admin.GetPendingRedemptions")]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState

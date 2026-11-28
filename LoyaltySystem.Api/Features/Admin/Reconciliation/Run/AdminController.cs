@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPost("reconcile")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("admin.RunReconciliation")]
     public async Task<IActionResult> RunReconciliation([FromQuery] string? systemId, [FromQuery] bool autoRepair = false)
     {
         systemId ??= _systemProvider.SystemId;

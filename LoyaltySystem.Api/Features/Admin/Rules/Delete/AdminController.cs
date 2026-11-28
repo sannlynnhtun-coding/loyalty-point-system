@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpDelete("rules/{id}")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("admin.DeleteRule")]
     public async Task<IActionResult> DeleteRule(int id)
     {
         var systemId = _systemProvider.SystemId;

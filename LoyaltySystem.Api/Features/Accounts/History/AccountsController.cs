@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Accounts;
 public partial class AccountsController
 {
     [HttpGet("{id}/history")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("accounts.GetAccountHistory")]
     public async Task<IActionResult> GetAccountHistory(string id)
     {
         var systemId = _systemProvider.SystemId;

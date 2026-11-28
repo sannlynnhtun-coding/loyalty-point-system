@@ -7,7 +7,7 @@ namespace LoyaltySystem.Api.Features.Systems;
 public partial class SystemController
 {
     [HttpDelete("{systemId}")]
-    [RequireAdminRole(AdminRoles.Admin)]
+    [RequirePermission("systems.DeleteSystem")]
     public async Task<IActionResult> DeleteSystem(string systemId)
     {
         var deleted = await _systemService.DeleteSystemAsync(systemId);

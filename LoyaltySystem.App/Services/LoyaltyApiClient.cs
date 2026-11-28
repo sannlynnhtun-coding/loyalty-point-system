@@ -25,9 +25,10 @@ public class LoyaltyApiClient
         return await response.Content.ReadFromJsonAsync<AdminSessionDto>();
     }
 
-    public async Task<AdminMeResponse?> GetAdminMeAsync()
+    public async Task<AdminMeResponse?> GetAdminMeAsync(string? token = null)
     {
         var request = CreateRequest(HttpMethod.Get, "api/v1/admin/auth/me", admin: true);
+        if (token != null) request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         var response = await _http.SendAsync(request);
         if (!response.IsSuccessStatusCode)
         {
@@ -586,7 +587,7 @@ public class LoyaltyApiClient
             var token = _httpContextAccessor.HttpContext?.User?.FindFirst("admin_token")?.Value;
             if (!string.IsNullOrWhiteSpace(token))
             {
-                request.Headers.Add("x-admin-token", token);
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
             }
         }
 
@@ -624,6 +625,7 @@ public class AdminLoginRequest
 
 public class AdminSessionDto
 {
+    public List<string> Permissions { get; set; } = [];
     public Guid UserId { get; set; }
     public string Username { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
@@ -633,6 +635,7 @@ public class AdminSessionDto
 
 public class AdminMeResponse
 {
+    public List<string> Permissions { get; set; } = [];
     public Guid UserId { get; set; }
     public string Username { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;

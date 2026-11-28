@@ -1,6 +1,7 @@
-using System.Text.Json;
-using Microsoft.AspNetCore.DataProtection;
-
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using Microsoft.IdentityModel.Tokens;
 namespace LoyaltySystem.Api.Features.Admin;
 
 public interface IAdminTokenService
@@ -8,71 +9,63 @@ public interface IAdminTokenService
     string CreateToken(Guid userId, string username, string role, TimeSpan expiresIn);
     bool TryValidateToken(string token, out AdminTokenPayload? payload);
 }
-
 public class AdminTokenPayload
 {
     public Guid UserId { get; set; }
-    public string Username { get; set; } = string.Empty;
-    public string Role { get; set; } = string.Empty;
+    public string Username { get; set; } = "";
+    public string Role { get; set; } = "";
     public DateTime ExpiresAtUtc { get; set; }
 }
-
-public class AdminTokenService : IAdminTokenService
+public sealed class AdminTokenService : IAdminTokenService
 {
-    private const string ProtectorPurpose = "LoyaltySystem.AdminToken.v1";
-    private readonly IDataProtector _protector;
-
-    public AdminTokenService(IDataProtectionProvider dataProtectionProvider)
+    private readonly SymmetricSecurityKey _key;
+    private readonly string _issuer;
+    private readonly string _audience;
+    public AdminTokenService(IConfiguration config, IWebHostEnvironment environment)
     {
-        _protector = dataProtectionProvider.CreateProtector(ProtectorPurpose);
+        _issuer = config["Jwt:Issuer"] ?? "LoyaltySystem.Api";
+        _audience = config["Jwt:Audience"] ?? "LoyaltySystem.Admin";
+        var configured = config["Jwt:Key"];
+        byte[] key;
+        if (!string.IsNullOrWhiteSpace(configured)) key = System.Text.Encoding.UTF8.GetBytes(configured);
+        else
+        {
+            var directory = config["DataProtection:KeyRingPath"] ?? "data-protection-keys";
+            if (!Path.IsPathRooted(directory)) directory = Path.Combine(environment.ContentRootPath, directory);
+            Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, "admin-jwt.key");
+            if (!File.Exists(path))
+            {
+                using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                stream.Write(RandomNumberGenerator.GetBytes(64));
+            }
+            key = File.ReadAllBytes(path);
+        }
+        if (key.Length < 32) throw new InvalidOperationException("Jwt:Key must be at least 32 bytes.");
+        _key = new SymmetricSecurityKey(key);
     }
-
     public string CreateToken(Guid userId, string username, string role, TimeSpan expiresIn)
     {
-        var payload = new AdminTokenPayload
-        {
-            UserId = userId,
-            Username = username,
-            Role = role,
-            ExpiresAtUtc = DateTime.UtcNow.Add(expiresIn)
-        };
-
-        var raw = JsonSerializer.Serialize(payload);
-        return _protector.Protect(raw);
+        var token = new JwtSecurityToken(_issuer, _audience,
+            [new Claim(ClaimTypes.NameIdentifier, userId.ToString()), new Claim(ClaimTypes.Name, username), new Claim(ClaimTypes.Role, role)],
+            notBefore: DateTime.UtcNow, expires: DateTime.UtcNow.Add(expiresIn),
+            signingCredentials: new SigningCredentials(_key, SecurityAlgorithms.HmacSha256));
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
-
     public bool TryValidateToken(string token, out AdminTokenPayload? payload)
     {
         payload = null;
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            return false;
-        }
-
         try
         {
-            var json = _protector.Unprotect(token);
-            payload = JsonSerializer.Deserialize<AdminTokenPayload>(json);
-            if (payload == null)
-            {
-                return false;
-            }
-
-            if (payload.ExpiresAtUtc <= DateTime.UtcNow)
-            {
-                return false;
-            }
-
-            if (!AdminRoles.IsValid(payload.Role))
-            {
-                return false;
-            }
-
+            var principal = new JwtSecurityTokenHandler().ValidateToken(token, new TokenValidationParameters {
+                ValidateIssuerSigningKey = true, IssuerSigningKey = _key,
+                ValidateIssuer = true, ValidIssuer = _issuer, ValidateAudience = true, ValidAudience = _audience,
+                ValidateLifetime = true, ClockSkew = TimeSpan.Zero, ValidAlgorithms = [SecurityAlgorithms.HmacSha256]
+            }, out var validated);
+            if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return false;
+            payload = new AdminTokenPayload { UserId = id, Username = principal.Identity?.Name ?? "", Role = principal.FindFirstValue(ClaimTypes.Role) ?? "", ExpiresAtUtc = validated.ValidTo };
             return true;
         }
-        catch
-        {
-            return false;
-        }
+        catch (Exception ex) when (ex is SecurityTokenException or ArgumentException) { return false; }
     }
 }

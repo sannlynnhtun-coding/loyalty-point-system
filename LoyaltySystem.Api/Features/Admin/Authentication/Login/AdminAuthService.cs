@@ -17,7 +17,7 @@ public partial class AdminAuthService
         var user = await _dbContext.AdminUsers
             .FirstOrDefaultAsync(x => x.Username == normalizedUsername && x.IsActive);
 
-        if (user == null || !AdminRoles.IsValid(user.Role))
+        if (user == null || !await _dbContext.AdminRoles.AnyAsync(r => r.Name == user.Role))
         {
             return null;
         }
@@ -39,6 +39,7 @@ public partial class AdminAuthService
             UserId = user.Id,
             Username = user.Username,
             Role = user.Role,
+            Permissions = await _dbContext.AdminRolePermissions.Where(p => p.RoleName == user.Role).Select(p => p.PermissionName).ToListAsync(),
             Token = token,
             ExpiresAtUtc = DateTime.UtcNow.AddHours(8)
         };

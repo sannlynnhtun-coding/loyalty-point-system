@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Rewards;
 public partial class RewardsController
 {
     [HttpGet]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("rewards.GetRewards")]
     public async Task<IActionResult> GetRewards([FromQuery] RewardSearchFilterDto filter)
     {
         filter.SystemId ??= _systemProvider.SystemId;

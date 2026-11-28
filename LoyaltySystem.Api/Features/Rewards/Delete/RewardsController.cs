@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Rewards;
 public partial class RewardsController
 {
     [HttpDelete("{id}")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("rewards.DeleteReward")]
     public async Task<IActionResult> DeleteReward(Guid id)
     {
         var systemId = _systemProvider.SystemId;

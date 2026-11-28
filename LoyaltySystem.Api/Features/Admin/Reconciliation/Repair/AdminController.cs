@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPost("reconcile/repair")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("admin.RepairBalances")]
     public async Task<IActionResult> RepairBalances([FromQuery] string? systemId = null)
     {
         systemId ??= _systemProvider.SystemId;

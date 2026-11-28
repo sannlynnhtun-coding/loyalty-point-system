@@ -7,7 +7,7 @@ namespace LoyaltySystem.Api.Features.Systems;
 public partial class SystemController
 {
     [HttpPost]
-    [RequireAdminRole(AdminRoles.Admin)]
+    [RequirePermission("systems.CreateSystem")]
     public async Task<IActionResult> CreateSystem([FromBody] CreateSystemRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.SystemId) || string.IsNullOrWhiteSpace(request.DisplayName))
@@ -19,6 +19,11 @@ public partial class SystemController
         if (newSystem == null)
         {
             return Conflict($"System with ID '{request.SystemId}' already exists.");
+        }
+        if (!(_principalAccessor.Current?.Permissions.Contains("systems.ViewCredentials") ?? false))
+        {
+            newSystem.ApiKey = null;
+            newSystem.Password = null;
         }
         return Ok(newSystem);
     }

@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPost("rewards/{id:guid}/stock-adjustments")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("admin.AdjustRewardStock")]
     public async Task<IActionResult> AdjustRewardStock(Guid id, [FromBody] RewardStockAdjustmentRequest request)
     {
         try

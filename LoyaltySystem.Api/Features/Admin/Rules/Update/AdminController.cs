@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPut("rules/{id}")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("admin.UpdateRule")]
     public async Task<IActionResult> UpdateRule(int id, [FromBody] UpdateRuleDto dto)
     {
         var systemId = _systemProvider.SystemId;

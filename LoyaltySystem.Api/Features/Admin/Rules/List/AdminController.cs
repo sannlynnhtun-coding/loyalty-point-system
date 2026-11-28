@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpGet("rules")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("admin.GetRules")]
     public async Task<IActionResult> GetRules()
     {
         var systemId = _systemProvider.SystemId;
@@ -15,7 +15,7 @@ public partial class AdminController
     }
 
     [HttpGet("rules/paged")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("admin.GetRulesPaged")]
     public async Task<IActionResult> GetRulesPaged([FromQuery] RuleSearchFilterDto filter)
     {
         filter.SystemId ??= _systemProvider.SystemId;

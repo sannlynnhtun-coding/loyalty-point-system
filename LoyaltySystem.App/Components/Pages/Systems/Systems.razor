@@ -1,5 +1,5 @@
 @page "/systems"
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Policy = "systems.GetSystemsPaged")]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
@@ -345,7 +345,7 @@
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var role = authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-        canRotateApiKey = role == "Admin";
+        canRotateApiKey = (await ApiClient.GetAdminMeAsync())?.Permissions.Contains("admin.RotateApiKey") == true;
         await LoadSystems();
     }
 

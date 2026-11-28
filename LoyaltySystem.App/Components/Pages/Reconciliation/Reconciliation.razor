@@ -1,5 +1,5 @@
 @page "/reconciliation"
-@attribute [Authorize]
+@attribute [Authorize(Policy = "admin.CheckBalances")]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState

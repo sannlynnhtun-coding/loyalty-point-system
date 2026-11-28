@@ -7,6 +7,15 @@ public class SystemIdHeaderFilter : IOperationFilter
 {
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
+        var needsAdmin = context.MethodInfo.GetCustomAttributes(typeof(RequirePermissionAttribute), true).Length > 0
+            || context.MethodInfo.DeclaringType?.GetCustomAttributes(typeof(RequirePermissionAttribute), true).Length > 0
+            || context.MethodInfo.Name is "Me" or "Logout";
+        if (needsAdmin)
+        {
+            operation.Security = [new OpenApiSecurityRequirement {
+                [new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } }] = Array.Empty<string>()
+            }];
+        }
         operation.Parameters ??= new List<OpenApiParameter>();
 
         // Check if the parameter is already defined in the method signature (e.g. via [FromHeader])

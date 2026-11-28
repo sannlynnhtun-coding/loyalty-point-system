@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpGet("redemptions/history")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("admin.GetRedemptionHistory")]
     public async Task<IActionResult> GetRedemptionHistory([FromQuery] RedemptionSearchFilterDto filter)
     {
         filter.SystemId ??= _systemProvider.SystemId;

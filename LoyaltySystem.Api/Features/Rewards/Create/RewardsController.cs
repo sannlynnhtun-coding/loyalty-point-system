@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Rewards;
 public partial class RewardsController
 {
     [HttpPost]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("rewards.CreateReward")]
     public async Task<IActionResult> CreateReward([FromBody] CreateRewardDto dto)
     {
         var systemId = _systemProvider.SystemId;

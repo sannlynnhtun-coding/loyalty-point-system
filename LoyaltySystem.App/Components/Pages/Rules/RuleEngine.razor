@@ -1,5 +1,5 @@
 @page "/rules"
-@attribute [Authorize]
+@attribute [Authorize(Policy = "admin.GetRules")]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
@@ -375,7 +375,7 @@
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
         var role = user.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-        canManageRules = role is "Manager" or "Admin";
+        canManageRules = (await ApiClient.GetAdminMeAsync())?.Permissions.Contains("admin.CreateRule") == true;
 
         SystemState.OnChange += OnSystemStateChanged;
         ResetRuleForm();

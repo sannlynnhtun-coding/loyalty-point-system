@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpGet("redemptions/pending")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("admin.GetPendingRedemptions")]
     public async Task<IActionResult> GetPendingRedemptions([FromQuery] PendingRedemptionSearchFilterDto filter)
     {
         filter.SystemId ??= _systemProvider.SystemId;

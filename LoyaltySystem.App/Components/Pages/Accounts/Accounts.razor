@@ -1,5 +1,5 @@
 @page "/accounts"
-@attribute [Authorize]
+@attribute [Authorize(Policy = "accounts.GetAccounts")]
 @using LoyaltySystem.App.Services
 @using LoyaltySystem.App.Components.Layout
 @inject LoyaltyApiClient ApiClient
@@ -424,7 +424,7 @@
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var role = authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-        canAdjustPoints = role is "Manager" or "Admin";
+        canAdjustPoints = (await ApiClient.GetAdminMeAsync())?.Permissions.Contains("admin.AdjustPoints") == true;
         SystemState.OnChange += OnSystemStateChanged;
         currentSystemId = SystemState.SelectedSystemId;
         filter.SystemId = currentSystemId;

@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPost("points/adjust")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("admin.AdjustPoints")]
     public async Task<IActionResult> AdjustPoints([FromBody] PointAdjustmentRequest request)
     {
         try

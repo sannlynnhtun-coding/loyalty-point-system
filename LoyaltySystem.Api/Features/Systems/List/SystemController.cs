@@ -7,11 +7,11 @@ namespace LoyaltySystem.Api.Features.Systems;
 public partial class SystemController
 {
     [HttpGet]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("systems.GetSystems")]
     public async Task<IActionResult> GetSystems()
     {
         var systems = await _systemService.GetSystemsAsync();
-        if (!AdminRoles.HasRequiredRole(_principalAccessor.Current?.Role ?? string.Empty, AdminRoles.Admin))
+        if (!(_principalAccessor.Current?.Permissions.Contains("systems.ViewCredentials") ?? false))
         {
             foreach (var system in systems)
             {
@@ -24,10 +24,14 @@ public partial class SystemController
     }
 
     [HttpGet("paged")]
-    [RequireAdminRole(AdminRoles.Admin)]
+    [RequirePermission("systems.GetSystemsPaged")]
     public async Task<IActionResult> GetSystemsPaged([FromQuery] SystemSearchFilterDto filter)
     {
         var result = await _systemService.GetSystemsPagedAsync(filter);
+        if (!(_principalAccessor.Current?.Permissions.Contains("systems.ViewCredentials") ?? false))
+        {
+            foreach (var system in result.Items) { system.ApiKey = null; system.Password = null; }
+        }
         return Ok(result);
     }
 }

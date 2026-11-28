@@ -355,3 +355,25 @@ The Blazor app calls the API using `ApiBaseAddress`.
 - Reward claim statuses: `Pending`, `Fulfilled`, `Cancelled`.
 - Rule statuses: `Draft`, `Published`, `Archived`.
 - Public integration APIs keep existing behavior and route contracts.
+
+
+## Dynamic admin RBAC
+
+The Blazor admin application keeps cookie authentication and applies permission policies adapted from the MVC reference project. The API issues HS256 JWTs and accepts `Authorization: Bearer <token>` (`x-admin-token` also accepts the new JWT for existing clients). Integration API keys continue to authenticate public integration endpoints.
+
+Before starting the updated application, run `artifacts/db/20261004_dynamic_rbac.sql` against the loyalty database after the existing schema/seed scripts. It adds roles, permissions and role grants, preserving existing Staff/Manager/Admin access. Rerunning this migration does not restore revoked grants. Existing protected-token sessions must log in again.
+
+Permissions are named for actions, such as `admin.AdjustPoints`, `rewards.CreateReward`, and `systems.ViewCredentials`. The API reads the active user's current role and grants on every request; changes apply without issuing another JWT. Page policies and navigation query the API for current permissions. Buttons refresh their permission state when pages initialize; the API always enforces the current grant.
+
+Use these endpoints with an Admin JWT (or a role granted `rbac.Manage`):
+
+- `GET /api/v1/admin/rbac`: roles, permission catalog, grants and user assignments.
+- `POST /api/v1/admin/rbac/roles`: `{ "name": "Auditor" }`.
+- `PUT /api/v1/admin/rbac/roles/Auditor/permissions`: `{ "permissions": ["admin.SearchLedger", "systems.GetSystems"] }` replaces that role's grants.
+- `PUT /api/v1/admin/rbac/users/{userId}/role`: `{ "name": "Auditor" }`.
+
+Grant `systems.ViewCredentials` explicitly when a role should see system API keys/passwords. A role has no inherited access. Keep at least one active user with `rbac.Manage` to administer permissions.
+
+Configure `Jwt:Key` with a secret of at least 32 UTF-8 bytes, plus optional `Jwt:Issuer` and `Jwt:Audience`. When no key is configured, the API creates a random signing key in the configured DataProtection key directory and reuses it after restarts. Protect that directory and share signing material across API replicas. Never commit signing keys. JWT sessions expire after eight hours.
+
+Run `dotnet run --project tests/LoyaltySystem.SecurityChecks` for the JWT and permission enforcement regression checks.

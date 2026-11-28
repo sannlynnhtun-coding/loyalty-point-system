@@ -1,5 +1,5 @@
 @page "/sandbox"
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Policy = "sandbox.Use")]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 

@@ -2,7 +2,14 @@
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
             <NotAuthorized>
-                <LoyaltySystem.App.Components.Auth.RedirectToLogin />
+                @if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    <p role="alert">You do not have permission to view this page.</p>
+                }
+                else
+                {
+                    <LoyaltySystem.App.Components.Auth.RedirectToLogin />
+                }
             </NotAuthorized>
         </AuthorizeRouteView>
         @* <FocusOnNavigate RouteData="routeData" Selector="h1" /> *@

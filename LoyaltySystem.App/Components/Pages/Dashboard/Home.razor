@@ -1,5 +1,5 @@
-﻿@page "/"
-@attribute [Authorize]
+@page "/"
+@attribute [Authorize(Policy = "admin.GetDashboardStats")]
 @using LoyaltySystem.App.Services
 @using System.Globalization
 @using System.Text

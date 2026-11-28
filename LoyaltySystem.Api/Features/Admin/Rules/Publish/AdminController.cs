@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPost("rules/{id}/publish")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("admin.PublishRule")]
     public async Task<IActionResult> PublishRule(int id)
     {
         try

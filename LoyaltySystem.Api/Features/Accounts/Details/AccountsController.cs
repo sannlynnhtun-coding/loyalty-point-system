@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Accounts;
 public partial class AccountsController
 {
     [HttpGet("{id}")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("accounts.GetAccountById")]
     public async Task<IActionResult> GetAccountById(Guid id)
     {
         var systemId = _systemProvider.SystemId;

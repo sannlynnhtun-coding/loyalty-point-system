@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Accounts;
 public partial class AccountsController
 {
     [HttpGet]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("accounts.GetAccounts")]
     public async Task<IActionResult> GetAccounts([FromQuery] AccountSearchFilterDto filter)
     {
         filter.SystemId ??= _systemProvider.SystemId;

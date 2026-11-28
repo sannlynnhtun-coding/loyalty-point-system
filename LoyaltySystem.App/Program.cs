@@ -25,6 +25,21 @@ builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(d
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var api = context.HttpContext.RequestServices.GetRequiredService<LoyaltySystem.App.Services.LoyaltyApiClient>();
+            var session = await api.GetAdminMeAsync(context.Principal?.FindFirst("admin_token")?.Value);
+            if (session == null)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+            var identity = (ClaimsIdentity)context.Principal!.Identity!;
+            foreach (var claim in identity.FindAll(ClaimTypes.Role).Concat(identity.FindAll("permission")).ToList()) identity.RemoveClaim(claim);
+            identity.AddClaim(new Claim(ClaimTypes.Role, session.Role));
+            identity.AddClaims(session.Permissions.Select(p => new Claim("permission", p)));
+        };
         options.Cookie.Name = "LoyaltyAdmin.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
@@ -33,7 +48,52 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.SlidingExpiration = false;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
-builder.Services.AddAuthorization();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, LoyaltySystem.App.Services.PermissionAuthorizationHandler>();
+builder.Services.AddAuthorization(options => {
+    options.AddPolicy("accounts.CreateAccount", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("accounts.CreateAccount")));
+    options.AddPolicy("accounts.DeleteAccount", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("accounts.DeleteAccount")));
+    options.AddPolicy("accounts.GetAccountById", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("accounts.GetAccountById")));
+    options.AddPolicy("accounts.GetAccountHistory", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("accounts.GetAccountHistory")));
+    options.AddPolicy("accounts.GetAccounts", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("accounts.GetAccounts")));
+    options.AddPolicy("accounts.GetAccounts", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("accounts.GetAccounts")));
+    options.AddPolicy("accounts.UpdateAccount", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("accounts.UpdateAccount")));
+    options.AddPolicy("admin.AdjustPoints", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.AdjustPoints")));
+    options.AddPolicy("admin.AdjustRewardStock", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.AdjustRewardStock")));
+    options.AddPolicy("admin.CheckBalances", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.CheckBalances")));
+    options.AddPolicy("admin.CreateRule", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.CreateRule")));
+    options.AddPolicy("admin.DeleteRule", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.DeleteRule")));
+    options.AddPolicy("admin.GetDailyReport", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.GetDailyReport")));
+    options.AddPolicy("admin.GetDashboardInsights", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.GetDashboardInsights")));
+    options.AddPolicy("admin.GetDashboardStats", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.GetDashboardStats")));
+    options.AddPolicy("admin.GetPendingRedemptions", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.GetPendingRedemptions")));
+    options.AddPolicy("admin.GetRedemptionHistory", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.GetRedemptionHistory")));
+    options.AddPolicy("admin.GetRules", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.GetRules")));
+    options.AddPolicy("admin.GetRulesPaged", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.GetRulesPaged")));
+    options.AddPolicy("admin.Logout", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.Logout")));
+    options.AddPolicy("admin.Me", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.Me")));
+    options.AddPolicy("admin.PublishRule", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.PublishRule")));
+    options.AddPolicy("admin.QuickLookup", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.QuickLookup")));
+    options.AddPolicy("admin.RepairBalances", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.RepairBalances")));
+    options.AddPolicy("admin.RotateApiKey", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.RotateApiKey")));
+    options.AddPolicy("admin.RunReconciliation", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.RunReconciliation")));
+    options.AddPolicy("admin.SearchLedger", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.SearchLedger")));
+    options.AddPolicy("admin.SearchLedgerPaged", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.SearchLedgerPaged")));
+    options.AddPolicy("admin.UpdateRedemptionStatus", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.UpdateRedemptionStatus")));
+    options.AddPolicy("admin.UpdateRule", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("admin.UpdateRule")));
+    options.AddPolicy("rewards.CreateReward", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("rewards.CreateReward")));
+    options.AddPolicy("rewards.DeleteReward", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("rewards.DeleteReward")));
+    options.AddPolicy("rewards.GetRewardById", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("rewards.GetRewardById")));
+    options.AddPolicy("rewards.GetRewards", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("rewards.GetRewards")));
+    options.AddPolicy("rewards.GetRewards", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("rewards.GetRewards")));
+    options.AddPolicy("rewards.UpdateReward", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("rewards.UpdateReward")));
+    options.AddPolicy("sandbox.Use", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("sandbox.Use")));
+    options.AddPolicy("systems.CreateSystem", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("systems.CreateSystem")));
+    options.AddPolicy("systems.DeleteSystem", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("systems.DeleteSystem")));
+    options.AddPolicy("systems.GetSystems", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("systems.GetSystems")));
+    options.AddPolicy("systems.GetSystemsPaged", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("systems.GetSystemsPaged")));
+    options.AddPolicy("systems.UpdateSystem", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("systems.UpdateSystem")));
+    options.AddPolicy("systems.ViewCredentials", policy => policy.RequireAuthenticatedUser().AddRequirements(new LoyaltySystem.App.Services.PermissionRequirement("systems.ViewCredentials")));
+});
 
 // Register the typed API Client
 builder.Services.AddHttpClient<LoyaltySystem.App.Services.LoyaltyApiClient>(client => 
@@ -57,9 +117,9 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
-app.UseAntiforgery();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAntiforgery();
 
 app.MapPost("/auth/login", async (HttpContext httpContext, LoyaltySystem.App.Services.LoyaltyApiClient apiClient) =>
 {
@@ -93,6 +153,7 @@ app.MapPost("/auth/login", async (HttpContext httpContext, LoyaltySystem.App.Ser
         new("admin_token_exp", session.ExpiresAtUtc.ToString("O"))
     };
 
+    claims.AddRange(session.Permissions.Select(p => new Claim("permission", p)));
     var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
     var principal = new ClaimsPrincipal(identity);
 

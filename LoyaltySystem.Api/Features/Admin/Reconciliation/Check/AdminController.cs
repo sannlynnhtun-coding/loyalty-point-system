@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPost("reconcile/check")]
-    [RequireAdminRole(AdminRoles.Staff)]
+    [RequirePermission("admin.CheckBalances")]
     public async Task<IActionResult> CheckBalances([FromQuery] string? systemId = null)
     {
         systemId ??= _systemProvider.SystemId;

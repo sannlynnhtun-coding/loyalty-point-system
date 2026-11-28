@@ -6,7 +6,7 @@ namespace LoyaltySystem.Api.Features.Admin;
 public partial class AdminController
 {
     [HttpPost("systems/{systemId}/rotate-api-key")]
-    [RequireAdminRole(AdminRoles.Admin)]
+    [RequirePermission("admin.RotateApiKey")]
     public async Task<IActionResult> RotateApiKey(string systemId)
     {
         var result = await _adminService.RotateApiKeyAsync(systemId);

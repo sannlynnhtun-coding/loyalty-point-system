@@ -8,7 +8,7 @@ namespace LoyaltySystem.Api.Features.Rewards;
 public partial class RewardsController
 {
     [HttpPut("{id}")]
-    [RequireAdminRole(AdminRoles.Manager)]
+    [RequirePermission("rewards.UpdateReward")]
     public async Task<IActionResult> UpdateReward(Guid id, [FromBody] UpdateRewardDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Name) || dto.PointCost <= 0)

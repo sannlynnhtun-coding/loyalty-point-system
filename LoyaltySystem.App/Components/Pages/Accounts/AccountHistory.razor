@@ -1,5 +1,5 @@
 @page "/accounts/{AccountId:guid}/history"
-@attribute [Authorize]
+@attribute [Authorize(Policy = "accounts.GetAccountHistory")]
 @using LoyaltySystem.App.Services
 @inject LoyaltyApiClient ApiClient
 @inject SystemStateService SystemState
