@@ -5,7 +5,9 @@ module.exports = {
     "./LoyaltySystem.App/**/*.razor",
     "./LoyaltySystem.App/**/*.cshtml",
     "./LoyaltySystem.App/**/*.html",
-    "./LoyaltySystem.App/**/*.js"
+    "./LoyaltySystem.App/**/*.js",
+    "!./LoyaltySystem.App/**/obj/**",
+    "!./LoyaltySystem.App/**/bin/**"
   ],
   theme: {
     container: {
