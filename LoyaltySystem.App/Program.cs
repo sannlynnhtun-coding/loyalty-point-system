@@ -1,3 +1,4 @@
+using LoyaltySystem.Api;
 using LoyaltySystem.App.Components;
 using LoyaltySystem.Configuration;
 using Microsoft.AspNetCore.DataProtection;
@@ -9,6 +10,34 @@ using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddStageConfig(args);
+
+#region Host the API in the same process for the local demo
+
+ApiDatabaseSettings? demoDatabase = null;
+Uri? demoApiAddress = null;
+
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Demo:Enabled"))
+{
+    var demoUrl = builder.Configuration["urls"] ?? "http://localhost:11300";
+    if (!Uri.TryCreate(demoUrl, UriKind.Absolute, out demoApiAddress)
+        || demoApiAddress.Scheme != Uri.UriSchemeHttp
+        || !demoApiAddress.IsLoopback
+        || demoUrl.Contains(';'))
+    {
+        throw new InvalidOperationException("The demo requires one loopback HTTP address.");
+    }
+
+    if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection"))
+        || !string.IsNullOrWhiteSpace(builder.Configuration["Database:Provider"]))
+    {
+        throw new InvalidOperationException("Use the external API launch profile when a database is configured.");
+    }
+
+    builder.WebHost.UseUrls(demoUrl);
+    demoDatabase = builder.AddLoyaltyApi();
+}
+
+#endregion
 
 // Add services to the container.
 
@@ -104,12 +133,15 @@ builder.Services.AddAuthorization(options => {
 builder.Services.AddHttpClient<LoyaltySystem.App.Services.LoyaltyApiClient>(client => 
 {
     var apiBaseAddress = builder.Configuration["ApiBaseAddress"] ?? "https://localhost:7176/";
-    client.BaseAddress = new Uri(apiBaseAddress);
+    client.BaseAddress = demoApiAddress ?? new Uri(apiBaseAddress);
 });
 
 builder.Services.AddScoped<LoyaltySystem.App.Services.SystemStateService>();
 
 var app = builder.Build();
+
+if (demoDatabase is not null)
+    await app.InitializeLoyaltyApi(demoDatabase);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -125,6 +157,9 @@ app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
+
+if (demoDatabase is not null)
+    app.MapLoyaltyApi();
 
 app.MapPost("/auth/login", async (HttpContext httpContext, LoyaltySystem.App.Services.LoyaltyApiClient apiClient) =>
 {

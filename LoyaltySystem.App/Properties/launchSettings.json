@@ -9,16 +9,17 @@
       }
     },
     "profiles": {
-      "http": {
+      "demo": {
         "commandName": "Project",
         "dotnetRunMessages": true,
         "launchBrowser": true,
         "applicationUrl": "http://localhost:11300",
         "environmentVariables": {
-          "ASPNETCORE_ENVIRONMENT": "Development"
+          "ASPNETCORE_ENVIRONMENT": "Development",
+          "Demo__Enabled": "true"
         }
       },
-      "https": {
+      "external-api": {
         "commandName": "Project",
         "dotnetRunMessages": true,
         "launchBrowser": true,

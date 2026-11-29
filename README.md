@@ -6,22 +6,22 @@ The product is designed for non-technical office users. The admin UI focuses on 
 
 ## Run the demo
 
-Install the .NET 8 SDK (8.0.4xx or newer), then run this from the repository root in PowerShell:
+Install the .NET 8 SDK (8.0.4xx or newer), then run this from the repository root:
 
-```powershell
-./run-demo.ps1
+```sh
+dotnet run --project LoyaltySystem.App
 ```
 
-Open the [admin portal](http://127.0.0.1:11300) and sign in with the local demo account.
+Open the [admin portal](http://localhost:11300) and sign in with the local demo account.
 
 | Field | Value |
 | --- | --- |
 | Admin username | `loyalty_admin` |
 | Admin password | `Admin@12345!` |
 
-Choose **Demo Coffee Shop** to explore six fictional customers, recent purchases, and five rewards, including low-stock and sold-out items. Open **Reward Claims** to see pending pickups and a history of fulfilled and cancelled claims. Open a customerâ€™s **Point History** to see purchases, deductions, and a cancellation refund. Use **Sandbox** to send a purchase event for `demo-customer` with event key `PURCHASE`. [Swagger](http://127.0.0.1:11200/swagger) shows the API.
+Choose **Demo Coffee Shop** to explore six fictional customers, recent purchases, and five rewards, including low-stock and sold-out items. Open **Reward Claims** to see pending pickups and a history of fulfilled and cancelled claims. Open a customerâ€™s **Point History** to see purchases, deductions, and a cancellation refund. Use **Sandbox** to send a purchase event for `demo-customer` with event key `PURCHASE`. [Swagger](http://localhost:11300/swagger) shows the API.
 
-The launcher starts the API and portal on loopback. At startup the API creates the local Turso file at `LoyaltySystem.Api/data/loyalty.db` if needed. The C# startup seeder creates the demo shop, customers, rewards, and claims when there are no loyalty systems. The database file is generated locally and ignored by Git. Data persists between runs. To try an updated seed with an existing demo install, stop both services and move the local `LoyaltySystem.Api/data/` folder aside before restarting. Press Ctrl+C to stop both services. The first build restores NuGet packages. The demo uses the checked-in CSS and requires no Node.js, MySQL server, or Turso Cloud account.
+The default launch profile serves the API and portal from the same .NET process on loopback. At startup the API creates the local Turso file at `LoyaltySystem.App/data/loyalty.db` if needed. The C# startup seeder creates the demo shop, customers, rewards, and claims when there are no loyalty systems. The database file is generated locally and ignored by Git. Data persists between runs. To try an updated seed with an existing demo install, stop the app and move the local `LoyaltySystem.App/data/` folder aside before restarting. Press Ctrl+C to stop the app. The first build restores NuGet packages. The demo uses the checked-in CSS and requires no Node.js, MySQL server, or Turso Cloud account.
 
 ## Project Overview
 
@@ -327,7 +327,7 @@ Set `ConnectionStrings__DefaultConnection` in the API environment to use a separ
 
 For existing MySQL installations, set `Database__Provider=MySql` and supply the connection string through `ConnectionStrings__DefaultConnection`. The existing MySQL setup and upgrade scripts are under `LoyaltySystem.Database/Sql`.
 
-Set `ApiBaseAddress` in the portal environment if the API address differs from the value under `Config`.
+For separate development hosts, start `LoyaltySystem.Api` and run the portal with `dotnet run --project LoyaltySystem.App --launch-profile external-api`. Set `ApiBaseAddress` in the portal environment if the API address differs from the value under `Config`.
 
 ## Local Development
 

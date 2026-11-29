@@ -1,5 +1,15 @@
 [
   {
+    "Name": "Local Demo",
+    "Projects": [
+      {
+        "Path": "LoyaltySystem.App\\LoyaltySystem.App.csproj",
+        "Action": "Start",
+        "DebugTarget": "demo"
+      }
+    ]
+  },
+  {
     "Name": "App + API",
     "Projects": [
       {
@@ -10,7 +20,7 @@
       {
         "Path": "LoyaltySystem.App\\LoyaltySystem.App.csproj",
         "Action": "Start",
-        "DebugTarget": "https"
+        "DebugTarget": "external-api"
       }
     ]
   }

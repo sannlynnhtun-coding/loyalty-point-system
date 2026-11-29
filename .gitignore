@@ -377,3 +377,4 @@ FodyWeavers.xsd
 
 # Embedded Turso database and journal files
 /LoyaltySystem.Api/data/
+/LoyaltySystem.App/data/
