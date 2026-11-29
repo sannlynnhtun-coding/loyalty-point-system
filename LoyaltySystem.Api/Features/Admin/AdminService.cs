@@ -17,7 +17,14 @@ public interface IAdminService
     Task<bool> UpdateRuleAsync(int ruleId, string systemId, UpdateRuleDto dto);
     Task<PagedResult<AdminRedemptionDto>> GetPendingRedemptionsPagedAsync(PendingRedemptionSearchFilterDto filter);
     Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter);
-    Task<bool> UpdateRedemptionStatusAsync(Guid id, string systemId, string newStatus, string handledBy, string? staffNote, string? reason);
+    Task<Result<bool>> UpdateRedemptionStatusAsync(
+        Guid id,
+        string systemId,
+        string newStatus,
+        string handledBy,
+        string? staffNote,
+        string? reason,
+        CancellationToken cancellationToken);
     Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null);
     Task<PagedResult<AdminLedgerEntryDto>> SearchLedgerPagedAsync(LedgerSearchFilterDto filter);
     Task<bool> DeleteRuleAsync(int ruleId, string systemId);
@@ -34,6 +41,7 @@ public interface IAdminService
 public partial class AdminService : IAdminService
 {
     private readonly AppDbContext _dbContext;
+    private readonly ILogger<AdminService> _logger;
     private static readonly Expression<Func<LoyaltyRule, AdminRuleDto>> RuleProjection = r => new AdminRuleDto
     {
         Id = r.Id,
@@ -52,7 +60,10 @@ public partial class AdminService : IAdminService
         SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
         ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
         RewardName = r.Reward != null ? r.Reward.Name : "",
-        PointCost = r.Reward != null ? r.Reward.PointCost : 0,
+        PointCost = r.Account!.LoyaltyLedgers
+            .Where(l => l.EventKey == "REDEEM" && l.ReferenceId == r.Id.ToString() && l.PointDelta < 0)
+            .Select(l => (int?)-l.PointDelta)
+            .FirstOrDefault() ?? (r.Reward != null ? r.Reward.PointCost : 0),
         Status = r.Status ?? "Pending",
         RedeemedAt = r.RedeemedAt,
         HandledBy = r.HandledBy,
@@ -72,9 +83,10 @@ public partial class AdminService : IAdminService
         CreatedAt = l.CreatedAt
     };
 
-    public AdminService(AppDbContext dbContext)
+    public AdminService(AppDbContext dbContext, ILogger<AdminService> logger)
     {
         _dbContext = dbContext;
+        _logger = logger;
     }
 
     private async Task ArchiveOtherPublishedRulesAsync(LoyaltyRule publishedRule)

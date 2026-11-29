@@ -134,6 +134,8 @@ await using (var read = Context())
         "Mixed SetPermissions and AssignRole requests share one lock and preserve exactly one active manager");
 }
 
+await RewardWorkflowChecks.RunAsync(() => Context(), Check, ct);
+
 sealed class LockProbe : DbCommandInterceptor
 {
     public TaskCompletionSource Attempted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

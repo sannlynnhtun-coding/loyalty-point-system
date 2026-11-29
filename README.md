@@ -201,7 +201,7 @@ Fulfill:
 Cancel:
 
 - Requires cancel reason.
-- Refunds deducted points.
+- Refunds the original points deducted for that claim, even if the reward price changes.
 - Restores reward stock.
 - Saves `CancelReason`, `HandledBy`, `HandledAt`, and optional `StaffNote`.
 - Cancelled claims cannot be changed again.
@@ -275,6 +275,12 @@ headers are required for public integration endpoints.
 4. API decreases reward stock.
 5. API creates a `Pending` reward claim.
 6. Staff handles fulfillment/cancellation from the admin portal.
+
+To make retries safe, send a stable, case-sensitive referenceId (up to 100 characters)
+for each intentional claim by the same customer. Reuse it after a timeout or a
+server error. A replay for the same reward returns the original success even if
+the claim has since closed. Reusing the reference for a different reward returns
+HTTP 409. Existing requests without a reference still create a new claim each time.
 
 ## Admin API Summary
 

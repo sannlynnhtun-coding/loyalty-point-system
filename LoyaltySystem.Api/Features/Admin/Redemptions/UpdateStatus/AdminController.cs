@@ -7,29 +7,31 @@ public partial class AdminController
 {
     [HttpPut("redemptions/{id}/status")]
     [RequirePermission("admin.UpdateRedemptionStatus")]
-    public async Task<IActionResult> UpdateRedemptionStatus(Guid id, [FromBody] UpdateRedemptionStatusRequest request)
+    public async Task<IActionResult> UpdateRedemptionStatus(
+        Guid id,
+        [FromBody] UpdateRedemptionStatusRequest request,
+        CancellationToken cancellationToken)
     {
-        try
-        {
-            var actor = GetCurrentActor();
-            var systemId = _systemProvider.SystemId;
-            if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
-            var success = await _adminService.UpdateRedemptionStatusAsync(
-                id,
-                systemId,
-                request.Status,
-                actor.Username,
-                request.StaffNote,
-                request.Reason);
+        var actor = GetCurrentActor();
+        var systemId = _systemProvider.SystemId;
+        if (string.IsNullOrWhiteSpace(systemId))
+            return BadRequest("x-system-id header is required.");
 
-            if (!success)
-            {
-                return NotFound("Reward claim not found.");
-            }
-        }
-        catch (InvalidOperationException ex)
+        var result = await _adminService.UpdateRedemptionStatusAsync(
+            id,
+            systemId,
+            request.Status,
+            actor.Username,
+            request.StaffNote,
+            request.Reason,
+            cancellationToken);
+
+        if (result.Error is { } error)
         {
-            return BadRequest(ex.Message);
+            if (error.Code == "claim_missing")
+                return NotFound(error.Message);
+
+            return BadRequest(error.Message);
         }
 
         return Ok();

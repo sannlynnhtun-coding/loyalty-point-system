@@ -16,19 +16,20 @@ public class RedemptionsController : ControllerBase
     }
 
     [HttpPost("claim")]
-    public async Task<IActionResult> ClaimReward([FromBody] RedemptionClaimRequest req)
+    public async Task<IActionResult> ClaimReward([FromBody] RedemptionClaimRequest req, CancellationToken cancellationToken)
     {
         var systemId = _systemProvider.SystemId;
         if (string.IsNullOrEmpty(systemId)) return BadRequest("x-system-id header is required.");
 
-        try
+        var result = await _redemptionService.ClaimRewardAsync(systemId, req, cancellationToken);
+        if (result.Error is { } error)
         {
-            var success = await _redemptionService.ClaimRewardAsync(systemId, req.ExternalUserId, req.RewardId, req.Notes);
-            return Ok(new { Success = success });
+            if (error.Code == "reference_conflict")
+                return Conflict(new { Error = error.Message });
+
+            return BadRequest(new { Error = error.Message });
         }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Error = ex.Message });
-        }
+
+        return Ok(new { Success = result.Value });
     }
 }

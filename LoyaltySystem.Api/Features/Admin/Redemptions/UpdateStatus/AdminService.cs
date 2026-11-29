@@ -1,67 +1,57 @@
 using System.Data;
-using System.Linq.Expressions;
-using System.Text.Json;
 using LoyaltySystem.Api.Features.Shared;
-using LoyaltySystem.Api.Infrastructure;
-using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace LoyaltySystem.Api.Features.Admin;
 
 public partial class AdminService
 {
-    public async Task<bool> UpdateRedemptionStatusAsync(Guid id, string systemId, string newStatus, string handledBy, string? staffNote, string? reason)
+    public async Task<Result<bool>> UpdateRedemptionStatusAsync(
+        Guid id,
+        string systemId,
+        string newStatus,
+        string handledBy,
+        string? staffNote,
+        string? reason,
+        CancellationToken cancellationToken)
     {
-        if (newStatus is not ("Fulfilled" or "Cancelled"))
+        #region Validate the action and load the pending claim
+
+        var validation = ValidateRedemptionStatus(newStatus, reason);
+        if (validation.Error is { } validationError)
         {
-            throw new InvalidOperationException("Reward claim can only be marked as Fulfilled or Cancelled.");
+            _logger.LogInformation("UpdateRedemptionStatusAsync rejected claim {ClaimId}. Reason: {Reason}", id, validationError.Code);
+            return Result<bool>.Failure(validationError);
         }
 
-        if (newStatus == "Cancelled" && string.IsNullOrWhiteSpace(reason))
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            cancellationToken);
+
+        var claimResult = await GetPendingRedemption(id, systemId, cancellationToken);
+        if (claimResult.Error is { } claimError)
         {
-            throw new InvalidOperationException("Cancellation reason is required.");
+            _logger.LogInformation("UpdateRedemptionStatusAsync could not handle claim {ClaimId}. Reason: {Reason}", id, claimError.Code);
+            return Result<bool>.Failure(claimError);
         }
 
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var claim = claimResult.Value;
 
-        var claim = await _dbContext.LoyaltyRedemptions
-            .Include(r => r.Account)
-            .Include(r => r.Reward)
-            .FirstOrDefaultAsync(r => r.Id == id && r.Account != null && r.Account.SystemId == systemId);
+        #endregion
 
-        if (claim == null)
-        {
-            return false;
-        }
-
-        if (!string.Equals(claim.Status, "Pending", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException("Only pending reward claims can be updated.");
-        }
+        #region Refund cancelled claims and record the outcome
 
         if (newStatus == "Cancelled")
         {
-            if (claim.Account == null || claim.Reward == null)
+            var refund = await GetRedemptionRefund(claim, cancellationToken);
+            if (refund.Error is { } refundError)
             {
-                throw new InvalidOperationException("Cannot cancel this claim because customer or reward information is missing.");
+                _logger.LogWarning("UpdateRedemptionStatusAsync could not refund claim {ClaimId}. Reason: {Reason}", id, refundError.Code);
+                return Result<bool>.Failure(refundError);
             }
 
-            claim.Account.CurrentBalance = (claim.Account.CurrentBalance ?? 0) + claim.Reward.PointCost;
-            claim.Account.UpdatedAt = DateTime.UtcNow;
-            claim.Reward.StockQuantity = (claim.Reward.StockQuantity ?? 0) + 1;
-
-            _dbContext.LoyaltyLedgers.Add(new LoyaltyLedger
-            {
-                AccountId = claim.Account.Id,
-                PointDelta = claim.Reward.PointCost,
-                EventKey = "REDEEM_CANCELLED",
-                ReferenceId = claim.Id.ToString(),
-                Description = $"Refunded points for cancelled reward claim: {claim.Reward.Name}",
-                ExpiryDate = DateTime.UtcNow.AddYears(1),
-                RemainingPoints = claim.Reward.PointCost
-            });
-
-            claim.CancelReason = reason?.Trim();
+            ApplyRedemptionRefund(claim, refund.Value, reason!);
+            _logger.LogInformation("UpdateRedemptionStatusAsync prepared a refund of {Points} for claim {ClaimId}.", refund.Value, id);
         }
 
         claim.Status = newStatus;
@@ -69,9 +59,12 @@ public partial class AdminService
         claim.HandledAt = DateTime.UtcNow;
         claim.StaffNote = string.IsNullOrWhiteSpace(staffNote) ? null : staffNote.Trim();
 
-        await _dbContext.SaveChangesAsync();
-        await transaction.CommitAsync();
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        _logger.LogInformation("UpdateRedemptionStatusAsync saved {Status} for claim {ClaimId}.", newStatus, id);
 
-        return true;
+        return Result<bool>.Success(true);
+
+        #endregion
     }
 }

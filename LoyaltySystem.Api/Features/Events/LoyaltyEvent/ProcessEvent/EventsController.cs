@@ -16,19 +16,15 @@ public class EventsController : ControllerBase
     }
 
     [HttpPost("process")]
-    public async Task<IActionResult> ProcessEvent([FromBody] EventProcessRequest req)
+    public async Task<IActionResult> ProcessEvent([FromBody] EventProcessRequest req, CancellationToken cancellationToken)
     {
         var systemId = _systemProvider.SystemId;
         if (string.IsNullOrEmpty(systemId)) return BadRequest("x-system-id header is required.");
 
-        try
-        {
-            var newBalance = await _eventService.ProcessEventAsync(systemId, req);
-            return Ok(new { CurrentBalance = newBalance });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Error = ex.Message });
-        }
+        var result = await _eventService.ProcessEventAsync(systemId, req, cancellationToken);
+        if (result.Error is { } error)
+            return BadRequest(new { Error = error.Message });
+
+        return Ok(new { CurrentBalance = result.Value });
     }
 }
