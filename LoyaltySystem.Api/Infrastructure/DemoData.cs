@@ -58,38 +58,44 @@ internal static class DemoData
 
     public static async Task SeedAsync(AppDbContext db, IPasswordHasher<AdminUser> passwordHasher)
     {
-        #region Create the default roles and demo admin once
+        #region Seed only missing demo data
 
         await using var transaction = await db.Database.BeginTransactionAsync();
         var rolesExist = await db.AdminRoles.AnyAsync();
-        if (rolesExist)
+        var systemsExist = await db.LoyaltySystems.AnyAsync();
+
+        if (rolesExist && systemsExist)
             return;
 
-        var roles = new Dictionary<string, IEnumerable<string>>
+        if (!rolesExist)
         {
-            ["Staff"] = StaffPermissions,
-            ["Manager"] = StaffPermissions.Concat(ManagerPermissions),
-            ["Admin"] = StaffPermissions.Concat(ManagerPermissions).Concat(AdminPermissions)
-        };
-        db.AdminRoles.AddRange(roles.Keys.Select(name => new AdminRole { Name = name }));
-        db.AdminPermissions.AddRange(roles["Admin"].Select(name => new AdminPermission { Name = name }));
-        db.AdminRolePermissions.AddRange(roles.SelectMany(role => role.Value.Select(permission =>
-            new AdminRolePermission { RoleName = role.Key, PermissionName = permission })));
+            var roles = new Dictionary<string, IEnumerable<string>>
+            {
+                ["Staff"] = StaffPermissions,
+                ["Manager"] = StaffPermissions.Concat(ManagerPermissions),
+                ["Admin"] = StaffPermissions.Concat(ManagerPermissions).Concat(AdminPermissions)
+            };
+            db.AdminRoles.AddRange(roles.Keys.Select(name => new AdminRole { Name = name }));
+            db.AdminPermissions.AddRange(roles["Admin"].Select(name => new AdminPermission { Name = name }));
+            db.AdminRolePermissions.AddRange(roles.SelectMany(role => role.Value.Select(permission =>
+                new AdminRolePermission { RoleName = role.Key, PermissionName = permission })));
 
-        var admin = new AdminUser
-        {
-            Username = "loyalty_admin",
-            Role = "Admin",
-            IsActive = true
-        };
-        admin.PasswordHash = passwordHasher.HashPassword(admin, "Admin@12345!");
-        db.AdminUsers.Add(admin);
+            var adminsExist = await db.AdminUsers.AnyAsync();
+            if (!adminsExist)
+            {
+                var admin = new AdminUser
+                {
+                    Username = "loyalty_admin",
+                    Role = "Admin",
+                    IsActive = true
+                };
+                admin.PasswordHash = passwordHasher.HashPassword(admin, "Admin@12345!");
+                db.AdminUsers.Add(admin);
+            }
+        }
 
-        #endregion
-
-        #region Seed a sample loyalty program and commit all demo data
-
-        db.LoyaltySystems.Add(CreateCoffeeShop(DateTime.UtcNow));
+        if (!systemsExist)
+            db.LoyaltySystems.Add(CreateCoffeeShop(DateTime.UtcNow));
 
         await db.SaveChangesAsync();
         await transaction.CommitAsync();

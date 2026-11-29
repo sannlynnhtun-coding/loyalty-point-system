@@ -12,9 +12,16 @@ Install the .NET 8 SDK (8.0.4xx or newer), then run this from the repository roo
 ./run-demo.ps1
 ```
 
-Open [the admin portal](http://127.0.0.1:11300) and sign in with username `loyalty_admin` and password `Admin@12345!`. Choose **Demo Coffee Shop** to explore six fictional customers, recent purchases, and five rewards, including low-stock and sold-out items. Open **Reward Claims** to see pending pickups and a history of fulfilled and cancelled claims. Open a customer’s **Point History** to see purchases, deductions, and a cancellation refund. Use **Sandbox** to send a purchase event for `demo-customer` with event key `PURCHASE`. [Swagger](http://127.0.0.1:11200/swagger) shows the API.
+Open the [admin portal](http://127.0.0.1:11300) and sign in with the local demo account.
 
-The launcher starts the API and portal on loopback. On first run the API creates and seeds an embedded Turso file at `LoyaltySystem.Api/data/loyalty.db`. Data persists between runs. To try an updated seed with an existing demo install, stop both services and move the local `LoyaltySystem.Api/data/` folder aside before restarting. Press Ctrl+C to stop both services. The first build restores NuGet packages. The demo uses the checked-in CSS and requires no Node.js, MySQL server, or Turso Cloud account.
+| Field | Value |
+| --- | --- |
+| Admin username | `loyalty_admin` |
+| Admin password | `Admin@12345!` |
+
+Choose **Demo Coffee Shop** to explore six fictional customers, recent purchases, and five rewards, including low-stock and sold-out items. Open **Reward Claims** to see pending pickups and a history of fulfilled and cancelled claims. Open a customerâ€™s **Point History** to see purchases, deductions, and a cancellation refund. Use **Sandbox** to send a purchase event for `demo-customer` with event key `PURCHASE`. [Swagger](http://127.0.0.1:11200/swagger) shows the API.
+
+The launcher starts the API and portal on loopback. At startup the API creates the local Turso file at `LoyaltySystem.Api/data/loyalty.db` if needed. The C# startup seeder creates the demo shop, customers, rewards, and claims when there are no loyalty systems. The database file is generated locally and ignored by Git. Data persists between runs. To try an updated seed with an existing demo install, stop both services and move the local `LoyaltySystem.Api/data/` folder aside before restarting. Press Ctrl+C to stop both services. The first build restores NuGet packages. The demo uses the checked-in CSS and requires no Node.js, MySQL server, or Turso Cloud account.
 
 ## Project Overview
 
@@ -27,7 +34,7 @@ The solution has three main projects:
 Supporting folders:
 
 - `Config`: shared environment configuration files.
-- `artifacts/db/setup` contains the MySQL schema, seed data, and combined setup script.
+- `artifacts/db/setup` contains the schema for existing MySQL workflows.
 - `artifacts/db` contains MySQL upgrades. `artifacts/db/sql-server` contains historical SQL Server scripts.
 - `docs` contains project reference notes.
 - Run `./scripts/deploy.ps1 -List` to see the IIS deployment targets.
@@ -73,14 +80,7 @@ Admin APIs under `/api/v1/admin/*` require an admin token. The Blazor app manage
 6. The app stores the session in a secure cookie.
 7. Admin API calls include `x-admin-token`.
 
-Bootstrap login:
-
-```text
-Username: loyalty_admin
-Password: Admin@12345!
-```
-
-The local demo seeds this account. Configured databases require their own users and role grants.
+The local demo creates the account listed under [Run the demo](#run-the-demo). Configured databases require their own users and role grants.
 
 ## Admin Portal Flow
 
@@ -321,7 +321,7 @@ Existing admin endpoints are still available, but protected by admin token enfor
 
 ## Database configuration
 
-The local development demo uses embedded Turso with EF Core. The Turso EF adapter is included under `LoyaltySystem.Database/Turso` from upstream v0.8.3 because that version’s EF package is unavailable on NuGet. [Turso .NET bindings](https://github.com/tursodatabase/turso/tree/v0.8.3/bindings/dotnet)
+The local development demo uses embedded Turso with EF Core. The Turso EF adapter is included under `LoyaltySystem.Database/Turso` from upstream v0.8.3 because that versionâ€™s EF package is unavailable on NuGet. [Turso .NET bindings](https://github.com/tursodatabase/turso/tree/v0.8.3/bindings/dotnet)
 
 Set `ConnectionStrings__DefaultConnection` in the API environment to use a separate Turso file. Use an absolute path, for example `Data Source=C:/data/loyalty.db;Foreign Keys=True`. The API creates the schema in an empty Turso database. Automatic demo seeding is limited to Development with no connection string. The demo does not import existing MySQL data.
 
@@ -356,7 +356,7 @@ With a .NET SDK that supports `.slnx`, build the solution with `dotnet build Loy
 
 The Blazor admin application keeps cookie authentication and applies permission policies adapted from the MVC reference project. The API issues HS256 JWTs and accepts `Authorization: Bearer <token>` (`x-admin-token` also accepts the new JWT for existing clients). Integration API keys continue to authenticate public integration endpoints.
 
-For existing MySQL installations that predate dynamic RBAC, run `artifacts/db/20261004_dynamic_rbac.sql` after the schema and seed scripts. It adds roles, permissions and role grants, preserving existing Staff/Manager/Admin access. Rerunning this migration does not restore revoked grants. Existing protected-token sessions must log in again.
+For existing MySQL installations that predate dynamic RBAC, run `artifacts/db/20261004_dynamic_rbac.sql` after the schema is in place. It adds roles, permissions and role grants, preserving existing Staff/Manager/Admin access. Rerunning this migration does not restore revoked grants. Existing protected-token sessions must log in again.
 
 Permissions are named for actions, such as `admin.AdjustPoints`, `rewards.CreateReward`, and `systems.ViewCredentials`. The API reads the active user's current role and grants on every request; changes apply without issuing another JWT. Page policies and navigation query the API for current permissions. Buttons refresh their permission state when pages initialize; the API always enforces the current grant.
 

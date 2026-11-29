@@ -99,17 +99,6 @@ if (!mysql)
     #endregion
 }
 
-// Configure the HTTP request pipeline.
-//if (app.Environment.IsDevelopment())
-//{
-//    app.UseSwagger();
-//    app.UseSwaggerUI();
-//    app.MapScalarApiReference(options =>
-//    {
-//        options.WithOpenApiRoutePattern("/swagger/{documentName}/swagger.json");
-//    });
-//}
-
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapScalarApiReference(options =>

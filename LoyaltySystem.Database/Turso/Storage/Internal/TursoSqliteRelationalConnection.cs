@@ -48,6 +48,9 @@ public class TursoSqliteRelationalConnection : SqliteRelationalConnection
             Pooling = false
         };
 
+        // The schema probe opens read-only and cannot apply the foreign key pragma.
+        connectionStringBuilder.Remove("Foreign Keys");
+
         var contextOptions = new DbContextOptionsBuilder()
             .UseTurso(connectionStringBuilder.ToString())
             .Options;
