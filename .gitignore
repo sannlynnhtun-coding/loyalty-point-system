@@ -378,3 +378,6 @@ FodyWeavers.xsd
 # Embedded Turso database and journal files
 /LoyaltySystem.Api/data/
 /LoyaltySystem.App/data/
+
+# Local VS Code workspace configuration
+.vscode/
