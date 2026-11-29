@@ -31,9 +31,9 @@ try {
         throw 'The isolated MySQL container did not become ready.'
     }
 
-    $schema = Get-Content -Raw (Join-Path $repoRoot 'artifacts/db/setup/LoyaltySystem.schema.mysql.sql')
+    $schema = Get-Content -Raw (Join-Path $repoRoot 'LoyaltySystem.Database/Sql/setup/LoyaltySystem.schema.mysql.sql')
     $schema = $schema.Replace('`loyalty_system`', '`rbac_test`')
-    $migration = Get-Content -Raw (Join-Path $repoRoot 'artifacts/db/20261004_dynamic_rbac.sql')
+    $migration = Get-Content -Raw (Join-Path $repoRoot 'LoyaltySystem.Database/Sql/20261004_dynamic_rbac.sql')
     ($schema + [Environment]::NewLine + $migration) |
         docker exec --interactive --env "MYSQL_PWD=$testPassword" $containerName mysql --user=root rbac_test
 

@@ -43,7 +43,7 @@ accessor.Current!.Permissions.Clear();
 context = Context(); filter.OnAuthorization(context);
 Check(context.Result is StatusCodeResult { StatusCode: 403 }, "Grant revocation denied for existing principal");
 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
-var migration = File.ReadAllText(Path.Combine(root, "artifacts/db/20261004_dynamic_rbac.sql"));
+var migration = File.ReadAllText(Path.Combine(root, "LoyaltySystem.Database/Sql/20261004_dynamic_rbac.sql"));
 foreach (var type in typeof(AdminController).Assembly.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t)))
 foreach (var permission in type.GetCustomAttributes<RequirePermissionAttribute>().Concat(type.GetMethods().SelectMany(m => m.GetCustomAttributes<RequirePermissionAttribute>())))
 {
