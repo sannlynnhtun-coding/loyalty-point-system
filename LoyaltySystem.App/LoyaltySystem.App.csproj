@@ -11,7 +11,7 @@
 		<AllowUntrustedCertificate>true</AllowUntrustedCertificate>
 	</PropertyGroup>
 
-	<Target Name="BuildTailwindCss" BeforeTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+	<Target Name="BuildTailwindCss" BeforeTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' And '$(BuildTailwindCss)' != 'false' And Exists('../node_modules/tailwindcss/package.json')">
 		<Exec WorkingDirectory="..\" Command="npm run build:css" />
 	</Target>
 

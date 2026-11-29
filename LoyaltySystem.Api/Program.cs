@@ -1,14 +1,12 @@
+using LoyaltySystem.Api.Infrastructure;
 using LoyaltySystem.Api.Features.EventProcessing;
 using LoyaltySystem.Configuration;
-using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.AddStageConfig();
+builder.AddStageConfig(args);
 
 // Add services to the container.
 
@@ -26,12 +24,35 @@ Directory.CreateDirectory(dataProtectionKeyPath);
 builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeyPath));
 builder.Services.AddScoped<IPasswordHasher<AdminUser>, PasswordHasher<AdminUser>>();
 
-// Add DbContext
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' was not found.");
+#region Configure the database provider
+
+var mysql = string.Equals(builder.Configuration["Database:Provider"], "MySql", StringComparison.OrdinalIgnoreCase);
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var localDemo = !mysql && builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(connectionString);
+
+if (localDemo)
+{
+    var dataPath = Path.Combine(builder.Environment.ContentRootPath, "data");
+    Directory.CreateDirectory(dataPath);
+    connectionString = new DbConnectionStringBuilder
+    {
+        ["Data Source"] = Path.Combine(dataPath, "loyalty.db").Replace('\\', '/'),
+        ["Foreign Keys"] = true
+    }.ConnectionString;
+}
+
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection outside the local demo.");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 13))));
+{
+    if (mysql)
+        options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 13)));
+    else
+        options.UseTurso(connectionString);
+});
+
+#endregion
 
 // Add Application Services
 builder.Services.AddScoped<ILoyaltyEventService, LoyaltyEventService>();
@@ -55,6 +76,28 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+
+if (!mysql)
+{
+    #region Initialize the Turso schema and demo data
+
+    try
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+
+        if (localDemo)
+            await DemoData.SeedAsync(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher<AdminUser>>());
+    }
+    catch (Exception error) when (error is not OperationCanceledException)
+    {
+        app.Logger.LogError(error, "Turso database initialization failed.");
+        throw;
+    }
+
+    #endregion
+}
 
 // Configure the HTTP request pipeline.
 //if (app.Environment.IsDevelopment())

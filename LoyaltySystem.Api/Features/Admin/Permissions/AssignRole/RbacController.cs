@@ -15,7 +15,7 @@ public partial class RbacController
         #region Serialize role changes and look up the target role and user
 
         await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.ReadCommitted,
+            db.Database.IsMySql() ? IsolationLevel.ReadCommitted : IsolationLevel.Serializable,
             cancellationToken);
 
         var permissionLocked = await LockManagePermission(cancellationToken);

@@ -62,7 +62,7 @@ public partial class AdminService : IAdminService
         RewardName = r.Reward != null ? r.Reward.Name : "",
         PointCost = r.Account!.LoyaltyLedgers
             .Where(l => l.EventKey == "REDEEM"
-                && l.ReferenceId == EF.Functions.Collate(r.Id.ToString(), "utf8mb4_unicode_ci")
+                && l.ReferenceId!.ToLower() == r.Id.ToString().ToLower()
                 && l.PointDelta < 0)
             .Select(l => (int?)-l.PointDelta)
             .FirstOrDefault() ?? (r.Reward != null ? r.Reward.PointCost : 0),

@@ -10,6 +10,14 @@ public partial class RbacController
 
     private async Task<bool> LockManagePermission(CancellationToken cancellationToken)
     {
+        if (!db.Database.IsMySql())
+        {
+            // Acquire Turso's write lock before checking the last-manager invariant.
+            var affected = await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE admin_permissions SET name = name WHERE name = {ManagePermission}", cancellationToken);
+            return affected == 1;
+        }
+
         #region Lock the existing permission row until the transaction ends
 
         var permissions = await db.AdminPermissions

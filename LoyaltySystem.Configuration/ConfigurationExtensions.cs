@@ -6,7 +6,7 @@ namespace LoyaltySystem.Configuration;
 
 public static class ConfigurationExtensions
 {
-    public static WebApplicationBuilder AddStageConfig(this WebApplicationBuilder builder)
+    public static WebApplicationBuilder AddStageConfig(this WebApplicationBuilder builder, string[] args)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
@@ -14,6 +14,7 @@ public static class ConfigurationExtensions
         var baseConfigPath = Path.Combine(configFolderPath, "appsettings.json");
 
         builder.Configuration.AddJsonFile(baseConfigPath, optional: false, reloadOnChange: true);
+        builder.Configuration.AddEnvironmentVariables().AddCommandLine(args);
 
         var stage = builder.Configuration["Stage"]?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(stage))
@@ -23,6 +24,8 @@ public static class ConfigurationExtensions
 
         var stageConfigPath = Path.Combine(configFolderPath, $"custom-setting-{stage}.json");
         builder.Configuration.AddJsonFile(stageConfigPath, optional: false, reloadOnChange: true);
+
+        builder.Configuration.AddEnvironmentVariables().AddCommandLine(args);
 
         builder.Services.AddOptions();
         builder.Services.Configure<StageSettingsModel>(builder.Configuration);

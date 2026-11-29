@@ -30,8 +30,13 @@ public partial class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasCharSet("utf8mb4")
-            .UseCollation("utf8mb4_unicode_ci");
+        var mysql = Database.IsMySql();
+        var timestamp = mysql ? "CURRENT_TIMESTAMP(3)" : "CURRENT_TIMESTAMP";
+        var uuid = mysql ? "(UUID())" :
+            "(upper(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))))";
+
+        if (mysql)
+            modelBuilder.HasCharSet("utf8mb4").UseCollation("utf8mb4_unicode_ci");
 
         modelBuilder.Entity<AdminUser>(entity =>
         {
@@ -41,12 +46,12 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.Username, "uq_admin_users_username").IsUnique();
 
-            entity.Property(e => e.Id).HasDefaultValueSql("(UUID())");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(3)");
+            entity.Property(e => e.Id).HasDefaultValueSql(uuid);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql(timestamp);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.PasswordHash).HasMaxLength(500);
             entity.Property(e => e.Role).HasMaxLength(20);
-            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(3)");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql(timestamp);
             entity.Property(e => e.Username).HasMaxLength(100);
         });
 
@@ -64,7 +69,7 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => new { e.SystemId, e.ExternalUserId }, "uq_user_per_system").IsUnique();
 
-            entity.Property(e => e.Id).HasDefaultValueSql("(UUID())");
+            entity.Property(e => e.Id).HasDefaultValueSql(uuid);
             entity.Property(e => e.CurrentBalance).HasDefaultValue(0);
             entity.Property(e => e.Email).HasMaxLength(150);
             entity.Property(e => e.ExternalUserId).HasMaxLength(100);
@@ -75,7 +80,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Tier)
                 .HasMaxLength(20)
                 .HasDefaultValue("Bronze");
-            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(3)");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql(timestamp);
 
             entity.HasOne(d => d.System).WithMany(p => p.LoyaltyAccounts)
                 .HasForeignKey(d => d.SystemId)
@@ -95,7 +100,7 @@ public partial class AppDbContext : DbContext
             entity.HasIndex(e => new { e.AccountId, e.EventKey, e.ReferenceId }, "uq_ledger_reference")
                 .IsUnique();
 
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(3)");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql(timestamp);
             entity.Property(e => e.Description).HasMaxLength(255);
             entity.Property(e => e.EventKey).HasMaxLength(50);
             entity.Property(e => e.IsExpired).HasDefaultValue(false);
@@ -115,12 +120,12 @@ public partial class AppDbContext : DbContext
 
             entity.HasIndex(e => e.HandledBy, "ix_loyalty_redemptions_handled_by");
 
-            entity.Property(e => e.Id).HasDefaultValueSql("(UUID())");
+            entity.Property(e => e.Id).HasDefaultValueSql(uuid);
             entity.Property(e => e.CancelReason).HasMaxLength(500);
             entity.Property(e => e.HandledBy).HasMaxLength(100);
-            entity.Property(e => e.HandledAt).HasColumnType("datetime(3)");
+            entity.Property(e => e.HandledAt).HasColumnType(mysql ? "datetime(3)" : "TEXT");
             entity.Property(e => e.Notes).HasMaxLength(500);
-            entity.Property(e => e.RedeemedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(3)");
+            entity.Property(e => e.RedeemedAt).HasDefaultValueSql(timestamp);
             entity.Property(e => e.StaffNote).HasMaxLength(500);
             entity.Property(e => e.Status)
                 .HasMaxLength(20)
@@ -141,7 +146,7 @@ public partial class AppDbContext : DbContext
 
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
-            entity.Property(e => e.Id).HasDefaultValueSql("(UUID())");
+            entity.Property(e => e.Id).HasDefaultValueSql(uuid);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.Name).HasMaxLength(100);
             entity.Property(e => e.StockQuantity).HasDefaultValue(0);
@@ -159,22 +164,31 @@ public partial class AppDbContext : DbContext
             entity.HasKey(e => e.Id).HasName("PRIMARY");
 
             entity.HasIndex(e => new { e.SystemId, e.EventKey }, "ix_loyalty_rules_system_event");
-            entity.Property<string>("PublishedEventKey")
-                .HasMaxLength(50)
-                .HasComputedColumnSql("CASE WHEN `status` = 'Published' THEN `event_key` ELSE NULL END", stored: true);
-            entity.HasIndex(new[] { nameof(LoyaltyRule.SystemId), "PublishedEventKey" }, "uq_loyalty_rules_published")
-                .IsUnique();
+            if (mysql)
+            {
+                entity.Property<string>("PublishedEventKey")
+                    .HasMaxLength(50)
+                    .HasComputedColumnSql("CASE WHEN `status` = 'Published' THEN `event_key` ELSE NULL END", stored: true);
+                entity.HasIndex(new[] { nameof(LoyaltyRule.SystemId), "PublishedEventKey" }, "uq_loyalty_rules_published")
+                    .IsUnique();
+            }
+            else
+            {
+                entity.HasIndex(e => new { e.SystemId, e.EventKey }, "uq_loyalty_rules_published")
+                    .HasFilter("status = 'Published'")
+                    .IsUnique();
+            }
 
             entity.Property(e => e.CalculationType).HasMaxLength(20);
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.EventKey).HasMaxLength(50);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
-            entity.Property(e => e.PublishedAt).HasColumnType("datetime(3)");
+            entity.Property(e => e.PublishedAt).HasColumnType(mysql ? "datetime(3)" : "TEXT");
             entity.Property(e => e.Status)
                 .HasMaxLength(20)
                 .HasDefaultValue("Draft");
             entity.Property(e => e.SystemId).HasMaxLength(50);
-            entity.Property(e => e.Value).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.Value).HasPrecision(18, 2);
 
             entity.HasOne(d => d.System).WithMany(p => p.LoyaltyRules)
                 .HasForeignKey(d => d.SystemId)
@@ -188,10 +202,10 @@ public partial class AppDbContext : DbContext
             entity.HasKey(e => e.SystemId).HasName("PRIMARY");
 
             entity.Property(e => e.SystemId).HasMaxLength(50);
-            entity.Property(e => e.ApiKey).HasDefaultValueSql("(UUID())");
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(3)");
+            entity.Property(e => e.ApiKey).HasDefaultValueSql(uuid);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql(timestamp);
             entity.Property(e => e.DisplayName).HasMaxLength(100);
-            entity.Property(e => e.LastApiKeyRotatedAt).HasColumnType("datetime(3)");
+            entity.Property(e => e.LastApiKeyRotatedAt).HasColumnType(mysql ? "datetime(3)" : "TEXT");
             entity.Ignore(e => e.Password);
         });
 
@@ -204,7 +218,7 @@ public partial class AppDbContext : DbContext
             entity.HasIndex(e => e.AdjustedAt, "ix_reward_stock_adjustments_adjusted_at");
             entity.HasIndex(e => e.RewardId, "ix_reward_stock_adjustments_reward_id");
 
-            entity.Property(e => e.AdjustedAt).HasDefaultValueSql("CURRENT_TIMESTAMP(3)");
+            entity.Property(e => e.AdjustedAt).HasDefaultValueSql(timestamp);
             entity.Property(e => e.Reason).HasMaxLength(500);
 
             entity.HasOne(d => d.AdjustedByAdminUser).WithMany(p => p.RewardStockAdjustments)

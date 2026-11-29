@@ -1,6 +1,3 @@
 {
-  "ConnectionStrings": {
-    "DefaultConnection": "REMOVED"
-  },
   "ApiBaseAddress": "http://localhost:11200/"
 }

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.Routing;
 using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.AddStageConfig();
+builder.AddStageConfig(args);
 
 // Add services to the container.
 

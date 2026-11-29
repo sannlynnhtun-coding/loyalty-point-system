@@ -384,3 +384,6 @@ FodyWeavers.xsd
 # Authentication key material
 **/data-protection-keys/
 **/admin-jwt.key
+
+# Embedded Turso database and journal files
+/LoyaltySystem.Api/data/

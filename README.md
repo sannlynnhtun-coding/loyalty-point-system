@@ -4,13 +4,25 @@ LoyaltySystem is a multi-system loyalty points platform for businesses that need
 
 The product is designed for non-technical office users. The admin UI focuses on clear labels, simple workflows, confirmation steps for risky actions, and role-based access so staff can work quickly without accidentally changing critical data.
 
+## Run the demo
+
+Install the .NET 8 SDK (8.0.4xx or newer), then run this from the repository root in PowerShell:
+
+```powershell
+./run-demo.ps1
+```
+
+Open [the admin portal](http://127.0.0.1:11300) and sign in with username `loyalty_admin` and password `Admin@12345!`. Choose **Demo Coffee Shop** to explore the seeded customer, points history, published purchase rule, and Free Coffee reward. Use **Sandbox** to send a purchase event for `demo-customer` with event key `PURCHASE`. [Swagger](http://127.0.0.1:11200/swagger) shows the API.
+
+The launcher starts the API and portal on loopback. On first run the API creates and seeds an embedded Turso file at `LoyaltySystem.Api/data/loyalty.db`. Data persists between runs. Press Ctrl+C to stop both services. The first build restores NuGet packages. The demo uses the checked-in CSS and requires no Node.js, MySQL server, or Turso Cloud account.
+
 ## Project Overview
 
 The solution has three main projects:
 
 - `LoyaltySystem.Api`: ASP.NET Core API for public integrations, customer/reward operations, and protected admin operations.
 - `LoyaltySystem.App`: Blazor Server admin portal used by staff, managers, and admins.
-- `LoyaltySystem.Database`: EF Core database models for MySQL 8.0+.
+- `LoyaltySystem.Database`: EF Core database models for embedded Turso and existing MySQL deployments.
 
 Supporting folders:
 
@@ -68,7 +80,7 @@ Username: loyalty_admin
 Password: Admin@12345!
 ```
 
-This bootstrap account is seeded by the SQL upgrade script and should be changed or replaced for real production use.
+The local demo seeds this account. Configured databases require their own users and role grants.
 
 ## Admin Portal Flow
 
@@ -307,42 +319,19 @@ POST /api/v1/admin/reconcile/repair
 
 Existing admin endpoints are still available, but protected by admin token enforcement.
 
-## Database Setup
+## Database configuration
 
-Import `artifacts/db/setup/LoyaltySystem.schema.mysql.sql` into MySQL 8.0.13+ to create the snake_case schema, then optionally import `artifacts/db/setup/LoyaltySystem.seed.mysql.sql`. For a database created before the EF Core provider switch, apply `artifacts/db/20260920_mysql_efcore_compatibility.sql` once. Use the historical scripts under `artifacts/db/sql-server` only with SQL Server.
+The local development demo uses embedded Turso with EF Core. The Turso EF adapter is included under `LoyaltySystem.Database/Turso` from upstream v0.8.3 because that version’s EF package is unavailable on NuGet. [Turso .NET bindings](https://github.com/tursodatabase/turso/tree/v0.8.3/bindings/dotnet)
 
-EF model classes are updated manually because this repository does not currently use an active EF migrations pipeline.
+Set `ConnectionStrings__DefaultConnection` in the API environment to use a separate Turso file. Use an absolute path, for example `Data Source=C:/data/loyalty.db;Foreign Keys=True`. The API creates the schema in an empty Turso database. Automatic demo seeding is limited to Development with no connection string. The demo does not import existing MySQL data.
+
+For existing MySQL installations, set `Database__Provider=MySql` and supply the connection string through `ConnectionStrings__DefaultConnection`. The existing MySQL setup and upgrade scripts are under `artifacts/db`.
+
+Set `ApiBaseAddress` in the portal environment if the API address differs from the value under `Config`.
 
 ## Local Development
 
-Build the full solution:
-
-```powershell
-dotnet build LoyaltySystem.slnx
-```
-
-The app build also runs Tailwind CSS:
-
-```powershell
-npm run build:css
-```
-
-Database scaffold command, if the model needs to be regenerated:
-
-```powershell
-dotnet ef dbcontext scaffold "Server=localhost;Database=loyalty_system;User ID=root;Password=your-password;" Pomelo.EntityFrameworkCore.MySql --output-dir AppDbContextModels --context AppDbContext --force
-```
-
-## Configuration
-
-Main configuration is under `Config`.
-
-Typical values:
-
-- `ConnectionStrings:DefaultConnection`
-- `ApiBaseAddress`
-
-The Blazor app calls the API using `ApiBaseAddress`.
+With a .NET SDK that supports `.slnx`, build the solution with `dotnet build LoyaltySystem.slnx`. To regenerate the checked-in Tailwind stylesheet, run `npm ci` and `npm run build:css`.
 
 ## AI Agent Integration Rules
 
@@ -367,7 +356,7 @@ The Blazor app calls the API using `ApiBaseAddress`.
 
 The Blazor admin application keeps cookie authentication and applies permission policies adapted from the MVC reference project. The API issues HS256 JWTs and accepts `Authorization: Bearer <token>` (`x-admin-token` also accepts the new JWT for existing clients). Integration API keys continue to authenticate public integration endpoints.
 
-Before starting the updated application, run `artifacts/db/20261004_dynamic_rbac.sql` against the loyalty database after the existing schema/seed scripts. It adds roles, permissions and role grants, preserving existing Staff/Manager/Admin access. Rerunning this migration does not restore revoked grants. Existing protected-token sessions must log in again.
+For existing MySQL installations that predate dynamic RBAC, run `artifacts/db/20261004_dynamic_rbac.sql` after the schema and seed scripts. It adds roles, permissions and role grants, preserving existing Staff/Manager/Admin access. Rerunning this migration does not restore revoked grants. Existing protected-token sessions must log in again.
 
 Permissions are named for actions, such as `admin.AdjustPoints`, `rewards.CreateReward`, and `systems.ViewCredentials`. The API reads the active user's current role and grants on every request; changes apply without issuing another JWT. Page policies and navigation query the API for current permissions. Buttons refresh their permission state when pages initialize; the API always enforces the current grant.
 
