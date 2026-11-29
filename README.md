@@ -12,9 +12,9 @@ Install the .NET 8 SDK (8.0.4xx or newer), then run this from the repository roo
 ./run-demo.ps1
 ```
 
-Open [the admin portal](http://127.0.0.1:11300) and sign in with username `loyalty_admin` and password `Admin@12345!`. Choose **Demo Coffee Shop** to explore the seeded customer, points history, published purchase rule, and Free Coffee reward. Use **Sandbox** to send a purchase event for `demo-customer` with event key `PURCHASE`. [Swagger](http://127.0.0.1:11200/swagger) shows the API.
+Open [the admin portal](http://127.0.0.1:11300) and sign in with username `loyalty_admin` and password `Admin@12345!`. Choose **Demo Coffee Shop** to explore six fictional customers, recent purchases, and five rewards, including low-stock and sold-out items. Open **Reward Claims** to see pending pickups and a history of fulfilled and cancelled claims. Open a customer’s **Point History** to see purchases, deductions, and a cancellation refund. Use **Sandbox** to send a purchase event for `demo-customer` with event key `PURCHASE`. [Swagger](http://127.0.0.1:11200/swagger) shows the API.
 
-The launcher starts the API and portal on loopback. On first run the API creates and seeds an embedded Turso file at `LoyaltySystem.Api/data/loyalty.db`. Data persists between runs. Press Ctrl+C to stop both services. The first build restores NuGet packages. The demo uses the checked-in CSS and requires no Node.js, MySQL server, or Turso Cloud account.
+The launcher starts the API and portal on loopback. On first run the API creates and seeds an embedded Turso file at `LoyaltySystem.Api/data/loyalty.db`. Data persists between runs. To try an updated seed with an existing demo install, stop both services and move the local `LoyaltySystem.Api/data/` folder aside before restarting. Press Ctrl+C to stop both services. The first build restores NuGet packages. The demo uses the checked-in CSS and requires no Node.js, MySQL server, or Turso Cloud account.
 
 ## Project Overview
 
