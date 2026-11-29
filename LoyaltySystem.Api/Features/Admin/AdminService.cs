@@ -61,7 +61,9 @@ public partial class AdminService : IAdminService
         ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
         RewardName = r.Reward != null ? r.Reward.Name : "",
         PointCost = r.Account!.LoyaltyLedgers
-            .Where(l => l.EventKey == "REDEEM" && l.ReferenceId == r.Id.ToString() && l.PointDelta < 0)
+            .Where(l => l.EventKey == "REDEEM"
+                && l.ReferenceId == EF.Functions.Collate(r.Id.ToString(), "utf8mb4_unicode_ci")
+                && l.PointDelta < 0)
             .Select(l => (int?)-l.PointDelta)
             .FirstOrDefault() ?? (r.Reward != null ? r.Reward.PointCost : 0),
         Status = r.Status ?? "Pending",
