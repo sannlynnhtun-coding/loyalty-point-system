@@ -6,7 +6,7 @@ The **Universal Loyalty Engine** is a multi-tenant, centralized platform designe
 
 The system is split into two main applications:
 
-1. **`LoyaltySystem.Api` (The Engine)**: A .NET 8 robust backend API built using a **Vertical Slice Architecture** (`Features/`). It handles all the heavy lifting, database transactions, validation, and business rules. It exposes endpoints that external systems use to award points or claim rewards, and endpoints for administrators to configure the programs.
+1. **`LoyaltySystem.Api` (The Engine)**: A .NET 10 robust backend API built using a **Vertical Slice Architecture** (`Features/`). It handles all the heavy lifting, database transactions, validation, and business rules. It exposes endpoints that external systems use to award points or claim rewards, and endpoints for administrators to configure the programs.
 2. **`LoyaltySystem.App` (The Dashboard)**: A Blazor Web Application serving as the Admin Portal. It uses a sleek **DaisyUI/Tailwind CSS** interface to allow system administrators to view dashboards, create rules, monitor redemptions, and inspect point ledgers across all tenants. It relies entirely on the API via `LoyaltyApiClient.cs`.
 
 ---

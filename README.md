@@ -6,7 +6,7 @@ The product is designed for non-technical office users. The admin UI focuses on 
 
 ## Run the demo
 
-Install the .NET 8 SDK (8.0.4xx or newer), then run this from the repository root:
+Install the .NET 10 SDK, then run this from the repository root:
 
 ```sh
 dotnet run --project LoyaltySystem.App
@@ -331,7 +331,7 @@ For separate development hosts, start `LoyaltySystem.Api` and run the portal wit
 
 ## Local Development
 
-With a .NET SDK that supports `.slnx`, build the solution with `dotnet build LoyaltySystem.slnx`. To regenerate the checked-in Tailwind stylesheet, run `npm ci` and `npm run build:css`.
+Build the solution with `dotnet build LoyaltySystem.slnx`. To regenerate the checked-in Tailwind stylesheet, run `npm ci` and `npm run build:css`.
 
 ## AI Agent Integration Rules
 
