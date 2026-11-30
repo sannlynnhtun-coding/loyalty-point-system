@@ -23,7 +23,7 @@ public partial class AdminService
             .OrderByDescending(r => r.RedeemedAt)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .Select(RedemptionProjection)
+            .Select(RedemptionProjection(_dbContext.Database.IsMySql()))
             .ToListAsync();
 
         return new PagedResult<AdminRedemptionDto>

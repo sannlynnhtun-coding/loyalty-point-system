@@ -73,7 +73,7 @@ public partial class AdminService
             .Include(x => x.Reward)
             .OrderByDescending(x => x.RedeemedAt)
             .Take(10)
-            .Select(RedemptionProjection)
+            .Select(RedemptionProjection(_dbContext.Database.IsMySql()))
             .ToListAsync();
 
         return new QuickLookupResponse

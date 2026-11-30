@@ -54,7 +54,7 @@ public partial class AdminService : IAdminService
         PublishedAt = r.PublishedAt
     };
 
-    private static readonly Expression<Func<LoyaltyRedemption, AdminRedemptionDto>> RedemptionProjection = r => new AdminRedemptionDto
+    private static Expression<Func<LoyaltyRedemption, AdminRedemptionDto>> RedemptionProjection(bool isMySql) => r => new AdminRedemptionDto
     {
         Id = r.Id,
         SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
@@ -62,7 +62,10 @@ public partial class AdminService : IAdminService
         RewardName = r.Reward != null ? r.Reward.Name : "",
         PointCost = r.Account!.LoyaltyLedgers
             .Where(l => l.EventKey == "REDEEM"
-                && l.ReferenceId!.ToLower() == r.Id.ToString().ToLower()
+                // MySQL casts the GUID using the connection collation. Compare the normalized IDs with an explicit collation.
+                && (isMySql
+                    ? l.ReferenceId!.ToLower() == EF.Functions.Collate(r.Id.ToString().ToLower(), "utf8mb4_bin")
+                    : l.ReferenceId!.ToLower() == r.Id.ToString().ToLower())
                 && l.PointDelta < 0)
             .Select(l => (int?)-l.PointDelta)
             .FirstOrDefault() ?? (r.Reward != null ? r.Reward.PointCost : 0),
