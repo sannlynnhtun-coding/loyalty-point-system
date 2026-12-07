@@ -40,6 +40,14 @@ test("concurrent retries post one award", async () => {
   assert.equal(state.accounts[0].lifetimePoints, 50);
 });
 
+test("ratio rules floor the decimal result without rounding binary fractions down", () => {
+  const { state } = fixture();
+  state.rules[0].value = 0.1;
+  assert.deepEqual(processEvent(state, "a", { ...event, eventValue: 0.3 }), {
+    value: { currentBalance: 3 }, changed: true,
+  });
+});
+
 test("concurrent claims cannot reserve a second unit of the same reward", async () => {
   const { state, rewardId } = fixture();
   processEvent(state, "a", event);

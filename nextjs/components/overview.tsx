@@ -61,7 +61,7 @@ export function Ledger({ rows }: { rows: LedgerView[] }) {
   return <DataTable headings={["Event", "Customer", "Date", "Points"]} empty="No transactions found.">
     {rows.map(row => <tr key={row.id}>
       <td><strong>{row.eventKey}</strong><small>{row.description}</small></td>
-      <td>{row.externalUserId || "—"}</td><td>{formatDate(row.createdAt)}</td>
+      <td>{row.externalUserId || "—"}</td><td className="whitespace-nowrap">{formatDate(row.createdAt)}</td>
       <td className={row.pointDelta > 0 ? "positive" : "negative"}>{row.pointDelta > 0 ? "+" : ""}{formatNumber(row.pointDelta)}</td>
     </tr>)}
   </DataTable>;

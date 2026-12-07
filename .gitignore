@@ -381,3 +381,6 @@ FodyWeavers.xsd
 
 # Local VS Code workspace configuration
 .vscode/
+
+# Local Vercel project link
+.vercel/
