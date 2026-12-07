@@ -1,5 +1,7 @@
 # LoyaltySystem
 
+The Next.js app in [nextjs](nextjs/README.md) includes the ReUI admin workspace, the third-party API, and Google Sheets storage. The legacy .NET instructions below cover existing installations and the migration source.
+
 LoyaltySystem is a multi-system loyalty points platform for businesses that need to issue points, manage customer balances, offer rewards, and safely handle reward claims from an admin portal.
 
 The product is designed for non-technical office users. The admin UI focuses on clear labels, simple workflows, confirmation steps for risky actions, and role-based access so staff can work quickly without accidentally changing critical data.
