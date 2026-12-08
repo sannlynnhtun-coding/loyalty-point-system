@@ -16,7 +16,7 @@ export const rewardSchema = z.object({
   stockQuantity: points, isActive: z.boolean(),
 });
 export const ruleSchema = z.object({
-  id: points.positive(), systemId, eventKey: name, calculationType: z.enum(["Ratio", "Flat"]),
+  id: points.positive(), systemId, eventKey: name, calculationType: z.enum(["Ratio", "Flat", "Percentage"]),
   value: z.number().positive().max(2_147_483_647), status: z.enum(["Draft", "Published", "Archived"]),
   publishedAt: timestamp.nullable(),
 });

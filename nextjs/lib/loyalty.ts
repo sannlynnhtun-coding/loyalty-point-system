@@ -5,10 +5,17 @@ import { ApiError, requireCondition } from "./errors";
 import { name, note, points, type Account, type Claim, type State } from "./model";
 
 export const eventSchema = z.object({
-  externalUserId: name, eventKey: name, eventValue: z.number().min(0).default(0),
+  externalUserId: name,
+  fullName: name.nullish().describe("Customer name to save when the account is created or its name is missing."),
+  eventKey: name.describe("Key of the published point rule in your loyalty system."),
+  customerAmount: z.number().min(0).optional().describe("Purchase total in your currency's main unit. Used by Percentage and Ratio rules."),
+  eventValue: z.number().min(0).optional().meta({ deprecated: true, description: "Legacy alias for customerAmount." }),
   referenceId: z.string().max(100).nullish(), description: note.nullish(),
   mobile: z.string().max(40).nullish(), email: z.string().max(254).nullish(), metadata: z.unknown().optional(),
-});
+}).refine(
+  ({ customerAmount, eventValue }) => customerAmount === undefined || eventValue === undefined || customerAmount === eventValue,
+  { path: ["customerAmount"], message: "customerAmount and eventValue must match when both are provided." },
+);
 
 export const claimInput = z.object({
   externalUserId: name, rewardId: z.guid(), notes: note.nullish(),
@@ -82,15 +89,18 @@ export function processEvent(state: State, systemId: string, input: z.infer<type
 
   const rule = state.rules.find(row => row.systemId === systemId && row.eventKey === input.eventKey && row.status === "Published");
   requireCondition(rule, 400, `No active rule found for event ${input.eventKey} in system ${systemId}`);
-  const amount = rule.calculationType === "Ratio"
-    ? new Decimal(input.eventValue).div(rule.value).floor().toNumber()
-    : Math.floor(rule.value);
+  const customerAmount = new Decimal(input.customerAmount ?? input.eventValue ?? 0);
+  let earned = new Decimal(rule.value);
+  if (rule.calculationType === "Ratio") earned = customerAmount.div(rule.value);
+  if (rule.calculationType === "Percentage") earned = customerAmount.mul(rule.value).div(100);
+  const amount = earned.floor().toNumber();
   if (!amount) return { value: { currentBalance: account?.currentBalance ?? 0 }, changed: false };
   account ??= createAccount(state, systemId, input);
   postLedger(state, account, {
     eventKey: input.eventKey, pointDelta: amount, referenceId, metadata: input.metadata,
     description: input.description || `Awarded ${amount} points for ${input.eventKey}`,
   }, true);
+  account.fullName ??= input.fullName ?? null;
   return { value: { currentBalance: account.currentBalance }, changed: true };
 }
 

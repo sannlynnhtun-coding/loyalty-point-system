@@ -17,7 +17,7 @@ export async function seedDemo() {
     ];
     for (const customer of customers) {
       createAccount(state, systemId, { externalUserId: customer.id, fullName: customer.name });
-      processEvent(state, systemId, { externalUserId: customer.id, eventKey: "PURCHASE", eventValue: customer.sale,
+      processEvent(state, systemId, { externalUserId: customer.id, eventKey: "PURCHASE", customerAmount: customer.sale,
         description: "Cafe purchase", referenceId: "demo-" + customer.id });
       const last = state.ledger.at(-1)!;
       const day = new Date();

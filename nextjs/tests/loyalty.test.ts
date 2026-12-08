@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { claimReward, processEvent, reconcile, updateClaim } from "../lib/loyalty";
+import { claimReward, eventSchema, processEvent, reconcile, updateClaim } from "../lib/loyalty";
 import { emptyState, type State } from "../lib/model";
 import { transact, type Store } from "../lib/store";
 
@@ -46,6 +46,38 @@ test("ratio rules floor the decimal result without rounding binary fractions dow
   assert.deepEqual(processEvent(state, "a", { ...event, eventValue: 0.3 }), {
     value: { currentBalance: 3 }, changed: true,
   });
+});
+
+test("purchase amounts and names work with percentage, ratio, and flat rules", () => {
+  const { state } = fixture();
+  const rule = state.rules[0];
+  rule.calculationType = "Percentage";
+  rule.value = 10;
+  const purchase = eventSchema.parse({
+    externalUserId: "customer", fullName: " Alex Rivera ", eventKey: "PURCHASE",
+    customerAmount: 755, referenceId: "percentage-order",
+  });
+  assert.equal(processEvent(state, "a", purchase).value.currentBalance, 75);
+  assert.equal(state.accounts[0].fullName, "Alex Rivera");
+  assert.equal(processEvent(state, "a", { ...purchase, fullName: "Changed" }).changed, false);
+  assert.equal(state.ledger.length, 1);
+
+  rule.calculationType = "Ratio";
+  rule.value = 10;
+  assert.equal(processEvent(state, "a", eventSchema.parse(event)).value.currentBalance, 100);
+  assert.equal(state.accounts[0].fullName, "Alex Rivera");
+
+  rule.calculationType = "Flat";
+  rule.value = 20;
+  const flat = eventSchema.parse({ ...purchase, customerAmount: undefined, fullName: "Changed", referenceId: "flat-order" });
+  assert.equal(processEvent(state, "a", flat).value.currentBalance, 120);
+  assert.equal(state.accounts[0].fullName, "Alex Rivera");
+
+  state.accounts[0].fullName = null;
+  processEvent(state, "a", { ...purchase, referenceId: "new-order" });
+  assert.equal(state.accounts[0].fullName, "Alex Rivera");
+  assert.throws(() => eventSchema.parse({ ...event, customerAmount: 755 }), /must match/);
+  assert.doesNotThrow(() => eventSchema.parse({ ...event, customerAmount: event.eventValue }));
 });
 
 test("concurrent claims cannot reserve a second unit of the same reward", async () => {

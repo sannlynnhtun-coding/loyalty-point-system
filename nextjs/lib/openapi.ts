@@ -65,7 +65,7 @@ const unauthorized = {
   content: { "text/plain": { schema: { type: "string" } } },
 };
 const error = z.object({ error: z.string() });
-const event = { externalUserId: customer, eventKey: "PURCHASE", eventValue: 75, referenceId: "order-123" };
+const event = { externalUserId: customer, fullName: "Alex Rivera", eventKey: "PURCHASE", customerAmount: 750, referenceId: "order-123" };
 const claim = { externalUserId: customer, rewardId: reward.id, referenceId: "claim-123" };
 const eventPath = "/api/v1/events/process";
 const lookupPath = "/api/v1/accounts/lookup/{externalUserId}";
@@ -100,7 +100,15 @@ export const openApiDocument = {
       post: {
         operationId: "awardPoints",
         summary: "Award points",
-        description: "Apply a published point rule. A qualifying award creates the customer if needed. Retrying with the same customer, event key, and reference ID returns the current balance without a second award.",
+        description: [
+          "Send the purchase total as `customerAmount`. The API uses `eventKey` to find the published point rule in your system. The rule supplies the calculation type and value.",
+          "For a purchase of 750, the same amount can earn different points depending on your configured rule:",
+          "| Rule type | Configured value | Points earned |\n| --- | --- | --- |\n| Flat | 20 points | Always **20** |\n| Percentage | 10% | 750 × 10 ÷ 100 = **75** |\n| Ratio | 10 in purchase amount per point | 750 ÷ 10 = **75** |",
+          "The API rounds fractional points down. For example, 755 × 10% = 75.5, which awards 75 points. The response gives the customer's total balance after the award.",
+          "An event that earns points can create a customer or fill a missing name from `fullName`. If a name is already saved, the account keeps it.",
+          "Existing integrations can send `eventValue` as an alias for `customerAmount`. If both are sent, their values must match. Omitting both uses zero.",
+          "Retry with the same customer, event key, and order reference to get the current balance without awarding points twice.",
+        ].join("\n\n"),
         requestBody: { required: true, content: json(eventSchema, event, "input") },
         responses: {
           200: { description: "Current points balance.", content: json(balance.pick({ currentBalance: true }), { currentBalance: 75 }) },
@@ -120,7 +128,7 @@ export const openApiDocument = {
         }],
         responses: {
           200: { description: "Customer balance and tier.", content: json(balance, {
-            accountId: "00000000-0000-4000-8000-000000000002", externalUserId: customer, fullName: null,
+            accountId: "00000000-0000-4000-8000-000000000002", externalUserId: customer, fullName: event.fullName,
             currentBalance: 75, lifetimePoints: 75, tier: "Bronze",
           }) },
           401: unauthorized,

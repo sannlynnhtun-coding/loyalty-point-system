@@ -109,8 +109,8 @@ export function RewardRows({ rows, actions }: { rows: Reward[]; actions: Section
 export function ruleEditor(actions: SectionActions, row?: RuleView) {
   actions.edit({
     title: row ? "Edit point rule" : "Add point rule",
-    fields: [text("eventKey", "Event key", row?.eventKey), { key: "calculationType", label: "Calculation", options: ["Ratio", "Flat"], value: row?.calculationType },
-      { ...numeric("value", "Rule value", row?.value, 0.01), step: "any", hint: "Ratio uses the purchase amount per point. Flat awards a fixed number of points." }],
+    fields: [text("eventKey", "Event key", row?.eventKey), { key: "calculationType", label: "Calculation", options: ["Ratio", "Flat", "Percentage"], value: row?.calculationType },
+      { ...numeric("value", "Rule value", row?.value, 0.01), step: "any", hint: "Flat: enter points per event. Percentage: enter 10 for 10%. Ratio: enter the purchase amount needed for 1 point." }],
     action: form => actions.mutate(row ? "admin/rules/" + row.id : "admin/rules", row ? "PUT" : "POST", {
       eventKey: take(form, "eventKey"), calculationType: take(form, "calculationType"), value: amount(form, "value"),
     }),
@@ -120,7 +120,7 @@ export function ruleEditor(actions: SectionActions, row?: RuleView) {
 export function RuleRows({ rows, actions }: { rows: RuleView[]; actions: SectionActions }) {
   return <DataTable headings={["Event", "Calculation", "Value", "Status", "Actions"]}>
     {rows.map(row => <tr key={row.id}><td><strong>{row.eventKey}</strong></td><td>{row.calculationType}</td>
-      <td>{formatNumber(row.value)}</td><td><Status value={row.status} /></td><td><div className="row-actions">
+      <td>{formatNumber(row.value)}{row.calculationType === "Percentage" && "%"}</td><td><Status value={row.status} /></td><td><div className="row-actions">
         {row.status === "Draft" && actions.has("admin.UpdateRule") && <button className="button small" onClick={() => ruleEditor(actions, row)}>Edit</button>}
         {row.status === "Draft" && actions.has("admin.PublishRule") && <button className="button small" onClick={() => actions.edit({
           title: "Publish rule?", description: "Publishing replaces the current published rule for " + row.eventKey + ".", label: "Publish",

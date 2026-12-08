@@ -21,8 +21,8 @@ const steps: Step[] = [
     title: "Award points",
     method: "POST",
     path: "/api/v1/events/process",
-    description: "After checkout, send the customer ID, a published event key, and an order reference. This example earns 75 points.",
-    handoff: "Keep externalUserId for the balance check and reward claim.",
+    description: "At checkout, send the customer ID, full name, purchase amount, and order reference. In this demo, PURCHASE matches a published 10% rule. The customer spends 750 and earns 75 points.",
+    handoff: "Send the same externalUserId to look up Alex Rivera’s name and points balance.",
     request: award.requestBody.content[json].example,
     response: award.responses[200].content[json].example,
   },
@@ -70,6 +70,16 @@ export default function ApiWorkflowPage() {
         <p>Follow a checkout through the LoyaltyDesk API. See which fields to send, what comes back, and how each request uses the result of the previous step.</p>
       </header>
       <Workflow steps={steps} />
+      <section className={styles.notes} aria-labelledby="point-calculations">
+        <h2 id="point-calculations">How a purchase becomes points</h2>
+        <p className={styles.explanation}>Your app sends <code>customerAmount: 750</code> and <code>eventKey: "PURCHASE"</code>. LoyaltyDesk finds the published rule with that key in your shop and uses its type and value to calculate the points.</p>
+        <dl>
+          <div><dt>Flat · 20 points</dt><dd>Award 20 points every time the event happens. The purchase amount can vary.</dd></div>
+          <div><dt>Percentage · 10%</dt><dd>Multiply the purchase amount by the rate and divide by 100. 750 × 10 ÷ 100 = <strong>75 points</strong>.</dd></div>
+          <div><dt>Ratio · 10 per point</dt><dd>Divide the purchase amount by the configured amount per point. 750 ÷ 10 = <strong>75 points</strong>.</dd></div>
+        </dl>
+        <p className={styles.explanation}>LoyaltyDesk rounds down to whole points. A 10% rule applied to 755 earns 75 points.</p>
+      </section>
       <section className={styles.notes} aria-labelledby="integration-notes">
         <h2 id="integration-notes">Before connecting your shop</h2>
         <dl>
