@@ -36,6 +36,12 @@ Use a read-only MySQL account or a consistent copy of the Turso database. Pause 
 3. Initialize the destination, then run `npm run sheets:import -- <private-export-path> --apply`. Import requires an empty loyalty store and writes all records in one batch.
 4. Before switching traffic, compare record counts and customer balances, verify existing integration keys, and rerun the award and claim retry checks. Sign in again after the switch. Imported ASP.NET Identity hashes remain usable. Accounts carrying the legacy bootstrap placeholder need a new credential.
 
+## Merchant registration
+
+Merchants apply on `/register` with a shop name, email address, and password. A platform admin with system creation access reviews applications under **Merchant applications**. Approval creates the merchant account and its shop together. Pending applications cannot sign in. A rejected applicant can submit a new application.
+
+After approval, the merchant signs in with the application email and password. The account is limited to its own shop, rules, customers, points, rewards, claims, reports, and integration credentials. Existing platform roles continue to use their configured permissions.
+
 ## Third-party API
 
 Send `x-system-id` and `x-api-key` with each request. The system ID scopes data to a single loyalty program. Authorized admins can copy or rotate the key in **Systems**.

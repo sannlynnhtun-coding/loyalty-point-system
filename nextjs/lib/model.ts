@@ -37,18 +37,28 @@ export const stockSchema = z.object({
 });
 export const memberSchema = z.object({
   id: z.guid(), username: name, passwordHash: z.string(), role: name, active: z.boolean(),
+  systemId: systemId.optional(),
+});
+export const merchantStatus = z.enum(["Pending", "Approved", "Rejected"]);
+export const merchantApplicationSchema = z.object({
+  id: z.guid(), shopName: name, email: z.email().max(120), passwordHash: z.string().nullable(),
+  status: merchantStatus, createdAt: timestamp, reviewedAt: timestamp.nullable(),
+  reviewedBy: name.nullable(), systemId: systemId.nullable(),
 });
 export const roleSchema = z.object({ name, permissions: z.array(z.string()) });
 const recordSchemas = {
   systems: systemSchema, accounts: accountSchema, rewards: rewardSchema, rules: ruleSchema,
   ledger: ledgerSchema, claims: claimSchema, stock: stockSchema, members: memberSchema, roles: roleSchema,
+  merchantApplications: merchantApplicationSchema,
 };
 export const stateSchema = z.object({
   systems: z.array(systemSchema), accounts: z.array(accountSchema), rewards: z.array(rewardSchema),
   rules: z.array(ruleSchema), ledger: z.array(ledgerSchema), claims: z.array(claimSchema),
   stock: z.array(stockSchema), members: z.array(memberSchema), roles: z.array(roleSchema),
+  merchantApplications: z.array(merchantApplicationSchema).default([]),
 });
 export type State = z.infer<typeof stateSchema>;
+export type MerchantApplication = State["merchantApplications"][number];
 export type System = State["systems"][number];
 export type Account = State["accounts"][number];
 export type Reward = State["rewards"][number];
@@ -57,4 +67,5 @@ export type Rule = State["rules"][number];
 export const collections = Object.keys(recordSchemas) as (keyof State)[];
 export const emptyState = (): State => ({
   systems: [], accounts: [], rewards: [], rules: [], ledger: [], claims: [], stock: [], members: [], roles: [],
+  merchantApplications: [],
 });

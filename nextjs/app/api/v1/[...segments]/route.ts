@@ -4,6 +4,7 @@ import { authorize, constantEqual, hashPassword, isBootstrapSession, isBootstrap
 import { seedDemo } from "@/lib/demo";
 import { ApiError, requireCondition } from "@/lib/errors";
 import { claimInput, claimReward, eventSchema, findAccount, processEvent } from "@/lib/loyalty";
+import { merchantRegistration, submitMerchantApplication } from "@/lib/merchants";
 import { emptyState, systemId, type State } from "@/lib/model";
 import { storage, transact } from "@/lib/store";
 
@@ -89,6 +90,14 @@ async function route(request: Request, context: Context) {
     }
 
     if (method !== "GET") verifyOrigin(request);
+    if (method === "POST" && path === "merchants/register") {
+      const { password, ...input } = merchantRegistration.parse(await readBody(request));
+      const passwordHash = await hashPassword(password);
+      const body = await transact(storage(), state => ({
+        value: submitMerchantApplication(state, { ...input, passwordHash }), changed: true,
+      }));
+      return send({ status: 201, body });
+    }
     if (method === "POST" && path === "admin/auth/login") {
       const input = loginInput.parse(await readBody(request));
       const state = isBootstrapUsername(input.username) ? emptyState() : (await storage().read()).state;
@@ -116,7 +125,7 @@ async function route(request: Request, context: Context) {
       return send(adminOperation(state, token, method, segments, query, id, {}));
     }
     const optional = method === "DELETE" || path.startsWith("admin/reconcile") ||
-      /^admin\/(rules\/[^/]+\/publish|systems\/[^/]+\/rotate-api-key)$/.test(path);
+      /^admin\/(rules\/[^/]+\/publish|systems\/[^/]+\/rotate-api-key|merchant-applications\/[^/]+\/(approve|reject))$/.test(path);
     const body = await readBody(request, optional);
     if (method === "POST" && path === "admin/rbac/users") {
       const state = isBootstrapSession(token) ? emptyState() : (await store.read()).state;

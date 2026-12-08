@@ -1,9 +1,14 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Coins, LoaderCircle } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
+
+export function Brand() {
+  return <div className="brand"><span className="brand-icon"><Coins size={22} strokeWidth={2.2} /></span>
+    <span>Loyalty<span className="brand-light">Desk</span></span></div>;
+}
 
 export function Notice({ children, success = false }: { children: ReactNode; success?: boolean }) {
   return <Alert variant={success ? "success" : "destructive"} className="notice" role={success ? "status" : "alert"}>
@@ -13,9 +18,9 @@ export function Notice({ children, success = false }: { children: ReactNode; suc
 }
 
 export function Status({ value }: { value: string }) {
-  const variant = ["Published", "Active", "Fulfilled"].includes(value) ? "success" :
+  const variant = ["Published", "Active", "Fulfilled", "Approved"].includes(value) ? "success" :
     ["Pending", "Low stock", "Draft"].includes(value) ? "warning" :
-    ["Cancelled", "Out of stock"].includes(value) ? "destructive" : "secondary";
+    ["Cancelled", "Out of stock", "Rejected"].includes(value) ? "destructive" : "secondary";
   return <Badge variant={variant === "secondary" ? variant : `${variant}-light`} radius="full" className="status-badge">{value}</Badge>;
 }
 

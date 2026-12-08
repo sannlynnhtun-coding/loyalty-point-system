@@ -213,7 +213,7 @@ export function ApiGuide() {
 
 export function AccountHistory({ rows }: { rows: LedgerView[] }) { return <Ledger rows={rows} />; }
 
-export type AccessData = { roles: { name: string; permissions: string[] }[]; permissions: string[]; users: { id: string; username: string; role: string; active: boolean }[] };
+export type AccessData = { roles: { name: string; permissions: string[] }[]; permissions: string[]; users: { id: string; username: string; role: string; active: boolean; systemId?: string }[] };
 export function Access({ data, actor, actions }: { data: AccessData; actor: Actor; actions: SectionActions }) {
   const roles = data.roles.map(role => role.name);
   return <>
@@ -227,10 +227,10 @@ export function Access({ data, actor, actions }: { data: AccessData; actor: Acto
         }),
       })}>Add member</NewButton></div>
     <DataTable headings={["Username", "Role", "Actions"]}>{data.users.map(user => <tr key={user.id}>
-      <td>{user.username}</td><td>{user.role}</td><td><button className="button small" onClick={() => actions.edit({
+      <td>{user.username}</td><td>{user.role}</td><td>{!user.systemId && <button className="button small" onClick={() => actions.edit({
         title: "Change role", description: user.username, fields: [{ key: "role", label: "Role", options: roles, value: user.role }],
         action: form => actions.mutate("admin/rbac/users/" + user.id + "/role", "PUT", { name: take(form, "role") }),
-      })}>Change role</button></td>
+      })}>Change role</button>}</td>
     </tr>)}</DataTable>
     <div className="panel-heading subheading"><h2>Roles</h2><NewButton onClick={() => actions.edit({
       title: "Add role", fields: [text("name", "Role name")],

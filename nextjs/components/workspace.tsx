@@ -1,15 +1,17 @@
 "use client";
 
 import {
-  Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, CircleHelp, Code2, Coins, Gift, LayoutDashboard,
+  Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, CircleHelp, Code2, Gift, LayoutDashboard,
   LogOut, Menu, RefreshCw, Settings2, ShieldCheck, Store, UsersRound, X,
 } from "lucide-react";
+import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   type Account, type Actor, type ClaimView, type LedgerView, type Page, type Reward, type RuleView, type SystemView,
   RequestError, api, formatNumber, message,
 } from "./client";
-import { Busy, DataTable, type Dialog, Notice, OperationForm, Pages } from "./elements";
+import { Brand, Busy, DataTable, type Dialog, Notice, OperationForm, Pages } from "./elements";
+import { MerchantApplications, type MerchantApplicationView } from "./merchant-applications";
 import { Ledger, Overview, type OverviewData } from "./overview";
 import {
   Access, type AccessData, ApiGuide, ClaimRows, CustomerRows, NewButton, RewardRows, RuleRows,
@@ -27,6 +29,7 @@ const sections = {
   reports: { label: "Daily report", description: "Review point movements for a selected date in UTC.", icon: ArrowDownUp, permissions: ["admin.GetDailyReport"] },
   reconciliation: { label: "Balance check", description: "Compare customer balances with their point history.", icon: ShieldCheck, permissions: ["admin.CheckBalances"] },
   systems: { label: "Systems", description: "Manage connected businesses and integration credentials.", icon: Store, permissions: ["systems.GetSystems"] },
+  merchants: { label: "Merchant applications", description: "Review requests to open a new merchant shop.", icon: ShieldCheck, permissions: ["systems.CreateSystem"] },
   access: { label: "Team access", description: "Manage team roles and the actions each role can take.", icon: ShieldCheck, permissions: ["rbac.Manage"] },
   integrations: { label: "API guide", description: "Connect third-party systems to the loyalty API.", icon: Code2, permissions: [] },
 } as const;
@@ -35,11 +38,6 @@ const keys = Object.keys(sections) as View[];
 type Daily = { issuedPoints: number; redeemedPoints: number; pendingClaims: number; lowStockRewards: number };
 type Reconcile = { mismatchCount: number; mismatches: { accountId: string; externalUserId: string; currentBalance: number; expectedBalance: number }[] };
 const validView = (value: string): value is View => Object.hasOwn(sections, value);
-
-function Brand() {
-  return <div className="brand"><span className="brand-icon"><Coins size={22} strokeWidth={2.2} /></span>
-    <span>Loyalty<span className="brand-light">Desk</span></span></div>;
-}
 
 function SignIn({ onLogin, initial }: { onLogin: (actor: Actor) => void; initial: string }) {
   const [pending, setPending] = useState(false);
@@ -61,10 +59,11 @@ function SignIn({ onLogin, initial }: { onLogin: (actor: Actor) => void; initial
     <div><h1>Sign in</h1><p className="muted">Manage your loyalty program.</p></div>
     {error && <Notice>{error}</Notice>}
     <form className="form-stack" onSubmit={signIn}>
-      <label>Username<input name="username" autoComplete="username" required maxLength={120} /></label>
+      <label>Email or username<input name="username" autoComplete="username" required maxLength={120} /></label>
       <label>Password<input name="password" type="password" autoComplete="current-password" required maxLength={256} /></label>
       <button className="button primary" disabled={pending}>{pending ? "Signing in…" : "Sign in"} <ArrowRight size={17} /></button>
     </form>
+    <Link href="/register" className="link-button">Register your shop</Link>
   </div></main>;
 }
 
@@ -93,7 +92,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   const [view, setView] = useState<View>(defaultView);
   const [mobile, setMobile] = useState(false);
   const [systems, setSystems] = useState<SystemView[]>([]);
-  const [system, setSystem] = useState("");
+  const [system, setSystem] = useState(actor.systemId ?? "");
   const [systemError, setSystemError] = useState("");
   const [data, setData] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
@@ -115,6 +114,8 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   const [scanPending, setScanPending] = useState(false);
   const canListSystems = has("systems.GetSystems") || has("systems.GetSystemsPaged");
   const section = sections[view];
+  const sectionLabel = actor.systemId && view === "systems" ? "Shop settings" : section.label;
+  const sectionDescription = actor.systemId && view === "systems" ? "Manage your shop name and integration credentials." : section.description;
 
   function reset() {
     setError(""); setData(null); setNotice(""); setSearch(""); setFilter(""); setPage(1); setAccount(null); setScan(null);
@@ -164,20 +165,20 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   }, [canListSystems, revision]);
 
   useEffect(() => {
-    if (systemsLoading && !system && !["systems", "access", "integrations"].includes(view)) return;
+    if (systemsLoading && !system && !["systems", "merchants", "access", "integrations"].includes(view)) return;
     const controller = new AbortController();
     const query = new URLSearchParams({ page: String(page), pageSize: "12", searchTerm: search });
     if (filter && view === "rewards") {
       if (filter === "true" || filter === "false") query.set("isActive", filter);
       else query.set("stockFilter", filter);
     }
-    if (filter && view === "rules") query.set("status", filter);
+    if (filter && (view === "rules" || view === "merchants")) query.set("status", filter);
     if (view === "reports") query.set("date", date);
     const paths: Partial<Record<View, string>> = {
       overview: "admin/workspace/overview", customers: account ? "accounts/" + account.id + "/history" : "accounts",
       claims: "admin/redemptions/" + (claimHistory ? "history" : "pending"),
       rewards: "rewards", rules: "admin/rules/paged", ledger: "admin/ledger/search-paged",
-      reports: "admin/reports/daily", access: "admin/rbac",
+      reports: "admin/reports/daily", access: "admin/rbac", merchants: "admin/merchant-applications",
     };
     const path = paths[view];
     setError("");
@@ -244,8 +245,9 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   }
 
   const filters = view === "rewards" ? [["true", "Active"], ["false", "Inactive"], ["LowStock", "Low stock"], ["OutOfStock", "Out of stock"]] :
-    view === "rules" ? [["Draft", "Draft"], ["Published", "Published"], ["Archived", "Archived"]] : [];
-  const paged = ["customers", "claims", "rewards", "rules", "ledger"].includes(view) && !account ? data as Page<unknown> | null : null;
+    view === "rules" ? [["Draft", "Draft"], ["Published", "Published"], ["Archived", "Archived"]] :
+    view === "merchants" ? [["Pending", "Pending"], ["Approved", "Approved"], ["Rejected", "Rejected"]] : [];
+  const paged = ["customers", "claims", "rewards", "rules", "ledger", "merchants"].includes(view) && !account ? data as Page<unknown> | null : null;
   const add = system && !account && (view === "customers" && has("accounts.CreateAccount") ? ["Add customer", () => customerEditor(actions)] as const :
     view === "rewards" && has("rewards.CreateReward") ? ["Add reward", () => rewardEditor(actions)] as const :
     view === "rules" && has("admin.CreateRule") ? ["Add rule", () => ruleEditor(actions)] as const : null);
@@ -273,6 +275,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
     if (view === "rules") return <RuleRows rows={(data as Page<RuleView>).items} actions={actions} />;
     if (view === "claims") return <ClaimRows rows={(data as Page<ClaimView>).items} actions={actions} />;
     if (view === "ledger") return <Ledger rows={(data as Page<LedgerView>).items} />;
+    if (view === "merchants") return <MerchantApplications rows={(data as Page<MerchantApplicationView>).items} actions={actions} />;
     if (view === "access") return <Access data={data as AccessData} actor={actor} actions={actions} />;
     const report = data as Daily;
     return <DataTable headings={["Metric", "Total"]}>{([
@@ -284,18 +287,20 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   const nav = (viewKey: View) => {
     const item = sections[viewKey];
     return allowed(viewKey) ? <button key={viewKey} className={"nav-item " + (view === viewKey ? "selected" : "")}
-      aria-current={view === viewKey ? "page" : undefined} onClick={() => navigate(viewKey)}><item.icon size={18} />{item.label}</button> : null;
+      aria-current={view === viewKey ? "page" : undefined} onClick={() => navigate(viewKey)}><item.icon size={18} />{actor.systemId && viewKey === "systems" ? "Shop settings" : item.label}</button> : null;
   };
 
   return <div className="workspace">
     <a href="#main-content" className="skip-link">Skip to content</a>
     <aside id="sidebar" className={"sidebar " + (mobile ? "open" : "")}>
       <div className="sidebar-top"><Brand /><button className="button icon-button mobile-close" aria-label="Close menu" onClick={() => setMobile(false)}><X size={18} /></button></div>
-      <label className="system-label">Loyalty system
+      {actor.systemId ? <div className="system-label">Your shop
+        <strong className="system-empty">{label ?? (systemsLoading ? "Loading shop…" : "Shop unavailable")}</strong>
+      </div> : <label className="system-label">Loyalty system
         {systems.length ? <select value={system} onChange={event => { reset(); setSystem(event.target.value); }} aria-label="Loyalty system">
           {systems.map(row => <option value={row.systemId} key={row.systemId}>{row.displayName}</option>)}
         </select> : <span className="system-empty">{systemsLoading ? "Loading systems…" : "No system selected"}</span>}
-      </label>
+      </label>}
       <nav aria-label="Loyalty workspace">
         <div className="nav-group"><p>Workspace</p>{keys.slice(0, 8).map(nav)}</div>
         <div className="nav-group"><p>Settings</p>{keys.slice(8).map(nav)}</div>
@@ -309,14 +314,14 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
     <div className="content">
       <header className="topbar">
         <div><button className="button icon-button mobile-menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded={mobile} onClick={() => setMobile(!mobile)}><Menu size={20} /></button>
-          <span className="breadcrumb">{label ?? "Workspace"} <span>/</span> <strong>{section.label}</strong></span></div>
+          <span className="breadcrumb">{label ?? "Workspace"} <span>/</span> <strong>{sectionLabel}</strong></span></div>
         <button className="button icon-button" aria-label="API guide" title="API guide" onClick={() => navigate("integrations")}><CircleHelp size={19} /></button>
       </header>
       <main id="main-content" tabIndex={-1}>
         <div className="page-heading"><div>
           {account && <button className="link-button" onClick={() => actions.selectAccount(null)}><ArrowLeft size={16} /> Customers</button>}
-          <h1>{account ? account.fullName ?? account.externalUserId : view === "overview" ? "Loyalty overview" : section.label}</h1>
-          <p>{account ? account.externalUserId + " · " + formatNumber(account.currentBalance) + " pts available" : section.description}</p>
+          <h1>{account ? account.fullName ?? account.externalUserId : view === "overview" ? "Loyalty overview" : sectionLabel}</h1>
+          <p>{account ? account.externalUserId + " · " + formatNumber(account.currentBalance) + " pts available" : sectionDescription}</p>
         </div><div className="actions">
           {view === "systems" && has("systems.CreateSystem") && <NewButton onClick={() => systemEditor(actions)}>Add system</NewButton>}
           {add && <NewButton onClick={add[1]}>{add[0]}</NewButton>}
@@ -328,9 +333,9 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
         {view === "overview" && !systemsLoading && canListSystems && !systems.length && !systemError && <p className="panel quiet">
           Add a loyalty system to start tracking points and rewards. {allowed("systems") && <button className="link-button" onClick={() => navigate("systems")}>Open Systems <ArrowRight size={16} /></button>}
         </p>}
-        {view === "overview" ? renderContent() : <section className="panel section-panel" aria-label={section.label}>
-          {["customers", "claims", "rewards", "rules", "ledger"].includes(view) && !account && <div className="toolbar" key={view + system}>
-            <SearchBox onSearch={value => { setSearch(value); setPage(1); }} placeholder={view === "customers" ? "Search name, ID, email or mobile" : "Search " + section.label.toLowerCase()} />
+        {view === "overview" ? renderContent() : <section className="panel section-panel" aria-label={sectionLabel}>
+          {["customers", "claims", "rewards", "rules", "ledger", "merchants"].includes(view) && !account && <div className="toolbar" key={view + system}>
+            <SearchBox onSearch={value => { setSearch(value); setPage(1); }} placeholder={view === "customers" ? "Search name, ID, email or mobile" : "Search " + sectionLabel.toLowerCase()} />
             {filters.length > 0 && <select aria-label="Filter status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}>
               <option value="">All statuses</option>{filters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>}

@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { authorize, catalog, defaultRoles, isBootstrapUsername, type Actor, type verifyToken } from "./auth";
+import { authorize, catalog, defaultRoles, type verifyToken } from "./auth";
 import { byRecent, claimView, history, matches, page, reconciliation, report, ruleView, systemView } from "./admin-views";
 import { ApiError, requireCondition } from "./errors";
 import { adjustPoints, adjustmentInput, claimStatusInput, createAccount, createAccountInput, findAccount, updateAccountInput, updateClaim } from "./loyalty";
-import { name, note, points, rewardSchema, ruleSchema, systemId as systemIdSchema, type State } from "./model";
+import { merchantApplicationView, reviewMerchantApplication, usernameTaken } from "./merchants";
+import { merchantStatus, name, note, points, rewardSchema, ruleSchema, systemId as systemIdSchema, type State } from "./model";
 
 const rewardInput = rewardSchema.pick({ name: true, pointCost: true, stockQuantity: true, isActive: true, description: true })
   .extend({ stockQuantity: points.nullish(), isActive: z.boolean().optional(), description: note.nullish() });
@@ -12,10 +13,16 @@ const ruleInput = ruleSchema.pick({ eventKey: true, calculationType: true, value
 const systemInput = z.object({ systemId: systemIdSchema, displayName: name });
 export type Output = { body?: unknown; status?: number; changed?: boolean };
 
-export function adminOperation(state: State, token: ReturnType<typeof verifyToken>, method: string, path: string[], query: URLSearchParams, id: string | undefined, raw: unknown): Output {
-  let actor: Actor | undefined;
-  const access = (permission: string) => actor = authorize(state, token, permission);
+export function adminOperation(state: State, token: ReturnType<typeof verifyToken>, method: string, path: string[], query: URLSearchParams, requestedSystem: string | undefined, raw: unknown): Output {
+  const actor = authorize(state, token);
+  requireCondition(!actor.systemId || !requestedSystem || requestedSystem === actor.systemId, 403, "This shop is outside your account.");
+  const id = actor.systemId ?? requestedSystem;
+  const access = (permission: string) => {
+    requireCondition(actor.permissions.includes(permission), 403, "Your role does not grant access to this action.");
+    return actor;
+  };
   const only = <T extends { systemId: string }>(rows: T[]) => rows.filter(row => !id || row.systemId === id);
+  const visibleSystems = actor.systemId ? only(state.systems) : state.systems;
   const tenant = () => {
     requireCondition(id, 400, "x-system-id header is required.");
     requireCondition(state.systems.some(row => row.systemId === id), 404, "System not found.");
@@ -36,7 +43,7 @@ export function adminOperation(state: State, token: ReturnType<typeof verifyToke
   if (path[0] === "systems") {
     if (method === "GET" && (path.length === 1 || (path.length === 2 && path[1] === "paged"))) {
       const viewer = access(path[1] ? "systems.GetSystemsPaged" : "systems.GetSystems");
-      const rows = state.systems.filter(row => matches(search, row.displayName, row.systemId)).map(row => systemView(row, viewer));
+      const rows = visibleSystems.filter(row => matches(search, row.displayName, row.systemId)).map(row => systemView(row, viewer));
       return response(path[1] ? page(rows, query, 12) : rows);
     }
     if (method === "POST" && path.length === 1) {
@@ -49,13 +56,14 @@ export function adminOperation(state: State, token: ReturnType<typeof verifyToke
     }
     if (method === "PUT" && path.length === 2) {
       const viewer = access("systems.UpdateSystem");
-      const system = found(state.systems.find(row => row.systemId === path[1]), "System not found.");
+      const system = found(visibleSystems.find(row => row.systemId === path[1]), "System not found.");
       system.displayName = name.parse(body.displayName);
       return saved(systemView(system, viewer));
     }
     if (method === "DELETE" && path.length === 2) {
       access("systems.DeleteSystem");
-      const system = found(state.systems.find(row => row.systemId === path[1]), "System not found.");
+      const system = found(visibleSystems.find(row => row.systemId === path[1]), "System not found.");
+      requireCondition(!state.members.some(row => row.systemId === system.systemId), 409, "This system has a merchant account.");
       requireCondition(![state.accounts, state.rewards, state.rules, state.ledger, state.claims, state.stock]
         .some(rows => rows.some(row => row.systemId === system.systemId)), 409, "This system contains loyalty records.");
       state.systems = state.systems.filter(row => row !== system);
@@ -137,8 +145,7 @@ export function adminOperation(state: State, token: ReturnType<typeof verifyToke
     }
   }
   if (method === "GET" && path.join("/") === "admin/workspace/overview") {
-    const viewer = authorize(state, token);
-    const has = (permission: string) => viewer.permissions.includes(permission);
+    const has = (permission: string) => actor.permissions.includes(permission);
     return response({
       ...(has("admin.GetDashboardStats") && { stats: report(state, id, query, "stats") }),
       ...(has("admin.GetDashboardInsights") && { insights: report(state, id, query, "insights") }),
@@ -188,7 +195,7 @@ export function adminOperation(state: State, token: ReturnType<typeof verifyToke
   }
   if (method === "POST" && prefix === "admin/systems" && path.length === 4 && path[3] === "rotate-api-key") {
     access("admin.RotateApiKey");
-    const row = found(state.systems.find(row => row.systemId === path[2]), "System not found.");
+    const row = found(visibleSystems.find(row => row.systemId === path[2]), "System not found.");
     row.apiKey = randomUUID();
     row.lastApiKeyRotatedAt = new Date().toISOString();
     return saved({ systemId: row.systemId, apiKey: row.apiKey, lastRotated: row.lastApiKeyRotatedAt });
@@ -262,6 +269,18 @@ export function adminOperation(state: State, token: ReturnType<typeof verifyToke
     const result = reconciliation(state, id, repair);
     return repair && result.mismatchCount ? saved(result) : response(result);
   }
+  if (prefix === "admin/merchant-applications") {
+    access("systems.CreateSystem");
+    if (method === "GET" && path.length === 2) {
+      const status = merchantStatus.optional().parse(query.get("status") || undefined);
+      const rows = state.merchantApplications.filter(row => (!status || row.status === status) &&
+        matches(search, row.shopName, row.email)).sort(byRecent).map(merchantApplicationView);
+      return response(page(rows, query));
+    }
+    if (method === "POST" && path.length === 4 && (path[3] === "approve" || path[3] === "reject")) {
+      return saved(reviewMerchantApplication(state, path[2], path[3], actor.username));
+    }
+  }
   if (prefix === "admin/rbac") {
     access("rbac.Manage");
     const roles = [...state.roles, ...defaultRoles.filter(row => !state.roles.some(role => row.name === role.name))];
@@ -283,17 +302,20 @@ export function adminOperation(state: State, token: ReturnType<typeof verifyToke
     }
     if (method === "PUT" && path.length === 5 && path[2] === "users" && path[4] === "role") {
       const member = found(state.members.find(row => row.id === path[3]), "Member not found.");
+      requireCondition(!member.systemId, 409, "Merchant permissions are managed by the shop account.");
       member.role = found(roles.find(role => role.name === body.name), "Role not found.").name;
       return saved();
     }
     if (method === "POST" && path.length === 3 && path[2] === "users") {
       const input = z.object({ username: name, passwordHash: z.string().regex(/^[a-f0-9]{32}:[a-f0-9]{128}$/i), role: name }).parse(body);
-      requireCondition(!isBootstrapUsername(input.username) && !state.members.some(row => row.username.toLowerCase() === input.username.toLowerCase()), 409, "That username already exists.");
+      requireCondition(!usernameTaken(state, input.username) &&
+        !state.merchantApplications.some(row => row.email === input.username.toLowerCase() && row.status === "Pending"),
+      409, "That username is already in use.");
       requireCondition(roles.some(role => role.name === input.role), 400, "Choose an existing role.");
       const id = randomUUID();
       state.members.push({ ...input, id, active: true });
       return saved({ id, username: input.username, role: input.role, active: true }, 201);
     }
   }
-  throw new ApiError(actor ? 405 : 404, "API route not found.");
+  throw new ApiError(prefix === "admin/rbac" || prefix === "admin/merchant-applications" ? 405 : 404, "API route not found.");
 }

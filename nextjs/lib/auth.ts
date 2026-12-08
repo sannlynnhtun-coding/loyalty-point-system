@@ -10,7 +10,7 @@ const bootstrapId = "00000000-0000-4000-8000-000000000001";
 const lifetime = 8 * 3600;
 const tokenSchema = z.object({ sub: z.string(), exp: z.number(), v: z.string() });
 type Member = State["members"][number];
-export type Actor = { userId: string; username: string; role: string; permissions: string[] };
+export type Actor = { userId: string; username: string; role: string; permissions: string[]; systemId?: string };
 
 export const catalog = [
   "systems.GetSystems", "systems.GetSystemsPaged", "systems.ViewCredentials", "systems.CreateSystem", "systems.UpdateSystem", "systems.DeleteSystem",
@@ -29,6 +29,11 @@ const manager = [...staff, ...catalog.filter(value =>
 export const defaultRoles = [
   { name: "Staff", permissions: staff }, { name: "Manager", permissions: manager }, { name: "Admin", permissions: catalog },
 ];
+
+export const merchantRole = "Merchant owner";
+const merchantPermissions = [...new Set([...manager.filter(permission => !permission.startsWith("systems.")),
+  "systems.GetSystems", "systems.GetSystemsPaged", "systems.ViewCredentials", "systems.UpdateSystem", "admin.RotateApiKey",
+])];
 
 function secret() {
   const value = isDemo() ? "loyalty-local-demo-only-signing-secret" : process.env.LOYALTY_SESSION_SECRET;
@@ -80,24 +85,32 @@ async function checkLegacyPassword(password: string, hash: string) {
   return timingSafeEqual(actual, digest);
 }
 
-async function checkPassword(password: string, member?: Member) {
-  if (isDemo() && member?.id === bootstrapId) return constantEqual(password, "loyalty-demo");
-  if (member?.passwordHash.startsWith("aspnet:")) return checkLegacyPassword(password, member.passwordHash.slice(7));
-  const [salt, digest] = (member?.passwordHash ?? "").split(":");
+async function checkPassword(password: string, passwordHash?: string, demoBootstrap = false) {
+  if (demoBootstrap && isDemo()) return constantEqual(password, "loyalty-demo");
+  if (passwordHash?.startsWith("aspnet:")) return checkLegacyPassword(password, passwordHash.slice(7));
+  const [salt, digest] = (passwordHash ?? "").split(":");
   const valid = /^[a-f0-9]{32}$/i.test(salt ?? "") && /^[a-f0-9]{128}$/i.test(digest ?? "");
   const actual = Buffer.from(await derive(password, valid ? Buffer.from(salt, "hex") : Buffer.alloc(16), 64));
   return valid && timingSafeEqual(actual, Buffer.from(digest, "hex"));
 }
 
 export function actorFor(member: Member, state: State): Actor {
+  if (member.systemId) {
+    requireCondition(state.systems.some(system => system.systemId === member.systemId), 403, "The merchant shop is unavailable.");
+    return { userId: member.id, username: member.username, role: merchantRole,
+      permissions: merchantPermissions, systemId: member.systemId };
+  }
   const role = [...state.roles, ...defaultRoles].find(row => row.name === member.role);
   return { userId: member.id, username: member.username, role: member.role,
     permissions: member.id === bootstrapId ? catalog : role?.permissions ?? [] };
 }
 
 export async function login(state: State, input: z.infer<typeof loginInput>) {
-  const member = [bootstrap(), ...state.members].find(row => row?.username.toLowerCase() === input.username.toLowerCase());
-  const valid = await checkPassword(input.password, member);
+  const username = input.username.toLowerCase();
+  const member = [bootstrap(), ...state.members].find(row => row?.username.toLowerCase() === username);
+  const pending = member ? undefined : state.merchantApplications.find(row => row.email === username && row.status === "Pending");
+  const valid = await checkPassword(input.password, member?.passwordHash ?? pending?.passwordHash ?? undefined, member?.id === bootstrapId);
+  if (pending && valid) throw new ApiError(403, "Your merchant application is awaiting approval.");
   requireCondition(member?.active && valid, 401, "Invalid username or password.");
   const exp = Math.floor(Date.now() / 1000) + lifetime;
   const payload = Buffer.from(JSON.stringify({ sub: member.id, exp, v: version(member) })).toString("base64url");
