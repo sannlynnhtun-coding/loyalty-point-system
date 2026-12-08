@@ -1,6 +1,6 @@
 "use client";
 
-import { Clipboard, Eye, EyeOff, Plus, Search } from "lucide-react";
+import { Clipboard, Eye, EyeOff, ExternalLink, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -205,6 +205,11 @@ export function NewButton({ children, onClick }: { children: string; onClick: ()
 
 export function ApiGuide() {
   return <div className="api-guide">
+    <div>
+      <a className="button primary" href="/api-reference" target="_blank" rel="noopener noreferrer">
+        Open API reference <ExternalLink size={16} aria-hidden="true" />
+      </a>
+    </div>
     <p>Send <code>x-system-id</code> and <code>x-api-key</code> on each integration request. Find the credentials in Systems.</p>
     <DataTable headings={["Method", "Endpoint", "Use"]}>{[
       ["POST", "/api/v1/events/process", "Award points using a published rule."],
