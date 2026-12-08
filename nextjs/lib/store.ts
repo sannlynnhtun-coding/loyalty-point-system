@@ -48,10 +48,11 @@ function decode(rows: Rows): Snapshot {
   }
 }
 
+const revisionRange = { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: 1 };
+
 function revisionRequest(version: number) {
   return { addNamedRange: { namedRange: {
-    namedRangeId: revisionId(version), name: revisionId(version),
-    range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: 1 },
+    namedRangeId: revisionId(version), name: revisionId(version), range: revisionRange,
   } } };
 }
 
@@ -102,9 +103,10 @@ class SheetsStore implements Store {
   async compareAndSet(snapshot: Snapshot, state: State): Promise<boolean> {
     const next = snapshot.version + 1;
     const rows = encode(next, state);
-    // The previous ID must still exist, and the next ID must be new.
-    // Sheets validates both changes and the cell update as one atomic batch.
+    // A missing named range is an error for update, but deletion alone is a no-op.
+    // Validate the previous ID before rotating the marker and writing the rows.
     const result = await this.request(":batchUpdate", [
+      { updateNamedRange: { namedRange: { namedRangeId: revisionId(snapshot.version), range: revisionRange }, fields: "range" } },
       revisionRequest(next),
       { deleteNamedRange: { namedRangeId: revisionId(snapshot.version) } },
       cells(rows, Math.max(snapshot.rows, rows.length)),
