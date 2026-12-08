@@ -208,6 +208,9 @@ export function ApiGuide() {
     <div>
       <a className="button primary" href="/api-reference" target="_blank" rel="noopener noreferrer">
         Open API reference <ExternalLink size={16} aria-hidden="true" />
+      </a>{" "}
+      <a className="button" href="/api-workflow" target="_blank" rel="noopener noreferrer">
+        Workflow simulator <ExternalLink size={16} aria-hidden="true" />
       </a>
     </div>
     <p>Send <code>x-system-id</code> and <code>x-api-key</code> on each integration request. Find the credentials in Systems.</p>

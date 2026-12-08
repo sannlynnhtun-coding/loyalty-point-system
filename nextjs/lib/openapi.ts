@@ -81,6 +81,7 @@ export const openApiDocument = {
     version: "1.0.0",
     description: [
       "Award loyalty points, look up customer balances, and redeem rewards from your own system.",
+      "## Integration workflow\n\n[Open the workflow simulator](/api-workflow) to follow a purchase from awarding points through a reward claim. Inspect the request and response at each step.",
       "Find your system ID and API key in **Systems** in LoyaltyDesk. Replace the placeholders in the examples and keep the key on your server.",
       "Use a customer ID from your system, an event key from a published point rule, and a reward ID from **List active rewards**.",
       "Reuse the same reference ID when retrying an award or claim. Use a new reference ID for each intentional transaction.",
