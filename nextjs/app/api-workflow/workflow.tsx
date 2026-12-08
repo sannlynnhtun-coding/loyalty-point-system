@@ -118,7 +118,10 @@ function Simulator({ steps, copy, apiOrigin }: { steps: Step[]; copy: WorkflowCo
           <span className={styles.stepNumber}>
             {index < completed ? <><Check size={15} aria-hidden="true" /><span className="sr-only">{copy.completed} {index + 1}</span></> : index + 1}
           </span>
-          <span><strong>{copy.steps[index].title}</strong><span className={styles.method} data-method={method}>{method}</span></span>
+          <span className={styles.stepLabel}>
+            <strong>{copy.steps[index].title}</strong>
+            <span className={styles.method} data-method={method}>{method}</span>
+          </span>
         </button>
       </li>)}
     </ol>
