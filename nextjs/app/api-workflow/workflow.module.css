@@ -160,7 +160,7 @@
 .codeCard pre, .codeCard p { padding: 10px 13px 15px; margin: 0; font-size: .8rem; line-height: 1.55; }
 .codeCard pre { overflow: auto; }
 .requestPath { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 13px 2px; font-size: .79rem; }
-.requestPath code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.requestPath code { flex: 1; min-width: 0; color: #c6d5ff; overflow-wrap: anywhere; }
 .method, .status {
   display: inline-block;
   width: fit-content;
