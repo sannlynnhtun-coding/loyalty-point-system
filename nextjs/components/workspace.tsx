@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, CircleHelp, Code2, Gift, LayoutDashboard,
+  Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, ChevronDown, ChevronRight, CircleHelp, Code2, Gift, LayoutDashboard,
   LogOut, Menu, RefreshCw, Settings2, ShieldCheck, Store, UsersRound, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -10,16 +10,19 @@ import {
   type Account, type Actor, type ClaimView, type LedgerView, type Page, type Reward, type RuleView, type SystemView,
   RequestError, api, formatNumber, message,
 } from "./client";
-import { Brand, Busy, DataTable, type Dialog, Notice, OperationForm, Pages } from "./elements";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { AccountFrame, PasswordField } from "./account-frame";
+import { Brand, Busy, ChoiceButtons, DataTable, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "./elements";
 import { MerchantApplications, type MerchantApplicationView } from "./merchant-applications";
-import { Ledger, Overview, type OverviewData } from "./overview";
+import { Ledger, Overview, OverviewLoading, type OverviewData } from "./overview";
 import {
   Access, type AccessData, ApiGuide, ClaimRows, CustomerRows, NewButton, RewardRows, RuleRows,
   type SectionActions, SearchBox, SystemRows, customerEditor, rewardEditor, ruleEditor, systemEditor,
 } from "./sections";
 
 const sections = {
-  overview: { label: "Overview", description: "Monitor points, customers and rewards across your loyalty systems.", icon: LayoutDashboard,
+  overview: { label: "Overview", description: "Track points, customers, and rewards for the selected loyalty system.", icon: LayoutDashboard,
     permissions: ["admin.GetDashboardStats", "admin.GetDashboardInsights", "admin.GetPendingRedemptions", "admin.SearchLedgerPaged"] },
   customers: { label: "Customers", description: "Find loyalty accounts and review customer balances.", icon: UsersRound, permissions: ["accounts.GetAccounts"] },
   claims: { label: "Reward claims", description: "Fulfill pending requests and review claim history.", icon: Gift, permissions: ["admin.GetPendingRedemptions", "admin.GetRedemptionHistory"] },
@@ -34,7 +37,14 @@ const sections = {
   integrations: { label: "API guide", description: "Connect third-party systems to the loyalty API.", icon: Code2, permissions: [] },
 } as const;
 type View = keyof typeof sections;
-const keys = Object.keys(sections) as View[];
+const navigation: { label: string; views: View[] }[] = [
+  { label: "Operations", views: ["overview", "customers", "claims", "rewards", "rules"] },
+  { label: "Insights", views: ["ledger", "reports", "reconciliation"] },
+  { label: "Administration", views: ["systems", "merchants", "access", "integrations"] },
+];
+const keys = navigation.flatMap(group => group.views);
+const merchantFilters = [["Pending", "Pending"], ["Approved", "Approved"], ["Rejected", "Rejected"], ["all", "All"]] as const;
+const claimFilters = [["pending", "Pending claims"], ["history", "Claim history"]] as const;
 type Daily = { issuedPoints: number; redeemedPoints: number; pendingClaims: number; lowStockRewards: number };
 type Reconcile = { mismatchCount: number; mismatches: { accountId: string; externalUserId: string; currentBalance: number; expectedBalance: number }[] };
 const validView = (value: string): value is View => Object.hasOwn(sections, value);
@@ -54,17 +64,21 @@ function SignIn({ onLogin, initial }: { onLogin: (actor: Actor) => void; initial
     } catch (error) { setError(message(error)); }
     finally { setPending(false); }
   }
-  return <main className="login-shell"><div className="login-card">
-    <Brand />
-    <div><h1>Sign in</h1><p className="muted">Manage your loyalty program.</p></div>
+  return <AccountFrame>
+    <div className="account-heading"><h1>Sign in</h1></div>
     {error && <Notice>{error}</Notice>}
-    <form className="form-stack" onSubmit={signIn}>
-      <label>Email or username<input name="username" autoComplete="username" required maxLength={120} /></label>
-      <label>Password<input name="password" type="password" autoComplete="current-password" required maxLength={256} /></label>
-      <button className="button primary" disabled={pending}>{pending ? "Signing in…" : "Sign in"} <ArrowRight size={17} /></button>
+    <form className="form-stack account-form" onSubmit={signIn}>
+      <div className="form-field">
+        <label htmlFor="sign-in-user">Email or username</label>
+        <Input id="sign-in-user" name="username" autoComplete="username" required maxLength={120} />
+      </div>
+      <PasswordField />
+      <Button type="submit" className="button primary account-submit" disabled={pending}>
+        {pending ? "Signing in…" : "Sign in"} <ArrowRight size={17} />
+      </Button>
     </form>
-    <Link href="/register" className="link-button">Register your shop</Link>
-  </div></main>;
+    <div className="account-footer"><span>New merchant?</span> <Link href="/register" className="link-button">Register your shop <ArrowRight size={15} /></Link></div>
+  </AccountFrame>;
 }
 
 export function Workspace() {
@@ -80,7 +94,7 @@ export function Workspace() {
     return () => controller.abort();
   }, []);
 
-  if (actor === undefined) return <main className="login-shell"><Busy /></main>;
+  if (actor === undefined) return <AccountFrame><Busy /></AccountFrame>;
   if (!actor) return <SignIn initial={sessionError} onLogin={setActor} />;
   return <Console actor={actor} endSession={(reason = "") => { setSessionError(reason); setActor(null); }} />;
 }
@@ -90,7 +104,9 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   const allowed = (view: View) => !sections[view].permissions.length || sections[view].permissions.some(has);
   const defaultView = keys.find(allowed) ?? "integrations";
   const [view, setView] = useState<View>(defaultView);
+  const currentView = useRef<View>(defaultView);
   const [mobile, setMobile] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
   const [systems, setSystems] = useState<SystemView[]>([]);
   const [system, setSystem] = useState(actor.systemId ?? "");
   const [systemError, setSystemError] = useState("");
@@ -115,27 +131,41 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   const canListSystems = has("systems.GetSystems") || has("systems.GetSystemsPaged");
   const section = sections[view];
   const sectionLabel = actor.systemId && view === "systems" ? "Shop settings" : section.label;
-  const sectionDescription = actor.systemId && view === "systems" ? "Manage your shop name and integration credentials." : section.description;
+  const sectionDescription = actor.systemId && view === "systems" ? "Manage your shop name and integration credentials." :
+    actor.systemId && view === "overview" ? "Track points, customers, and rewards for your shop." : section.description;
+  const applicationFilter = view === "merchants" ? filter || "Pending" : "";
 
   function reset() {
     setError(""); setData(null); setNotice(""); setSearch(""); setFilter(""); setPage(1); setAccount(null); setScan(null);
   }
 
-  function navigate(next: View) {
+  function navigate(next: View, nextFilter?: string) {
     if (!allowed(next)) return;
-    window.location.hash = next;
-    if (view !== next) reset();
-    setView(next);
+    if (currentView.current !== next) {
+      currentView.current = next;
+      reset();
+      setView(next);
+    }
+    if (nextFilter) {
+      setFilter(nextFilter);
+      setPage(1);
+    }
+    if (next === "claims" && has("admin.GetPendingRedemptions")) {
+      setClaimHistory(false);
+      setPage(1);
+    }
+    if (window.location.hash !== "#" + next) window.location.hash = next;
     setMobile(false);
   }
 
   useEffect(() => {
     const update = () => {
       const target = window.location.hash.slice(1);
-      if (validView(target) && (!sections[target].permissions.length ||
+      if (validView(target) && currentView.current !== target && (!sections[target].permissions.length ||
           sections[target].permissions.some(permission => actor.permissions.includes(permission)))) {
-        setView(target);
+        currentView.current = target;
         reset();
+        setView(target);
       }
     };
     update();
@@ -172,7 +202,8 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
       if (filter === "true" || filter === "false") query.set("isActive", filter);
       else query.set("stockFilter", filter);
     }
-    if (filter && (view === "rules" || view === "merchants")) query.set("status", filter);
+    if (filter && view === "rules") query.set("status", filter);
+    if (applicationFilter && applicationFilter !== "all") query.set("status", applicationFilter);
     if (view === "reports") query.set("date", date);
     const paths: Partial<Record<View, string>> = {
       overview: "admin/workspace/overview", customers: account ? "accounts/" + account.id + "/history" : "accounts",
@@ -193,7 +224,19 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
     return () => controller.abort();
   // The state below is the request identity.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, system, page, search, filter, date, claimHistory, account, revision, systemsLoading]);
+  }, [view, system, page, search, filter, applicationFilter, date, claimHistory, account, revision, systemsLoading]);
+
+  useEffect(() => {
+    if (mobile && drawer.current && !drawer.current.open) drawer.current.showModal();
+    if (!mobile && drawer.current?.open) drawer.current.close();
+  }, [mobile]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 901px)");
+    const closeDrawer = () => { if (desktop.matches) setMobile(false); };
+    desktop.addEventListener("change", closeDrawer);
+    return () => desktop.removeEventListener("change", closeDrawer);
+  }, []);
 
   useEffect(() => {
     if (dialog && modal.current && !modal.current.open) modal.current.showModal();
@@ -245,8 +288,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   }
 
   const filters = view === "rewards" ? [["true", "Active"], ["false", "Inactive"], ["LowStock", "Low stock"], ["OutOfStock", "Out of stock"]] :
-    view === "rules" ? [["Draft", "Draft"], ["Published", "Published"], ["Archived", "Archived"]] :
-    view === "merchants" ? [["Pending", "Pending"], ["Approved", "Approved"], ["Rejected", "Rejected"]] : [];
+    view === "rules" ? [["Draft", "Draft"], ["Published", "Published"], ["Archived", "Archived"]] : [];
   const paged = ["customers", "claims", "rewards", "rules", "ledger", "merchants"].includes(view) && !account ? data as Page<unknown> | null : null;
   const add = system && !account && (view === "customers" && has("accounts.CreateAccount") ? ["Add customer", () => customerEditor(actions)] as const :
     view === "rewards" && has("rewards.CreateReward") ? ["Add reward", () => rewardEditor(actions)] as const :
@@ -255,7 +297,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
 
   function renderContent() {
     if (view === "integrations") return <ApiGuide />;
-    if (view === "systems") return systemsLoading && !systems.length ? <Busy /> : <SystemRows rows={systems} actions={actions} />;
+    if (view === "systems") return systemsLoading && !systems.length ? <LoadingRows /> : <SystemRows rows={systems} actions={actions} />;
     if (view === "reconciliation") return <>
       <div className="actions start"><button className="button primary" onClick={() => void runCheck()} disabled={scanPending}>
         {scanPending ? "Checking…" : "Check balances"}</button>
@@ -267,9 +309,9 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
         {scan.mismatches.map(row => <tr key={row.accountId}><td>{row.externalUserId}</td><td>{row.currentBalance}</td><td>{row.expectedBalance}</td></tr>)}
       </DataTable>}
     </>;
-    if (loading) return <Busy />;
+    if (loading) return view === "overview" ? <OverviewLoading /> : <LoadingRows />;
     if (!data) return null;
-    if (view === "overview") return <Overview data={data as OverviewData} go={navigate} />;
+    if (view === "overview") return <Overview data={data as OverviewData} go={navigate} canOpen={allowed} />;
     if (view === "customers") return account ? <Ledger rows={data as LedgerView[]} /> : <CustomerRows rows={(data as Page<Account>).items} actions={actions} />;
     if (view === "rewards") return <RewardRows rows={(data as Page<Reward>).items} actions={actions} />;
     if (view === "rules") return <RuleRows rows={(data as Page<RuleView>).items} actions={actions} />;
@@ -290,32 +332,51 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
       aria-current={view === viewKey ? "page" : undefined} onClick={() => navigate(viewKey)}><item.icon size={18} />{actor.systemId && viewKey === "systems" ? "Shop settings" : item.label}</button> : null;
   };
 
+  function sidebarContent(inDrawer: boolean) {
+    return <>
+      <div className="sidebar-top"><Brand />
+        {inDrawer && <button type="button" className="sidebar-icon" aria-label="Close menu" onClick={() => setMobile(false)}><X size={20} /></button>}
+      </div>
+      <div className="system-control">
+        {actor.systemId ? <div className="system-label">Your shop
+          <strong className="system-value"><Store size={16} aria-hidden="true" />
+            {label ?? (systemsLoading ? "Loading shop…" : "Shop unavailable")}
+          </strong>
+        </div> : <label className="system-label">Loyalty system
+          {systems.length ? <span className="system-picker"><Store size={16} aria-hidden="true" />
+            <select value={system} onChange={event => { reset(); setSystem(event.target.value); }} aria-label="Loyalty system">
+              {systems.map(row => <option value={row.systemId} key={row.systemId}>{row.displayName}</option>)}
+            </select><ChevronDown size={15} aria-hidden="true" />
+          </span> : <span className="system-value">{systemsLoading ? "Loading systems…" : "No system selected"}</span>}
+        </label>}
+      </div>
+      <nav aria-label="Loyalty workspace">
+        {navigation.map(group => group.views.some(allowed) && <div className="nav-group" key={group.label}>
+          <p>{group.label}</p>{group.views.map(nav)}
+        </div>)}
+      </nav>
+      <div className="profile"><span className="avatar" aria-hidden="true">{actor.username.slice(0, 2).toUpperCase()}</span>
+        <span><strong>{actor.username}</strong><small>{actor.role}</small></span>
+        <button type="button" className="sidebar-icon" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut size={17} /></button>
+      </div>
+    </>;
+  }
+
   return <div className="workspace">
     <a href="#main-content" className="skip-link">Skip to content</a>
-    <aside id="sidebar" className={"sidebar " + (mobile ? "open" : "")}>
-      <div className="sidebar-top"><Brand /><button className="button icon-button mobile-close" aria-label="Close menu" onClick={() => setMobile(false)}><X size={18} /></button></div>
-      {actor.systemId ? <div className="system-label">Your shop
-        <strong className="system-empty">{label ?? (systemsLoading ? "Loading shop…" : "Shop unavailable")}</strong>
-      </div> : <label className="system-label">Loyalty system
-        {systems.length ? <select value={system} onChange={event => { reset(); setSystem(event.target.value); }} aria-label="Loyalty system">
-          {systems.map(row => <option value={row.systemId} key={row.systemId}>{row.displayName}</option>)}
-        </select> : <span className="system-empty">{systemsLoading ? "Loading systems…" : "No system selected"}</span>}
-      </label>}
-      <nav aria-label="Loyalty workspace">
-        <div className="nav-group"><p>Workspace</p>{keys.slice(0, 8).map(nav)}</div>
-        <div className="nav-group"><p>Settings</p>{keys.slice(8).map(nav)}</div>
-      </nav>
-      <div className="profile"><span className="avatar">{actor.username.slice(0, 2).toUpperCase()}</span>
-        <span><strong>{actor.username}</strong><small>{actor.role}</small></span>
-        <button className="button icon-button" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut size={17} /></button>
-      </div>
-    </aside>
-    {mobile && <button className="scrim" aria-label="Close navigation" onClick={() => setMobile(false)} />}
+    <aside className="sidebar desktop-sidebar">{sidebarContent(false)}</aside>
+    <dialog ref={drawer} id="mobile-sidebar" className="sidebar mobile-drawer" aria-label="Workspace menu"
+      onCancel={event => { event.preventDefault(); setMobile(false); }}
+      onClick={event => { if (event.target === event.currentTarget) setMobile(false); }}>
+      {mobile && sidebarContent(true)}
+    </dialog>
     <div className="content">
       <header className="topbar">
-        <div><button className="button icon-button mobile-menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded={mobile} onClick={() => setMobile(!mobile)}><Menu size={20} /></button>
-          <span className="breadcrumb">{label ?? "Workspace"} <span>/</span> <strong>{sectionLabel}</strong></span></div>
-        <button className="button icon-button" aria-label="API guide" title="API guide" onClick={() => navigate("integrations")}><CircleHelp size={19} /></button>
+        <div><button type="button" className="button icon-button mobile-menu" aria-label="Open menu" aria-controls="mobile-sidebar" aria-expanded={mobile} onClick={() => setMobile(true)}><Menu size={20} /></button>
+          <span className="breadcrumb">{label ?? "Workspace"} <ChevronRight size={14} aria-hidden="true" /> <strong>{sectionLabel}</strong></span></div>
+        <Button type="button" variant="outline" className="button topbar-guide" aria-label="Open API guide" onClick={() => navigate("integrations")}>
+          <CircleHelp size={18} aria-hidden="true" /><span>API guide</span>
+        </Button>
       </header>
       <main id="main-content" tabIndex={-1}>
         <div className="page-heading"><div>
@@ -328,25 +389,31 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
           {view === "overview" && <button className="button" onClick={() => reload(value => value + 1)} disabled={loading}><RefreshCw size={16} /> Refresh</button>}
         </div></div>
         {systemError && <Notice>{systemError}</Notice>}
-        {error && <Notice>{error} <button className="link-button" onClick={() => reload(value => value + 1)}>Try again</button></Notice>}
+        {error && <Notice><span>{error}</span> <button className="link-button" onClick={() => reload(value => value + 1)}>Try again</button></Notice>}
         {notice && <Notice success>{notice}</Notice>}
         {view === "overview" && !systemsLoading && canListSystems && !systems.length && !systemError && <p className="panel quiet">
           Add a loyalty system to start tracking points and rewards. {allowed("systems") && <button className="link-button" onClick={() => navigate("systems")}>Open Systems <ArrowRight size={16} /></button>}
         </p>}
         {view === "overview" ? renderContent() : <section className="panel section-panel" aria-label={sectionLabel}>
-          {["customers", "claims", "rewards", "rules", "ledger", "merchants"].includes(view) && !account && <div className="toolbar" key={view + system}>
-            <SearchBox onSearch={value => { setSearch(value); setPage(1); }} placeholder={view === "customers" ? "Search name, ID, email or mobile" : "Search " + sectionLabel.toLowerCase()} />
-            {filters.length > 0 && <select aria-label="Filter status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}>
-              <option value="">All statuses</option>{filters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>}
-            {view === "claims" && has("admin.GetPendingRedemptions") && has("admin.GetRedemptionHistory") && <select aria-label="Claim queue"
-              value={claimHistory ? "history" : "pending"} onChange={event => { setClaimHistory(event.target.value === "history"); setPage(1); }}>
-              <option value="pending">Pending claims</option><option value="history">Claim history</option>
-            </select>}
+          {["customers", "claims", "rewards", "rules", "ledger", "merchants"].includes(view) && !account && <div className="table-tools" key={view + system}>
+            {view === "claims" && has("admin.GetPendingRedemptions") && has("admin.GetRedemptionHistory") &&
+              <ChoiceButtons label="Claim queue" options={claimFilters} value={claimHistory ? "history" : "pending"}
+                onChange={value => { setClaimHistory(value === "history"); setPage(1); }} />}
+            {view === "merchants" && <ChoiceButtons label="Application status" options={merchantFilters} value={applicationFilter}
+              onChange={value => { setFilter(value); setPage(1); }} />}
+            <div className="toolbar">
+              <SearchBox onSearch={value => { setSearch(value); setPage(1); }} placeholder={view === "customers" ? "Search name, ID, email or mobile" : "Search " + sectionLabel.toLowerCase()} />
+              {filters.length > 0 && <select aria-label="Filter status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}>
+                <option value="">All statuses</option>{filters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>}
+            </div>
           </div>}
           {view === "reports" && <div className="toolbar"><label>Report date <input type="date" value={date} onChange={event => { if (event.target.value) setDate(event.target.value); }} /></label></div>}
           {renderContent()}
-          {paged && <Pages page={page} total={paged.totalPages} onChange={setPage} />}
+          {paged && <div className="table-footer">
+            <span>{formatNumber(paged.totalCount)} {paged.totalCount === 1 ? "record" : "records"}</span>
+            <Pages page={page} total={paged.totalPages} onChange={setPage} />
+          </div>}
         </section>}
       </main>
     </div>

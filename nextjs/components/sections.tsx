@@ -2,6 +2,8 @@
 
 import { Clipboard, Eye, EyeOff, Plus, Search } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { type Account, type Actor, type ClaimView, type LedgerView, type Reward, type RuleView, type SystemView, formatDate, formatNumber } from "./client";
 import { DataTable, type Dialog, type Field, Status } from "./elements";
 import { Ledger } from "./overview";
@@ -23,8 +25,11 @@ export function SearchBox({ onSearch, placeholder }: { onSearch: (value: string)
     event.preventDefault();
     onSearch(take(new FormData(event.currentTarget), "search"));
   }}>
-    <Search size={17} aria-hidden="true" /><input name="search" aria-label={placeholder} placeholder={placeholder} type="search"
-      onChange={event => { if (!event.currentTarget.value) onSearch(""); }} /><button className="button">Search</button>
+    <span className="search-field"><Search size={16} aria-hidden="true" />
+      <Input name="search" aria-label={placeholder} placeholder={placeholder} type="search"
+        onChange={event => { if (!event.currentTarget.value) onSearch(""); }} />
+    </span>
+    <Button type="submit" variant="outline" className="button">Search</Button>
   </form>;
 }
 
@@ -195,7 +200,7 @@ export function SystemRows({ rows, actions }: { rows: SystemView[]; actions: Sec
 }
 
 export function NewButton({ children, onClick }: { children: string; onClick: () => void }) {
-  return <button className="button primary" onClick={onClick}><Plus size={16} /> {children}</button>;
+  return <Button type="button" className="button primary" onClick={onClick}><Plus size={16} aria-hidden="true" /> {children}</Button>;
 }
 
 export function ApiGuide() {

@@ -1,10 +1,13 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { AccountFrame, PasswordField } from "./account-frame";
 import { api, message } from "./client";
-import { Brand, Notice } from "./elements";
+import { Notice } from "./elements";
 
 export function MerchantRegistrationForm() {
   const [submitted, setSubmitted] = useState(false);
@@ -29,24 +32,29 @@ export function MerchantRegistrationForm() {
     }
   }
 
-  return <main className="login-shell"><div className="login-card">
-    <Brand />
-    <div role={submitted ? "status" : undefined}>
+  return <AccountFrame>
+    <div className="account-heading" role={submitted ? "status" : undefined}>
+      {submitted && <span className="application-success"><CircleCheck size={27} aria-hidden="true" /></span>}
       <h1>{submitted ? "Application submitted" : "Register your shop"}</h1>
       <p className="muted">{submitted
         ? "You can sign in with your email after a platform admin approves your shop."
-        : "Apply for a merchant account. A platform admin will review your application before you can sign in."}</p>
+        : "Apply for a merchant account. An admin will review your application before you can sign in."}</p>
     </div>
     {error && <Notice>{error}</Notice>}
-    {!submitted && <form className="form-stack" onSubmit={register}>
-      <label>Shop name<input name="shopName" autoComplete="organization" required maxLength={120} /></label>
-      <label>Email<input name="email" type="email" autoComplete="email" required maxLength={120} /></label>
-      <div>
-        <label>Password<input name="password" type="password" autoComplete="new-password" required minLength={14} maxLength={256} aria-describedby="password-hint" /></label>
-        <small id="password-hint" className="muted">Use at least 14 characters.</small>
+    {!submitted && <form className="form-stack account-form" onSubmit={register}>
+      <div className="form-field"><label htmlFor="shop-name">Shop name</label>
+        <Input id="shop-name" name="shopName" autoComplete="organization" required maxLength={120} />
       </div>
-      <button className="button primary" disabled={pending}>{pending ? "Submitting…" : "Submit application"} <ArrowRight size={17} /></button>
+      <div className="form-field"><label htmlFor="merchant-email">Email</label>
+        <Input id="merchant-email" name="email" type="email" autoComplete="email" required maxLength={120} />
+      </div>
+      <PasswordField registration />
+      <Button type="submit" className="button primary account-submit" disabled={pending}>
+        {pending ? "Submitting…" : "Submit application"} <ArrowRight size={17} />
+      </Button>
     </form>}
-    <Link href="/" className="link-button">{submitted ? "Go to sign in" : "Back to sign in"}</Link>
-  </div></main>;
+    <div className="account-footer">
+      <Link href="/" className="link-button"><ArrowLeft size={16} /> {submitted ? "Go to sign in" : "Back to sign in"}</Link>
+    </div>
+  </AccountFrame>;
 }
