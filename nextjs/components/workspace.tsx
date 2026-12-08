@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, ChevronDown, ChevronRight, CircleHelp, Code2, Gift, LayoutDashboard,
+  Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, ChevronRight, CircleHelp, Code2, Gift, LayoutDashboard,
   LogOut, Menu, RefreshCw, Settings2, ShieldCheck, Store, UsersRound, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -16,6 +16,7 @@ import { AccountFrame, PasswordField } from "./account-frame";
 import { Brand, Busy, ChoiceButtons, DataTable, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "./elements";
 import { MerchantApplications, type MerchantApplicationView } from "./merchant-applications";
 import { Ledger, Overview, OverviewLoading, type OverviewData } from "./overview";
+import { SystemSwitcher } from "./system-switcher";
 import {
   Access, type AccessData, ApiGuide, ClaimRows, CustomerRows, NewButton, RewardRows, RuleRows,
   type SectionActions, SearchBox, SystemRows, customerEditor, rewardEditor, ruleEditor, systemEditor,
@@ -342,13 +343,9 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
           <strong className="system-value"><Store size={16} aria-hidden="true" />
             {label ?? (systemsLoading ? "Loading shop…" : "Shop unavailable")}
           </strong>
-        </div> : <label className="system-label">Loyalty system
-          {systems.length ? <span className="system-picker"><Store size={16} aria-hidden="true" />
-            <select value={system} onChange={event => { reset(); setSystem(event.target.value); }} aria-label="Loyalty system">
-              {systems.map(row => <option value={row.systemId} key={row.systemId}>{row.displayName}</option>)}
-            </select><ChevronDown size={15} aria-hidden="true" />
-          </span> : <span className="system-value">{systemsLoading ? "Loading systems…" : "No system selected"}</span>}
-        </label>}
+        </div> : <SystemSwitcher systems={systems} system={system} loading={systemsLoading}
+          portalContainer={inDrawer ? drawer : undefined}
+          onChange={value => { reset(); setSystem(value); }} />}
       </div>
       <nav aria-label="Loyalty workspace">
         {navigation.map(group => group.views.some(allowed) && <div className="nav-group" key={group.label}>
