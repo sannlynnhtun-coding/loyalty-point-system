@@ -29,7 +29,7 @@
 }
 .brand span { color: #aebaff; }
 .topbar nav { display: flex; gap: clamp(9px, 2.5vw, 24px); margin-inline-start: auto; }
-.languages { display: flex; gap: 2px; border-radius: 8px; padding: 3px; background: #243049; }
+.languages { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; border-radius: 8px; padding: 3px; background: #243049; }
 .languages button {
   display: grid;
   place-items: center;
