@@ -2,7 +2,7 @@ import { z } from "zod";
 import { claimInput, eventSchema } from "./loyalty";
 import { accountSchema, rewardSchema } from "./model";
 
-const apiUrl = "https://loyalty-point-system-two.vercel.app";
+export const apiOrigin = "https://loyalty-point-system-two.vercel.app";
 const customer = "customer-123";
 const reward = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -16,7 +16,7 @@ const reward = {
 const credentials = { "x-system-id": "your-system-id", "x-api-key": "your-api-key" };
 
 function codeSamples(method: "GET" | "POST", path: string, body?: Record<string, unknown>) {
-  const url = apiUrl + path;
+  const url = apiOrigin + path;
   const headers = body ? { ...credentials, "Content-Type": "application/json" } : credentials;
   const curl = [
     `curl --fail-with-body -X ${method} '${url}'`,
@@ -81,7 +81,8 @@ export const openApiDocument = {
     version: "1.0.0",
     description: [
       "Award loyalty points, look up customer balances, and redeem rewards from your own system.",
-      "## Integration workflow\n\n[Open the workflow simulator](/api-workflow) to follow a purchase from awarding points through a reward claim. Inspect the request and response at each step.",
+      `API base URL: \`${apiOrigin}/api/v1\``,
+      "## Integration workflow\n\nFollow a purchase from awarding points through a reward claim. Inspect the request and response at each step. [English](/api-workflow) · [မြန်မာ](/api-workflow?lang=mm)",
       "Find your system ID and API key in **Systems** in LoyaltyDesk. Replace the placeholders in the examples and keep the key on your server.",
       "Use a customer ID from your system, an event key from a published point rule, and a reward ID from **List active rewards**.",
       "Reuse the same reference ID when retrying an award or claim. Use a new reference ID for each intentional transaction.",
