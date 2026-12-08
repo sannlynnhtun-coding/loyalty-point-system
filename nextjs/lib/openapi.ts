@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { claimInput, eventSchema } from "./loyalty";
 import { accountSchema, rewardSchema } from "./model";
+import { purchaseInput } from "./purchase-jobs";
 
 export const apiOrigin = "https://loyalty-point-system-two.vercel.app";
 const customer = "customer-123";
@@ -71,6 +72,20 @@ const eventPath = "/api/v1/events/process";
 const lookupPath = "/api/v1/accounts/lookup/{externalUserId}";
 const rewardsPath = "/api/v1/rewards/active";
 const claimPath = "/api/v1/redemption/claim";
+const queuePath = "/api/v1/events/process/async";
+const jobPath = "/api/v1/jobs/{jobId}";
+const jobId = "a".repeat(64);
+const jobIdentity = z.object({ jobId: z.string().regex(/^[a-f0-9]{64}$/) });
+const pendingJob = jobIdentity.extend({ status: z.literal("pending") });
+const successfulJob = jobIdentity.extend({ status: z.literal("succeeded"), currentBalance: accountSchema.shape.currentBalance });
+const failedJob = jobIdentity.extend({ status: z.literal("failed"), error: z.string() });
+const unconfirmedJob = failedJob.extend({ status: z.literal("unconfirmed") });
+const jobStatus = z.discriminatedUnion("status", [pendingJob, successfulJob, failedJob, unconfirmedJob]);
+const jobCredentials = { statusUrl: z.string(), statusToken: z.string() };
+const finishedSubmission = z.discriminatedUnion("status", [
+  successfulJob.extend(jobCredentials), failedJob.extend(jobCredentials), unconfirmedJob.extend(jobCredentials),
+]);
+const queuedJob = { jobId, status: "pending", statusUrl: "/api/v1/jobs/" + jobId, statusToken: "your-job-status-token" };
 const balance = accountSchema.pick({ externalUserId: true, fullName: true, currentBalance: true, lifetimePoints: true, tier: true })
   .extend({ accountId: accountSchema.shape.id });
 
@@ -94,6 +109,7 @@ export const openApiDocument = {
     securitySchemes: {
       SystemId: { type: "apiKey", name: "x-system-id", in: "header", description: "Your LoyaltyDesk system ID." },
       ApiKey: { type: "apiKey", name: "x-api-key", in: "header", description: "Your system's integration API key." },
+      JobToken: { type: "http", scheme: "bearer", description: "The statusToken returned when you submit a purchase job." },
     },
   },
   paths: {
@@ -117,6 +133,38 @@ export const openApiDocument = {
           401: unauthorized,
         },
         "x-codeSamples": codeSamples("POST", eventPath, event),
+      },
+    },
+    [queuePath]: {
+      post: {
+        operationId: "enqueuePurchase",
+        summary: "Queue purchase points",
+        description: "Send a purchase amount and a unique order reference. Show points as pending until job status confirms the award. If a submission times out, retry the same payload and referenceId. Keep statusToken on the checkout server.",
+        requestBody: { required: true, content: json(purchaseInput, event, "input") },
+        responses: {
+          200: { description: "Existing job with a final result.", content: json(finishedSubmission) },
+          202: { description: "Purchase job accepted. Use statusUrl to check its status.", content: json(pendingJob.extend(jobCredentials), queuedJob) },
+          400: { description: "Purchase amount, order reference, or another input is invalid.", content: json(error) },
+          401: unauthorized,
+          409: { description: "Order reference already used with a different purchase payload.", content: json(error) },
+          503: { description: "Purchase queue temporarily unavailable or unconfigured.", content: json(error) },
+        },
+        "x-codeSamples": codeSamples("POST", queuePath, event),
+      },
+    },
+    [jobPath]: {
+      get: {
+        operationId: "getPurchaseJob",
+        summary: "Check purchase job status",
+        description: "Send the job's statusToken as a bearer token. Wait at least three seconds between pending polls. Treat unconfirmed as a delivery problem and reconcile before creating another reference for the same purchase. Job status expires seven days after submission.",
+        security: [{ JobToken: [] }],
+        parameters: [{ name: "jobId", in: "path", required: true, schema: { type: "string" }, example: jobId }],
+        responses: {
+          200: { description: "Job status. Succeeded includes the balance observed when the award was processed.", content: json(jobStatus, { jobId, status: "succeeded", currentBalance: 75 }) },
+          401: { description: "Job status bearer token required.", content: json(error) },
+          404: { description: "Job unavailable, expired, or token does not match.", content: json(error) },
+          503: { description: "Job status temporarily unavailable.", content: json(error) },
+        },
       },
     },
     [lookupPath]: {

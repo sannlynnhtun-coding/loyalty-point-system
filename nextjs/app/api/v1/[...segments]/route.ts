@@ -6,6 +6,7 @@ import { ApiError, requireCondition } from "@/lib/errors";
 import { claimInput, claimReward, eventSchema, findAccount, processEvent } from "@/lib/loyalty";
 import { merchantRegistration, submitMerchantApplication } from "@/lib/merchants";
 import { emptyState, systemId, type State } from "@/lib/model";
+import { enqueuePurchase, purchaseInput, purchaseStatus } from "@/lib/purchase-jobs";
 import { storage, transact } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -49,8 +50,14 @@ async function readBody(request: Request, optional = false) {
 }
 
 const publicRoutes = new Map([
-  ["POST events/process", "event"], ["POST redemption/claim", "claim"], ["GET rewards/active", "rewards"],
+  ["POST events/process", "event"], ["POST events/process/async", "purchase"],
+  ["POST redemption/claim", "claim"], ["GET rewards/active", "rewards"],
 ]);
+
+function queueError(error: unknown): never {
+  if (error instanceof ApiError) throw error;
+  throw new ApiError(503, "The purchase queue is temporarily unavailable. Retry with the same referenceId.");
+}
 
 async function route(request: Request, context: Context) {
   try {
@@ -62,6 +69,13 @@ async function route(request: Request, context: Context) {
     const publicAction = publicRoutes.get(method + " " + path) ??
       (method === "GET" && segments.length === 3 && segments[0] === "accounts" && segments[1] === "lookup" ? "lookup" : undefined);
 
+    if (method === "GET" && segments[0] === "jobs" && segments.length === 2) {
+      const token = request.headers.get("authorization")?.match(/^Bearer ([\w-]{43})$/i)?.[1];
+      requireCondition(token, 401, "The purchase status token is required.");
+      const job = await purchaseStatus(segments[1], token).catch(queueError);
+      return Response.json(job, { headers: { ...noCache, ...(job.status === "pending" && { "Retry-After": "3" }) } });
+    }
+
     if (publicAction) {
       const key = request.headers.get("x-api-key")?.toLowerCase() ?? "";
       if (!systemId.safeParse(header).success || !z.guid().safeParse(key).success)
@@ -71,6 +85,15 @@ async function route(request: Request, context: Context) {
         const system = state.systems.find(row => row.systemId === tenant);
         if (!system || !constantEqual(system.apiKey.toLowerCase(), key)) throw new ApiError(401, "Invalid integration credentials.");
       };
+      if (publicAction === "purchase") {
+        const input = purchaseInput.parse(await readBody(request));
+        authenticate((await storage().read()).state);
+        const job = await enqueuePurchase(tenant, input).catch(queueError);
+        return Response.json(job, {
+          status: job.status === "pending" ? 202 : 200,
+          headers: { ...noCache, Location: job.statusUrl, ...(job.status === "pending" && { "Retry-After": "3" }) },
+        });
+      }
       if (publicAction === "event" || publicAction === "claim") {
         const body = await readBody(request);
         const result = await transact<unknown>(storage(), state => {

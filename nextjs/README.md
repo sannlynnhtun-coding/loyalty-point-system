@@ -55,6 +55,13 @@ Send `x-system-id` and `x-api-key` with each request. The system ID scopes data 
 
 Send JSON for POST requests. Award references are scoped to the customer and event key. Claim references are scoped to the customer. Reusing a claim reference with a different reward returns `409`. Always send a stable, case-sensitive reference ID for each intentional transaction.
 
+### Async purchase checkout
+
+1. Send the normal purchase payload to `POST /api/v1/events/process/async` with the two integration headers. Include a purchase amount and a stable order reference, unique per system and event key. The immediate `POST /api/v1/events/process` is also available.
+2. On `202 Accepted`, show **Points pending**. Keep the returned `jobId`, `statusUrl`, and `statusToken` in the checkout server. On an enqueue timeout, retry the same payload and reference. An already finished job returns `200`. A changed payload with the same reference returns `409`.
+3. Poll the returned `GET /api/v1/jobs/{jobId}` URL with `Authorization: Bearer <statusToken>` and honor the `Retry-After` header. Polls do not read Google Sheets. `pending` means keep waiting, `succeeded` includes the balance observed after awarding, and `failed` includes the reason the purchase did not qualify. `unconfirmed` means delivery retries ended without confirmation. Reconcile the original order before submitting another award. Job records expire after seven days.
+4. Configure Upstash Redis and QStash for this Vercel deployment. Use the variable names in `.env.example` or the Vercel Marketplace Redis aliases `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Set `LOYALTY_QUEUE_ORIGIN` to the deployment's HTTPS origin, without a path. Keep the QStash FIFO queue at its default parallelism of one. QStash carries job IDs, and Redis holds job payloads until completion and job status until expiration.
+
 ## Deploy automatically on Vercel
 
 Import the existing GitHub repository into Vercel and set **Root Directory** to `nextjs`, **Framework** to **Next.js**, and **Node.js** to **24.x**. Set the variables from `.env.example` in the relevant Vercel environment. Keep signing secrets, private keys, and password hashes in sensitive environment variables. Leave demo mode off. The Git integration builds branch pushes as previews and deploys the configured production branch on updates. [Vercel Git deployments](https://vercel.com/docs/git)
