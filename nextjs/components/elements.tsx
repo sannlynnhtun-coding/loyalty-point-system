@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Coins, Inbox, LoaderCircle } from "lucide-react";
-import { Children, cloneElement, isValidElement, useId, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, useId, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -90,6 +90,7 @@ export type Field = {
 
 export type Dialog = {
   title: string; description?: string; label?: string; fields?: Field[]; danger?: boolean;
+  preview?: (values: Record<string, string>) => ReactNode;
   action: (form: FormData) => Promise<void>;
 };
 
@@ -97,7 +98,15 @@ export function OperationForm({ dialog, submit, close, busy }: {
   dialog: Dialog; submit: (event: FormEvent<HTMLFormElement>) => void; close: () => void; busy: boolean;
 }) {
   const fieldPrefix = useId();
-  return <form className="form-stack" onSubmit={submit}>
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(
+    (dialog.fields ?? []).map(field => [field.key, String(field.value ?? field.options?.[0] ?? "")]),
+  ));
+  return <form className="form-stack" onSubmit={submit} onChange={event => {
+    if (!dialog.preview) return;
+    const field = event.target;
+    if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)
+      setValues(current => ({ ...current, [field.name]: field.value }));
+  }}>
     <div className="dialog-heading"><h2 id="dialog-heading">{dialog.title}</h2>{dialog.description && <p className="muted">{dialog.description}</p>}</div>
     {dialog.fields?.map(field => {
       const id = `${fieldPrefix}-${field.key}`;
@@ -112,6 +121,7 @@ export function OperationForm({ dialog, submit, close, busy }: {
         {field.hint && <small id={id + "-hint"}>{field.hint}</small>}
       </div>;
     })}
+    {dialog.preview?.(values)}
     <div className="actions dialog-actions">
       <Button type="button" variant="outline" className="button" disabled={busy} onClick={close}>Cancel</Button>
       <Button type="submit" variant={dialog.danger ? "destructive" : "default"}

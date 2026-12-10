@@ -57,6 +57,8 @@ Send JSON for POST requests. Award references are scoped to the customer and eve
 
 Optional mobile and email are saved when an award creates a new customer. Award requests do not update existing contact details, and balance lookup responses do not return them.
 
+The point rule editor includes a live formula preview using the same decimal calculation and rounding as the award API; its test purchase amount is not saved.
+
 ### Async purchase checkout
 
 1. Send the normal purchase payload to `POST /api/v1/events/process/async` with the two integration headers. Include a purchase amount and a stable order reference, unique per system and event key. The immediate `POST /api/v1/events/process` is also available.

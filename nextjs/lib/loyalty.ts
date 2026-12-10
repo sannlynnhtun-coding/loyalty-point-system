@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import Decimal from "decimal.js";
+import { calculatePoints } from "./point-calculation";
 import { z } from "zod";
 import { ApiError, requireCondition } from "./errors";
 import { name, note, points, type Account, type Claim, type State } from "./model";
@@ -89,11 +89,7 @@ export function processEvent(state: State, systemId: string, input: z.infer<type
 
   const rule = state.rules.find(row => row.systemId === systemId && row.eventKey === input.eventKey && row.status === "Published");
   requireCondition(rule, 400, `No active rule found for event ${input.eventKey} in system ${systemId}`);
-  const customerAmount = new Decimal(input.customerAmount ?? input.eventValue ?? 0);
-  let earned = new Decimal(rule.value);
-  if (rule.calculationType === "Ratio") earned = customerAmount.div(rule.value);
-  if (rule.calculationType === "Percentage") earned = customerAmount.mul(rule.value).div(100);
-  const amount = earned.floor().toNumber();
+  const amount = calculatePoints(rule.calculationType, rule.value, input.customerAmount ?? input.eventValue ?? 0);
   if (!amount) return { value: { currentBalance: account?.currentBalance ?? 0 }, changed: false };
   account ??= createAccount(state, systemId, input);
   postLedger(state, account, {

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { type Account, type Actor, type ClaimView, type LedgerView, type Reward, type RuleView, type SystemView, formatDate, formatNumber } from "./client";
 import { DataTable, type Dialog, type Field, Status } from "./elements";
 import { Ledger } from "./overview";
+import { RulePreview } from "./rule-preview";
 
 export type SectionActions = {
   has: (permission: string) => boolean;
@@ -110,7 +111,9 @@ export function ruleEditor(actions: SectionActions, row?: RuleView) {
   actions.edit({
     title: row ? "Edit point rule" : "Add point rule",
     fields: [text("eventKey", "Event key", row?.eventKey), { key: "calculationType", label: "Calculation", options: ["Ratio", "Flat", "Percentage"], value: row?.calculationType },
-      { ...numeric("value", "Rule value", row?.value, 0.01), step: "any", hint: "Flat: enter points per event. Percentage: enter 10 for 10%. Ratio: enter the purchase amount needed for 1 point." }],
+      { ...numeric("value", "Rule value", row?.value, 0.01), step: "any", hint: "Flat: enter points per event. Percentage: enter 10 for 10%. Ratio: enter the purchase amount needed for 1 point." },
+      { key: "previewAmount", label: "Test purchase amount", type: "number", value: 750, min: 0, step: "any", hint: "Preview only; this amount is not saved with the rule." }],
+    preview: values => <RulePreview values={values} />,
     action: form => actions.mutate(row ? "admin/rules/" + row.id : "admin/rules", row ? "PUT" : "POST", {
       eventKey: take(form, "eventKey"), calculationType: take(form, "calculationType"), value: amount(form, "value"),
     }),
