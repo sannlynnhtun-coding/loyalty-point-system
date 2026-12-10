@@ -3,7 +3,7 @@
 import type { MerchantApplication } from "@/domain/model";
 import { formatDate } from "@/shared/api/client";
 import { DataTable, Status } from "@/shared/components/elements";
-import type { SectionActions } from "./sections";
+import type { SectionActions } from "@/components/sections";
 
 export type MerchantApplicationView = Omit<MerchantApplication, "passwordHash">;
 

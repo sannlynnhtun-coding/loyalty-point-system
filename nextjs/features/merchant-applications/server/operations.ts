@@ -1,14 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
-import { isBootstrapUsername, merchantRole } from "./auth";
-import { requireCondition } from "./errors";
-import { name, type MerchantApplication, type State } from "@/domain/model";
 
-export const merchantRegistration = z.object({
-  shopName: name,
-  email: z.string().trim().toLowerCase().pipe(z.email().max(120)),
-  password: z.string().min(14).max(256),
-});
+import { isBootstrapUsername, merchantRole } from "@/lib/auth";
+import { requireCondition } from "@/lib/errors";
+import { type MerchantApplication, type State } from "@/domain/model";
 
 export function usernameTaken(state: State, username: string) {
   return isBootstrapUsername(username) || state.members.some(row => row.username.toLowerCase() === username.toLowerCase());

@@ -16,3 +16,9 @@ T01 validation: typecheck, all 15 tests, production build and unchanged route ma
 Moved UI primitives/forms, browser transport/types, Actor contract and canonical model/calculation. Existing persisted schema and Decimal algorithm unchanged. Shared section controls extracted; no server runtime is introduced into browser contracts.
 
 T02 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.
+
+## T03 — Authentication and merchant workflows
+
+Extracted sign-in and session boundary without changing lifecycle; registration/review screens and canonical registration schema now have feature ownership. Merchant review mutation and tenancy behavior retained.
+
+T03 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.

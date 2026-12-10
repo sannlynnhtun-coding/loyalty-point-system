@@ -4,7 +4,7 @@ import { authorize, catalog, defaultRoles, type verifyToken } from "./auth";
 import { byRecent, claimView, history, matches, page, reconciliation, report, ruleView, systemView } from "./admin-views";
 import { ApiError, requireCondition } from "./errors";
 import { adjustPoints, adjustmentInput, claimStatusInput, createAccount, createAccountInput, findAccount, updateAccountInput, updateClaim } from "./loyalty";
-import { merchantApplicationView, reviewMerchantApplication, usernameTaken } from "./merchants";
+import { merchantApplicationView, reviewMerchantApplication, usernameTaken } from "@/features/merchant-applications/server/operations";
 import { merchantStatus, name, note, points, rewardSchema, ruleSchema, systemId as systemIdSchema, type State } from "@/domain/model";
 
 const rewardInput = rewardSchema.pick({ name: true, pointCost: true, stockQuantity: true, isActive: true, description: true })

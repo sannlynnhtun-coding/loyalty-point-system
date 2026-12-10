@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { adminOperation } from "../lib/admin";
 import { hashPassword, login, verifyToken } from "../lib/auth";
-import { merchantRegistration, reviewMerchantApplication, submitMerchantApplication } from "../lib/merchants";
+import { reviewMerchantApplication, submitMerchantApplication } from "../features/merchant-applications/server/operations";
+import { merchantRegistration } from "@/features/merchant-registration/schemas";
 import { emptyState, stateSchema, type State } from "../domain/model";
 
 process.env.LOYALTY_DEMO = "1";

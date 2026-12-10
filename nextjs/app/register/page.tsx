@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MerchantRegistrationForm } from "@/components/merchant-registration";
+import { MerchantRegistrationForm } from "@/features/merchant-registration/registration-screen";
 
 export const metadata: Metadata = { title: "Register your shop | Loyalty Desk" };
 

@@ -4,7 +4,8 @@ import { authorize, constantEqual, hashPassword, isBootstrapSession, isBootstrap
 import { seedDemo } from "@/lib/demo";
 import { ApiError, requireCondition } from "@/lib/errors";
 import { claimInput, claimReward, eventSchema, findAccount, processEvent } from "@/lib/loyalty";
-import { merchantRegistration, submitMerchantApplication } from "@/lib/merchants";
+import { submitMerchantApplication } from "@/features/merchant-applications/server/operations";
+import { merchantRegistration } from "@/features/merchant-registration/schemas";
 import { emptyState, systemId, type State } from "@/domain/model";
 import { enqueuePurchase, purchaseInput, purchaseStatus } from "@/lib/purchase-jobs";
 import { storage, transact } from "@/lib/store";

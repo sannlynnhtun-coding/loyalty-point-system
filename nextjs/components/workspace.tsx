@@ -1,26 +1,18 @@
 "use client";
 
-import {
-  Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, ChevronRight, CircleHelp, Code2, Gift, LayoutDashboard,
-  LogOut, Menu, RefreshCw, Settings2, ShieldCheck, Store, UsersRound, X,
-} from "lucide-react";
-import Link from "next/link";
+import { SessionBoundary } from "@/features/authentication/session-boundary";
+
+import { Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, ChevronRight, CircleHelp, Code2, Gift, LayoutDashboard, LogOut, Menu, RefreshCw, Settings2, ShieldCheck, Store, UsersRound, X } from "lucide-react";
+
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import {
-  type Account, type Actor, type ClaimView, type LedgerView, type Page, type Reward, type RuleView, type SystemView,
-  RequestError, api, formatNumber, message,
-} from "@/shared/api/client";
+import { type Account, type Actor, type ClaimView, type LedgerView, type Page, type Reward, type RuleView, type SystemView, RequestError, api, formatNumber, message } from "@/shared/api/client";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { AccountFrame, PasswordField } from "@/shared/layout/account-frame";
-import { Brand, Busy, ChoiceButtons, DataTable, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "@/shared/components/elements";
-import { MerchantApplications, type MerchantApplicationView } from "./merchant-applications";
+
+import { Brand, ChoiceButtons, DataTable, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "@/shared/components/elements";
+import { MerchantApplications, type MerchantApplicationView } from "@/features/merchant-applications/applications-screen";
 import { Ledger, Overview, OverviewLoading, type OverviewData } from "./overview";
 import { SystemSwitcher } from "./system-switcher";
-import {
-  Access, type AccessData, ApiGuide, ClaimRows, CustomerRows, NewButton, RewardRows, RuleRows,
-  type SectionActions, SearchBox, SystemRows, customerEditor, rewardEditor, ruleEditor, systemEditor,
-} from "./sections";
+import { Access, type AccessData, ApiGuide, ClaimRows, CustomerRows, NewButton, RewardRows, RuleRows, type SectionActions, SearchBox, SystemRows, customerEditor, rewardEditor, ruleEditor, systemEditor } from "./sections";
 
 const sections = {
   overview: { label: "Overview", description: "Track points, customers, and rewards for the selected loyalty system.", icon: LayoutDashboard,
@@ -49,56 +41,6 @@ const claimFilters = [["pending", "Pending claims"], ["history", "Claim history"
 type Daily = { issuedPoints: number; redeemedPoints: number; pendingClaims: number; lowStockRewards: number };
 type Reconcile = { mismatchCount: number; mismatches: { accountId: string; externalUserId: string; currentBalance: number; expectedBalance: number }[] };
 const validView = (value: string): value is View => Object.hasOwn(sections, value);
-
-function SignIn({ onLogin, initial }: { onLogin: (actor: Actor) => void; initial: string }) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState(initial);
-  async function signIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    setPending(true);
-    setError("");
-    try {
-      onLogin(await api<Actor>("admin/auth/login", { method: "POST", body: {
-        username: values.get("username"), password: values.get("password"),
-      } }));
-    } catch (error) { setError(message(error)); }
-    finally { setPending(false); }
-  }
-  return <AccountFrame>
-    <div className="account-heading"><h1>Sign in</h1></div>
-    {error && <Notice>{error}</Notice>}
-    <form className="form-stack account-form" onSubmit={signIn}>
-      <div className="form-field">
-        <label htmlFor="sign-in-user">Email or username</label>
-        <Input id="sign-in-user" name="username" autoComplete="username" required maxLength={120} />
-      </div>
-      <PasswordField />
-      <Button type="submit" className="button primary account-submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"} <ArrowRight size={17} />
-      </Button>
-    </form>
-    <div className="account-footer"><span>New merchant?</span> <Link href="/register" className="link-button">Register your shop <ArrowRight size={15} /></Link></div>
-  </AccountFrame>;
-}
-
-export function Workspace() {
-  const [actor, setActor] = useState<Actor | null | undefined>(undefined);
-  const [sessionError, setSessionError] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    api<Actor>("admin/auth/me", { signal: controller.signal }).then(setActor).catch(error => {
-      if (controller.signal.aborted) return;
-      if (!(error instanceof RequestError && error.status === 401)) setSessionError(message(error));
-      setActor(null);
-    });
-    return () => controller.abort();
-  }, []);
-
-  if (actor === undefined) return <AccountFrame><Busy /></AccountFrame>;
-  if (!actor) return <SignIn initial={sessionError} onLogin={setActor} />;
-  return <Console actor={actor} endSession={(reason = "") => { setSessionError(reason); setActor(null); }} />;
-}
 
 function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: string) => void }) {
   const has = (permission: string) => actor.permissions.includes(permission);
@@ -420,4 +362,8 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
       </>}
     </dialog>
   </div>;
+}
+
+export function Workspace() {
+  return <SessionBoundary>{(actor, endSession) => <Console actor={actor} endSession={endSession} />}</SessionBoundary>;
 }
