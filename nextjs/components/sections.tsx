@@ -1,77 +1,21 @@
 "use client";
 
+export { ClaimRows } from "@/features/reward-claims/claims-screen";
+
+export { rewardEditor, RewardRows } from "@/features/rewards/rewards-screen";
+
 export { ruleEditor, RuleRows } from "@/features/point-rules/point-rules-screen";
 
 export { CustomerRows, customerEditor, AccountHistory } from "@/features/customers/customers-screen";
 
-import { type SectionActions, take, amount, text, numeric, SearchBox, NewButton } from "@/shared/components/section-actions";
+import { type SectionActions, take, text, SearchBox, NewButton } from "@/shared/components/section-actions";
 export { type SectionActions, SearchBox, NewButton } from "@/shared/components/section-actions";
 
 import { Clipboard, Eye, EyeOff, ExternalLink } from "lucide-react";
 import { useState } from "react";
 
-import { type Actor, type ClaimView, type Reward, type SystemView, formatDate, formatNumber } from "@/shared/api/client";
-import { DataTable, Status } from "@/shared/components/elements";
-
-export function rewardEditor(actions: SectionActions, row?: Reward) {
-  actions.edit({
-    title: row ? "Edit reward" : "Add reward",
-    fields: [text("name", "Name", row?.name), { key: "description", label: "Description", type: "textarea", value: row?.description },
-      numeric("pointCost", "Point cost", row?.pointCost),
-      ...(row ? [{ key: "status", label: "Status", options: ["Active", "Inactive"], value: row.isActive ? "Active" : "Inactive" }] :
-        [numeric("stockQuantity", "Starting stock", 0, 0)])],
-    action: form => actions.mutate(row ? "rewards/" + row.id : "rewards", row ? "PUT" : "POST", {
-      name: take(form, "name"), description: take(form, "description"), pointCost: amount(form, "pointCost"),
-      ...(row ? { isActive: take(form, "status") === "Active" } : { stockQuantity: amount(form, "stockQuantity") }),
-    }),
-  });
-}
-
-export function RewardRows({ rows, actions }: { rows: Reward[]; actions: SectionActions }) {
-  return <DataTable headings={["Reward", "Point cost", "In stock", "Status", "Actions"]}>
-    {rows.map(row => <tr key={row.id}><td><strong>{row.name}</strong>{row.description && <small>{row.description}</small>}</td>
-      <td>{formatNumber(row.pointCost)} pts</td><td>{formatNumber(row.stockQuantity)}</td>
-      <td><Status value={!row.isActive ? "Inactive" : !row.stockQuantity ? "Out of stock" : row.stockQuantity <= 5 ? "Low stock" : "Active"} /></td>
-      <td><div className="row-actions">
-        {actions.has("rewards.UpdateReward") && <button className="button small" onClick={() => rewardEditor(actions, row)}>Edit</button>}
-        {actions.has("admin.AdjustRewardStock") && <button className="button small" onClick={() => actions.edit({
-          title: "Restock reward", description: row.name,
-          fields: [numeric("quantity", "Quantity to add"), { key: "reason", label: "Reason", type: "textarea", required: true }],
-          action: form => actions.mutate("admin/rewards/" + row.id + "/stock-adjustments", "POST",
-            { quantity: amount(form, "quantity"), reason: take(form, "reason") }),
-        })}>Restock</button>}
-        {row.isActive && actions.has("rewards.DeleteReward") && <button className="button small" onClick={() => actions.edit({
-          title: "Deactivate reward?", description: row.name, label: "Deactivate",
-          danger: true, action: () => actions.mutate("rewards/" + row.id, "DELETE"),
-        })}>Deactivate</button>}
-      </div></td></tr>)}
-  </DataTable>;
-}
-
-export function ClaimRows({ rows, actions }: { rows: ClaimView[]; actions: SectionActions }) {
-  return <DataTable headings={["Reward", "Customer", "Claimed", "Points", "Status", "Actions"]}>
-    {rows.map(row => <tr key={row.id}><td><strong>{row.rewardName}</strong>{row.notes && <small>{row.notes}</small>}</td>
-      <td>{row.externalUserId}</td><td>{formatDate(row.createdAt)}</td><td>{formatNumber(row.pointCost)}</td>
-      <td><Status value={row.status} />{(row.cancelReason || row.staffNote) && <small>{row.cancelReason || row.staffNote}</small>}</td>
-      <td>{row.status === "Pending" && actions.has("admin.UpdateRedemptionStatus") &&
-        <div className="row-actions">{(["Fulfilled", "Cancelled"] as const).map(status => {
-          const cancel = status === "Cancelled";
-          return <button className="button small" key={status} onClick={() => actions.edit({
-            title: cancel ? "Cancel reward claim?" : "Fulfill reward claim?",
-            description: cancel ? "The original points and one unit of stock will be restored." : "Mark this claim as collected by the customer.",
-            label: cancel ? "Cancel claim" : "Fulfill claim", danger: cancel,
-            fields: [
-              ...(cancel ? [{ key: "cancelReason", label: "Cancellation reason", type: "textarea", required: true }] : []),
-              { key: "staffNote", label: "Staff note", type: "textarea" },
-            ],
-            action: form => actions.mutate("admin/redemptions/" + row.id + "/status", "PUT", {
-              status, cancelReason: take(form, "cancelReason") || null, staffNote: take(form, "staffNote") || null,
-            }),
-          })}>{cancel ? "Cancel" : "Fulfill"}</button>;
-        })}</div>}
-      </td></tr>)}
-  </DataTable>;
-}
+import { type Actor, type SystemView } from "@/shared/api/client";
+import { DataTable } from "@/shared/components/elements";
 
 export function systemEditor(actions: SectionActions, row?: SystemView) {
   actions.edit({

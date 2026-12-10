@@ -34,3 +34,9 @@ T04 validation: typecheck, all 15 tests, production build and git diff --check p
 Rule editor/rows/preview, canonical rule/event schemas and award use case now live under point-rules. Preview and API still use the same domain Decimal calculation. Publishing dispatch will delegate to feature operations in T08.
 
 T05 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.
+
+## T06 — Rewards and claims
+
+Separated catalog/stock UI and reward claim UI, request schemas and claim mutation use cases. Deterministic legacy-compatible claim IDs, credit consumption and original cost/stock restoration are copied without algorithm changes.
+
+T06 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.
