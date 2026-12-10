@@ -1,3 +1,5 @@
+using LoyaltySystem.Api.Features.Admin;
+using LoyaltySystem.Api.Infrastructure;
 using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +16,9 @@ public interface IRewardService
     Task<RewardDto> CreateRewardAsync(string systemId, CreateRewardDto dto);
     Task<bool> UpdateRewardAsync(Guid id, string systemId, UpdateRewardDto dto);
     Task<bool> DeleteRewardAsync(Guid id, string systemId);
+
+    Task<RewardStockAdjustmentResponse> AdjustRewardStockAsync(Guid rewardId, RewardStockAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null);
+
 }
 
 public partial class RewardService : IRewardService

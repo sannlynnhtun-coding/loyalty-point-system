@@ -67,16 +67,6 @@ public partial class AdminService : IAdminService
         await _dbContext.SaveChangesAsync();
     }
 
-    private static string ResolveSystemId(string? requestedSystemId, string? defaultSystemId)
-    {
-        if (!string.IsNullOrWhiteSpace(requestedSystemId))
-        {
-            return requestedSystemId.Trim();
-        }
-
-        return string.IsNullOrWhiteSpace(defaultSystemId) ? string.Empty : defaultSystemId.Trim();
-    }
-
 public Task<DashboardStatsResponse> GetDashboardStatsAsync(string? systemId = null) => new LoyaltySystem.Api.Features.Admin.DashboardQueryService(_dbContext).GetDashboardStatsAsync(systemId);
 
 public Task<DashboardInsightsResponse> GetDashboardInsightsAsync(string? systemId = null, int days = 7) => new LoyaltySystem.Api.Features.Admin.DashboardQueryService(_dbContext).GetDashboardInsightsAsync(systemId, days);
@@ -102,4 +92,10 @@ public Task<bool> UpdateRuleAsync(int ruleId, string systemId, UpdateRuleDto dto
 public Task<AdminRuleDto?> PublishRuleAsync(int ruleId, string? defaultSystemId = null) => new LoyaltySystem.Api.Features.Admin.PointRuleService(_dbContext).PublishRuleAsync(ruleId, defaultSystemId);
 
 public Task<bool> DeleteRuleAsync(int ruleId, string systemId) => new LoyaltySystem.Api.Features.Admin.PointRuleService(_dbContext).DeleteRuleAsync(ruleId, systemId);
+
+public Task<PointAdjustmentResponse> AdjustPointsAsync(PointAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null) => new LoyaltySystem.Api.Features.Accounts.AccountService(_dbContext).AdjustPointsAsync(request, actor, defaultSystemId);
+
+public Task<RewardStockAdjustmentResponse> AdjustRewardStockAsync(Guid rewardId, RewardStockAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null) => new LoyaltySystem.Api.Features.Rewards.RewardService(_dbContext).AdjustRewardStockAsync(rewardId, request, actor, defaultSystemId);
+
+public Task<RotateApiKeyResponse?> RotateApiKeyAsync(string systemId) => new LoyaltySystem.Api.Features.Systems.SystemService(_dbContext).RotateApiKeyAsync(systemId);
 }

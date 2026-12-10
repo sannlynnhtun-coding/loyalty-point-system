@@ -1,3 +1,5 @@
+using static LoyaltySystem.Api.Features.Shared.SystemScope.SystemScope;
+using LoyaltySystem.Api.Features.Admin;
 using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using System.Data;
 using System.Linq.Expressions;
@@ -7,9 +9,9 @@ using LoyaltySystem.Api.Infrastructure;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 
-namespace LoyaltySystem.Api.Features.Admin;
+namespace LoyaltySystem.Api.Features.Rewards;
 
-public partial class AdminService
+public partial class RewardService
 {
     public async Task<RewardStockAdjustmentResponse> AdjustRewardStockAsync(Guid rewardId, RewardStockAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null)
     {

@@ -1,3 +1,4 @@
+using LoyaltySystem.Api.Features.Admin;
 using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using System.Data;
 using System.Linq.Expressions;
@@ -7,9 +8,9 @@ using LoyaltySystem.Api.Infrastructure;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 
-namespace LoyaltySystem.Api.Features.Admin;
+namespace LoyaltySystem.Api.Features.Accounts;
 
-public partial class AdminService
+public partial class AccountService
 {
     private async Task<LoyaltyAccount?> FindAccountForAdjustmentAsync(string? systemId, string externalUserId)
     {

@@ -1,4 +1,5 @@
 using LoyaltySystem.Api.Features.Admin;
+using LoyaltySystem.Api.Infrastructure;
 using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,9 @@ public interface IAccountService
     Task<bool> DeleteAccountAsync(Guid id, string systemId);
 
     Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query, string? defaultSystemId = null);
+
+
+    Task<PointAdjustmentResponse> AdjustPointsAsync(PointAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null);
 
 }
 

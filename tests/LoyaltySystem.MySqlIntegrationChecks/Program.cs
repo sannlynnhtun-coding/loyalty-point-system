@@ -141,6 +141,7 @@ await using (var read = Context())
 }
 
 await RewardWorkflowChecks.RunAsync(() => Context(), Check, ct);
+await FeatureServiceChecks.RunAsync(() => Context(), Check);
 
 sealed class LockProbe : DbCommandInterceptor
 {

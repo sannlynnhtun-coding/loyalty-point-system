@@ -1,3 +1,4 @@
+using LoyaltySystem.Api.Features.Admin;
 using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,9 @@ public interface ISystemService
     Task<bool> UpdateSystemAsync(string systemId, UpdateSystemRequest request);
     Task<bool> SystemExistsAsync(string systemId);
     Task<bool> DeleteSystemAsync(string systemId);
+
+    Task<RotateApiKeyResponse?> RotateApiKeyAsync(string systemId);
+
 }
 
 public partial class SystemService : ISystemService

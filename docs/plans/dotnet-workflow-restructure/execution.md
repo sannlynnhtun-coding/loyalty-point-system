@@ -48,3 +48,12 @@ N05 checkpoint: production build, security/compatibility checks, disposable Turs
 PointRuleService owns rule list/CRUD/publish, status normalization and rule projection/helpers. Endpoints use canonical scoped service via FromServices. Ratio/Flat validation, query/update/publish algorithms and original transaction isolation/save order are unchanged.
 
 N06 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N07 — Account/reward/system commands
+
+Moved manual adjustment and its private account-loading helpers into existing AccountService; stock into RewardService; key rotation into SystemService. Shared system resolution retains requested/default precedence and trimming. Same scoped context and original SaveChanges/transaction behavior retained.
+
+N07 provider verification: all 20 MySQL checks and 17 Turso checks passed, including canonical setup/award/adjustment/stock/query/key-rotation services.
+
+N07 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.

@@ -45,6 +45,7 @@ internal static class TursoWorkflowChecks
                 Check(result is ConflictObjectResult, "Turso rejects reassignment of the last manager");
             }
             await RewardWorkflowChecks.RunAsync(Context, Check, default);
+            await FeatureServiceChecks.RunAsync(Context, Check);
         }
         finally
         {
