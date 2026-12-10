@@ -1,0 +1,1602 @@
+{
+  "Endpoints": [
+    {
+      "Controller": "LoyaltySystem.Api.Features.Accounts.AccountsController",
+      "Action": "CreateAccount",
+      "Prefix": "api/v1/accounts",
+      "Routes": [
+        "POST "
+      ],
+      "Permissions": [
+        "accounts.CreateAccount"
+      ],
+      "Parameters": [
+        "dto:LoyaltySystem.Api.Features.Accounts.CreateAccountDto:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Accounts.AccountsController",
+      "Action": "DeleteAccount",
+      "Prefix": "api/v1/accounts",
+      "Routes": [
+        "DELETE {id}"
+      ],
+      "Permissions": [
+        "accounts.DeleteAccount"
+      ],
+      "Parameters": [
+        "id:System.Guid:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Accounts.AccountsController",
+      "Action": "GetAccount",
+      "Prefix": "api/v1/accounts",
+      "Routes": [
+        "GET lookup/{userId}"
+      ],
+      "Permissions": [],
+      "Parameters": [
+        "userId:System.String:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Accounts.AccountsController",
+      "Action": "GetAccountById",
+      "Prefix": "api/v1/accounts",
+      "Routes": [
+        "GET {id}"
+      ],
+      "Permissions": [
+        "accounts.GetAccountById"
+      ],
+      "Parameters": [
+        "id:System.Guid:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Accounts.AccountsController",
+      "Action": "GetAccountHistory",
+      "Prefix": "api/v1/accounts",
+      "Routes": [
+        "GET {id}/history"
+      ],
+      "Permissions": [
+        "accounts.GetAccountHistory"
+      ],
+      "Parameters": [
+        "id:System.String:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Accounts.AccountsController",
+      "Action": "GetAccounts",
+      "Prefix": "api/v1/accounts",
+      "Routes": [
+        "GET "
+      ],
+      "Permissions": [
+        "accounts.GetAccounts"
+      ],
+      "Parameters": [
+        "filter:LoyaltySystem.Api.Features.Accounts.AccountSearchFilterDto:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Accounts.AccountsController",
+      "Action": "UpdateAccount",
+      "Prefix": "api/v1/accounts",
+      "Routes": [
+        "PUT {id}"
+      ],
+      "Permissions": [
+        "accounts.UpdateAccount"
+      ],
+      "Parameters": [
+        "id:System.Guid:",
+        "dto:LoyaltySystem.Api.Features.Accounts.UpdateAccountDto:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "AdjustPoints",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST points/adjust"
+      ],
+      "Permissions": [
+        "admin.AdjustPoints"
+      ],
+      "Parameters": [
+        "request:LoyaltySystem.Api.Features.Admin.PointAdjustmentRequest:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "AdjustRewardStock",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST rewards/{id:guid}/stock-adjustments"
+      ],
+      "Permissions": [
+        "admin.AdjustRewardStock"
+      ],
+      "Parameters": [
+        "id:System.Guid:",
+        "request:LoyaltySystem.Api.Features.Admin.RewardStockAdjustmentRequest:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "CheckBalances",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST reconcile/check"
+      ],
+      "Permissions": [
+        "admin.CheckBalances"
+      ],
+      "Parameters": [
+        "systemId:System.String:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "CreateRule",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST rules"
+      ],
+      "Permissions": [
+        "admin.CreateRule"
+      ],
+      "Parameters": [
+        "dto:LoyaltySystem.Api.Features.Admin.AdminRuleDto:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "DeleteRule",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "DELETE rules/{id}"
+      ],
+      "Permissions": [
+        "admin.DeleteRule"
+      ],
+      "Parameters": [
+        "id:System.Int32:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "GetDailyReport",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET reports/daily"
+      ],
+      "Permissions": [
+        "admin.GetDailyReport"
+      ],
+      "Parameters": [
+        "date:System.Nullable\u00601[System.DateTime]:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "GetDashboardInsights",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET dashboard/insights"
+      ],
+      "Permissions": [
+        "admin.GetDashboardInsights"
+      ],
+      "Parameters": [
+        "days:System.Int32:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "GetDashboardStats",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET stats"
+      ],
+      "Permissions": [
+        "admin.GetDashboardStats"
+      ],
+      "Parameters": []
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "GetPendingRedemptions",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET redemptions/pending"
+      ],
+      "Permissions": [
+        "admin.GetPendingRedemptions"
+      ],
+      "Parameters": [
+        "filter:LoyaltySystem.Api.Features.Admin.PendingRedemptionSearchFilterDto:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "GetRedemptionHistory",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET redemptions/history"
+      ],
+      "Permissions": [
+        "admin.GetRedemptionHistory"
+      ],
+      "Parameters": [
+        "filter:LoyaltySystem.Api.Features.Admin.RedemptionSearchFilterDto:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "GetRules",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET rules"
+      ],
+      "Permissions": [
+        "admin.GetRules"
+      ],
+      "Parameters": []
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "GetRulesPaged",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET rules/paged"
+      ],
+      "Permissions": [
+        "admin.GetRulesPaged"
+      ],
+      "Parameters": [
+        "filter:LoyaltySystem.Api.Features.Admin.RuleSearchFilterDto:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "Login",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST auth/login"
+      ],
+      "Permissions": [],
+      "Parameters": [
+        "request:LoyaltySystem.Api.Features.Admin.AdminLoginRequest:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "Logout",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST auth/logout"
+      ],
+      "Permissions": [],
+      "Parameters": []
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "Me",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET auth/me"
+      ],
+      "Permissions": [],
+      "Parameters": []
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "PublishRule",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST rules/{id}/publish"
+      ],
+      "Permissions": [
+        "admin.PublishRule"
+      ],
+      "Parameters": [
+        "id:System.Int32:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "QuickLookup",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET customers/quick-lookup"
+      ],
+      "Permissions": [
+        "admin.QuickLookup"
+      ],
+      "Parameters": [
+        "query:LoyaltySystem.Api.Features.Admin.QuickLookupQuery:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "RepairBalances",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST reconcile/repair"
+      ],
+      "Permissions": [
+        "admin.RepairBalances"
+      ],
+      "Parameters": [
+        "systemId:System.String:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "RotateApiKey",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST systems/{systemId}/rotate-api-key"
+      ],
+      "Permissions": [
+        "admin.RotateApiKey"
+      ],
+      "Parameters": [
+        "systemId:System.String:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "RunReconciliation",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "POST reconcile"
+      ],
+      "Permissions": [
+        "admin.RunReconciliation"
+      ],
+      "Parameters": [
+        "systemId:System.String:FromQueryAttribute",
+        "autoRepair:System.Boolean:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "SearchLedger",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET ledger/search"
+      ],
+      "Permissions": [
+        "admin.SearchLedger"
+      ],
+      "Parameters": [
+        "userId:System.String:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "SearchLedgerPaged",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "GET ledger/search-paged"
+      ],
+      "Permissions": [
+        "admin.SearchLedgerPaged"
+      ],
+      "Parameters": [
+        "filter:LoyaltySystem.Api.Features.Admin.LedgerSearchFilterDto:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "UpdateRedemptionStatus",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "PUT redemptions/{id}/status"
+      ],
+      "Permissions": [
+        "admin.UpdateRedemptionStatus"
+      ],
+      "Parameters": [
+        "id:System.Guid:",
+        "request:LoyaltySystem.Api.Features.Admin.UpdateRedemptionStatusRequest:FromBodyAttribute",
+        "cancellationToken:System.Threading.CancellationToken:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.AdminController",
+      "Action": "UpdateRule",
+      "Prefix": "api/v1/admin",
+      "Routes": [
+        "PUT rules/{id}"
+      ],
+      "Permissions": [
+        "admin.UpdateRule"
+      ],
+      "Parameters": [
+        "id:System.Int32:",
+        "dto:LoyaltySystem.Api.Features.Admin.UpdateRuleDto:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.RbacController",
+      "Action": "AssignRole",
+      "Prefix": "api/v1/admin/rbac",
+      "Routes": [
+        "PUT users/{id:guid}/role"
+      ],
+      "Permissions": [
+        "rbac.Manage"
+      ],
+      "Parameters": [
+        "id:System.Guid:",
+        "request:LoyaltySystem.Api.Features.Admin.CreateRoleRequest:FromBodyAttribute",
+        "cancellationToken:System.Threading.CancellationToken:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.RbacController",
+      "Action": "CreateRole",
+      "Prefix": "api/v1/admin/rbac",
+      "Routes": [
+        "POST roles"
+      ],
+      "Permissions": [
+        "rbac.Manage"
+      ],
+      "Parameters": [
+        "request:LoyaltySystem.Api.Features.Admin.CreateRoleRequest:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.RbacController",
+      "Action": "Get",
+      "Prefix": "api/v1/admin/rbac",
+      "Routes": [
+        "GET "
+      ],
+      "Permissions": [
+        "rbac.Manage"
+      ],
+      "Parameters": []
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Admin.RbacController",
+      "Action": "SetPermissions",
+      "Prefix": "api/v1/admin/rbac",
+      "Routes": [
+        "PUT roles/{role}/permissions"
+      ],
+      "Permissions": [
+        "rbac.Manage"
+      ],
+      "Parameters": [
+        "role:System.String:",
+        "request:LoyaltySystem.Api.Features.Admin.RolePermissionsRequest:FromBodyAttribute",
+        "cancellationToken:System.Threading.CancellationToken:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.EventProcessing.EventsController",
+      "Action": "ProcessEvent",
+      "Prefix": "api/v1/events",
+      "Routes": [
+        "POST process"
+      ],
+      "Permissions": [],
+      "Parameters": [
+        "req:LoyaltySystem.Api.Features.EventProcessing.EventProcessRequest:FromBodyAttribute",
+        "cancellationToken:System.Threading.CancellationToken:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Redemptions.RedemptionsController",
+      "Action": "ClaimReward",
+      "Prefix": "api/v1/redemption",
+      "Routes": [
+        "POST claim"
+      ],
+      "Permissions": [],
+      "Parameters": [
+        "req:LoyaltySystem.Api.Features.Redemptions.RedemptionClaimRequest:FromBodyAttribute",
+        "cancellationToken:System.Threading.CancellationToken:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Rewards.RewardsController",
+      "Action": "CreateReward",
+      "Prefix": "api/v1/rewards",
+      "Routes": [
+        "POST "
+      ],
+      "Permissions": [
+        "rewards.CreateReward"
+      ],
+      "Parameters": [
+        "dto:LoyaltySystem.Api.Features.Rewards.CreateRewardDto:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Rewards.RewardsController",
+      "Action": "DeleteReward",
+      "Prefix": "api/v1/rewards",
+      "Routes": [
+        "DELETE {id}"
+      ],
+      "Permissions": [
+        "rewards.DeleteReward"
+      ],
+      "Parameters": [
+        "id:System.Guid:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Rewards.RewardsController",
+      "Action": "GetActiveRewards",
+      "Prefix": "api/v1/rewards",
+      "Routes": [
+        "GET active"
+      ],
+      "Permissions": [],
+      "Parameters": []
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Rewards.RewardsController",
+      "Action": "GetRewardById",
+      "Prefix": "api/v1/rewards",
+      "Routes": [
+        "GET {id}"
+      ],
+      "Permissions": [
+        "rewards.GetRewardById"
+      ],
+      "Parameters": [
+        "id:System.Guid:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Rewards.RewardsController",
+      "Action": "GetRewards",
+      "Prefix": "api/v1/rewards",
+      "Routes": [
+        "GET "
+      ],
+      "Permissions": [
+        "rewards.GetRewards"
+      ],
+      "Parameters": [
+        "filter:LoyaltySystem.Api.Features.Rewards.RewardSearchFilterDto:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Rewards.RewardsController",
+      "Action": "UpdateReward",
+      "Prefix": "api/v1/rewards",
+      "Routes": [
+        "PUT {id}"
+      ],
+      "Permissions": [
+        "rewards.UpdateReward"
+      ],
+      "Parameters": [
+        "id:System.Guid:",
+        "dto:LoyaltySystem.Api.Features.Rewards.UpdateRewardDto:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Systems.SystemController",
+      "Action": "CreateSystem",
+      "Prefix": "api/v1/systems",
+      "Routes": [
+        "POST "
+      ],
+      "Permissions": [
+        "systems.CreateSystem"
+      ],
+      "Parameters": [
+        "request:LoyaltySystem.Api.Features.Systems.CreateSystemRequest:FromBodyAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Systems.SystemController",
+      "Action": "DeleteSystem",
+      "Prefix": "api/v1/systems",
+      "Routes": [
+        "DELETE {systemId}"
+      ],
+      "Permissions": [
+        "systems.DeleteSystem"
+      ],
+      "Parameters": [
+        "systemId:System.String:"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Systems.SystemController",
+      "Action": "GetSystems",
+      "Prefix": "api/v1/systems",
+      "Routes": [
+        "GET "
+      ],
+      "Permissions": [
+        "systems.GetSystems"
+      ],
+      "Parameters": []
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Systems.SystemController",
+      "Action": "GetSystemsPaged",
+      "Prefix": "api/v1/systems",
+      "Routes": [
+        "GET paged"
+      ],
+      "Permissions": [
+        "systems.GetSystemsPaged"
+      ],
+      "Parameters": [
+        "filter:LoyaltySystem.Api.Features.Systems.SystemSearchFilterDto:FromQueryAttribute"
+      ]
+    },
+    {
+      "Controller": "LoyaltySystem.Api.Features.Systems.SystemController",
+      "Action": "UpdateSystem",
+      "Prefix": "api/v1/systems",
+      "Routes": [
+        "PUT {systemId}"
+      ],
+      "Permissions": [
+        "systems.UpdateSystem"
+      ],
+      "Parameters": [
+        "systemId:System.String:",
+        "request:LoyaltySystem.Api.Features.Systems.UpdateSystemRequest:FromBodyAttribute"
+      ]
+    }
+  ],
+  "Pages": [
+    "LoyaltySystem.App.Components.Pages.Accounts.AccountHistory:/accounts/{AccountId:guid}/history",
+    "LoyaltySystem.App.Components.Pages.Accounts.Accounts:/accounts",
+    "LoyaltySystem.App.Components.Pages.Audit.AuditViewer:/audit",
+    "LoyaltySystem.App.Components.Pages.Authentication.Login:/login",
+    "LoyaltySystem.App.Components.Pages.Dashboard.Home:/",
+    "LoyaltySystem.App.Components.Pages.Documentation.ApiGuide:/api-guide",
+    "LoyaltySystem.App.Components.Pages.Documentation.UserGuide:/guide",
+    "LoyaltySystem.App.Components.Pages.Examples.Weather:/weather",
+    "LoyaltySystem.App.Components.Pages.Reconciliation.Reconciliation:/reconciliation",
+    "LoyaltySystem.App.Components.Pages.Redemptions.Redemptions:/redemptions",
+    "LoyaltySystem.App.Components.Pages.Rewards.Rewards:/rewards",
+    "LoyaltySystem.App.Components.Pages.Rules.RuleEngine:/rules",
+    "LoyaltySystem.App.Components.Pages.Sandbox.Sandbox:/sandbox",
+    "LoyaltySystem.App.Components.Pages.Shared.Error:/Error",
+    "LoyaltySystem.App.Components.Pages.Systems.Systems:/systems"
+  ],
+  "Contracts": [
+    {
+      "Type": "LoyaltySystem.Api.Features.Accounts.AccountDto",
+      "Properties": [
+        "CurrentBalance:System.Int32",
+        "Email:System.String",
+        "ExternalUserId:System.String",
+        "FullName:System.String",
+        "Id:System.Guid",
+        "LifetimePoints:System.Int32",
+        "Mobile:System.String",
+        "SystemId:System.String",
+        "Tier:System.String",
+        "UpdatedAt:System.Nullable\u00601[System.DateTime]"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Accounts.AccountHistoryDto",
+      "Properties": [
+        "AccountId:System.Guid",
+        "CreatedAt:System.DateTime",
+        "Description:System.String",
+        "EventKey:System.String",
+        "ExternalUserId:System.String",
+        "Id:System.Int64",
+        "PointDelta:System.Int32",
+        "RedeemedAt:System.Nullable\u00601[System.DateTime]",
+        "RedemptionStatus:System.String",
+        "ReferenceId:System.String",
+        "RewardId:System.Nullable\u00601[System.Guid]",
+        "RewardName:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Accounts.AccountSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SearchTerm:System.String",
+        "SystemId:System.String",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Accounts.CreateAccountDto",
+      "Properties": [
+        "Email:System.String",
+        "ExternalUserId:System.String",
+        "FullName:System.String",
+        "Mobile:System.String",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Accounts.LoyaltyAccountResponse",
+      "Properties": [
+        "AccountId:System.Guid",
+        "CurrentBalance:System.Int32",
+        "ExternalUserId:System.String",
+        "FullName:System.String",
+        "LifetimePoints:System.Int32",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Accounts.UpdateAccountDto",
+      "Properties": [
+        "Email:System.String",
+        "FullName:System.String",
+        "Mobile:System.String",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.AdminLedgerEntryDto",
+      "Properties": [
+        "CreatedAt:System.Nullable\u00601[System.DateTime]",
+        "Description:System.String",
+        "EventKey:System.String",
+        "Id:System.Int64",
+        "PointDelta:System.Int32",
+        "ReferenceId:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.AdminLoginRequest",
+      "Properties": [
+        "Password:System.String",
+        "Username:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.AdminMeResponse",
+      "Properties": [
+        "Permissions:System.Collections.Generic.List\u00601[System.String]",
+        "Role:System.String",
+        "UserId:System.Guid",
+        "Username:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.AdminRedemptionDto",
+      "Properties": [
+        "CancelReason:System.String",
+        "ExternalUserId:System.String",
+        "HandledAt:System.Nullable\u00601[System.DateTime]",
+        "HandledBy:System.String",
+        "Id:System.Guid",
+        "PointCost:System.Int32",
+        "RedeemedAt:System.Nullable\u00601[System.DateTime]",
+        "RewardName:System.String",
+        "StaffNote:System.String",
+        "Status:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.AdminRuleDto",
+      "Properties": [
+        "CalculationType:System.String",
+        "EventKey:System.String",
+        "Id:System.Int32",
+        "IsActive:System.Boolean",
+        "PublishedAt:System.Nullable\u00601[System.DateTime]",
+        "Status:System.String",
+        "SystemId:System.String",
+        "Value:System.Decimal"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.AdminSessionDto",
+      "Properties": [
+        "ExpiresAtUtc:System.DateTime",
+        "Permissions:System.Collections.Generic.List\u00601[System.String]",
+        "Role:System.String",
+        "Token:System.String",
+        "UserId:System.Guid",
+        "Username:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.AdminTokenPayload",
+      "Properties": [
+        "ExpiresAtUtc:System.DateTime",
+        "Role:System.String",
+        "UserId:System.Guid",
+        "Username:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.CreateRoleRequest",
+      "Properties": [
+        "Name:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.DailyReportResponse",
+      "Properties": [
+        "Date:System.DateTime",
+        "IssuedPoints:System.Int32",
+        "LowStockRewards:System.Int32",
+        "PendingClaims:System.Int32",
+        "RedeemedPoints:System.Int32",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.DashboardInsightsResponse",
+      "Properties": [
+        "AveragePendingAgeHours:System.Double",
+        "DailyPointMovement:System.Collections.Generic.List\u00601[LoyaltySystem.Api.Features.Admin.DashboardTrendPointDto]",
+        "IssuedPoints:System.Int32",
+        "NetPointsMovement:System.Int32",
+        "OldestPendingAgeHours:System.Double",
+        "RedeemedPoints:System.Int32",
+        "TopEventKeys:System.Collections.Generic.List\u00601[LoyaltySystem.Api.Features.Admin.DashboardTopItemDto]",
+        "TopRewards:System.Collections.Generic.List\u00601[LoyaltySystem.Api.Features.Admin.DashboardTopItemDto]"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.DashboardStatsResponse",
+      "Properties": [
+        "PendingRedemptions:System.Int32",
+        "RulesCount:System.Int32",
+        "SystemsCount:System.Int32",
+        "UserCount:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.DashboardTopItemDto",
+      "Properties": [
+        "Count:System.Int32",
+        "Label:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.DashboardTrendPointDto",
+      "Properties": [
+        "Date:System.DateTime",
+        "IssuedPoints:System.Int32",
+        "RedeemedPoints:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.LedgerSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SystemId:System.String",
+        "UserId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.PendingRedemptionSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.PointAdjustmentRequest",
+      "Properties": [
+        "AdjustmentType:System.String",
+        "ExternalUserId:System.String",
+        "Points:System.Int32",
+        "Reason:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.PointAdjustmentResponse",
+      "Properties": [
+        "AccountId:System.Guid",
+        "ExternalUserId:System.String",
+        "NewBalance:System.Int32",
+        "PreviousBalance:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.QuickLookupQuery",
+      "Properties": [
+        "Email:System.String",
+        "ExternalUserId:System.String",
+        "Mobile:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.QuickLookupResponse",
+      "Properties": [
+        "AccountId:System.Guid",
+        "AvailableRewards:System.Collections.Generic.List\u00601[LoyaltySystem.Api.Features.Admin.QuickLookupRewardDto]",
+        "CurrentBalance:System.Int32",
+        "Email:System.String",
+        "ExternalUserId:System.String",
+        "FullName:System.String",
+        "LifetimePoints:System.Int32",
+        "Mobile:System.String",
+        "RecentClaims:System.Collections.Generic.List\u00601[LoyaltySystem.Api.Features.Admin.AdminRedemptionDto]",
+        "RecentPointHistory:System.Collections.Generic.List\u00601[LoyaltySystem.Api.Features.Admin.AdminLedgerEntryDto]",
+        "SystemId:System.String",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.QuickLookupRewardDto",
+      "Properties": [
+        "Name:System.String",
+        "PointCost:System.Int32",
+        "RewardId:System.Guid",
+        "StockQuantity:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.ReconciliationReportDto",
+      "Properties": [
+        "Difference:System.Int32",
+        "ExternalUserId:System.String",
+        "LedgerBalance:System.Int32",
+        "Status:System.String",
+        "StoredBalance:System.Int32",
+        "SystemId:System.String",
+        "SystemName:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.RedemptionSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SearchTerm:System.String",
+        "Status:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.RewardStockAdjustmentRequest",
+      "Properties": [
+        "Quantity:System.Int32",
+        "Reason:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.RewardStockAdjustmentResponse",
+      "Properties": [
+        "NewStock:System.Int32",
+        "PreviousStock:System.Int32",
+        "RewardId:System.Guid"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.RolePermissionsRequest",
+      "Properties": [
+        "Permissions:System.String[]"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.RotateApiKeyResponse",
+      "Properties": [
+        "ApiKey:System.Nullable\u00601[System.Guid]",
+        "LastRotated:System.Nullable\u00601[System.DateTime]",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.RuleSearchFilterDto",
+      "Properties": [
+        "EventKey:System.String",
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "Status:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.UpdateRedemptionStatusRequest",
+      "Properties": [
+        "Reason:System.String",
+        "StaffNote:System.String",
+        "Status:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Admin.UpdateRuleDto",
+      "Properties": [
+        "CalculationType:System.String",
+        "EventKey:System.String",
+        "IsActive:System.Boolean",
+        "Status:System.String",
+        "SystemId:System.String",
+        "Value:System.Decimal"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.EventProcessing.EventProcessRequest",
+      "Properties": [
+        "Description:System.String",
+        "Email:System.String",
+        "EventKey:System.String",
+        "EventValue:System.Decimal",
+        "ExternalUserId:System.String",
+        "Metadata:System.Object",
+        "Mobile:System.String",
+        "ReferenceId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Redemptions.RedemptionClaimRequest",
+      "Properties": [
+        "ExternalUserId:System.String",
+        "Notes:System.String",
+        "ReferenceId:System.String",
+        "RewardId:System.Guid"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Rewards.CreateRewardDto",
+      "Properties": [
+        "Description:System.String",
+        "Name:System.String",
+        "PointCost:System.Int32",
+        "StockQuantity:System.Nullable\u00601[System.Int32]"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Rewards.RewardDto",
+      "Properties": [
+        "Description:System.String",
+        "Id:System.Guid",
+        "IsActive:System.Boolean",
+        "Name:System.String",
+        "PointCost:System.Int32",
+        "StockQuantity:System.Int32",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Rewards.RewardSearchFilterDto",
+      "Properties": [
+        "IsActive:System.Nullable\u00601[System.Boolean]",
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SearchTerm:System.String",
+        "StockFilter:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Rewards.UpdateRewardDto",
+      "Properties": [
+        "Description:System.String",
+        "IsActive:System.Boolean",
+        "Name:System.String",
+        "PointCost:System.Int32",
+        "StockQuantity:System.Nullable\u00601[System.Int32]"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Shared.WorkflowError",
+      "Properties": [
+        "Code:System.String",
+        "Message:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Systems.CreateSystemRequest",
+      "Properties": [
+        "DisplayName:System.String",
+        "Password:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Systems.SystemDto",
+      "Properties": [
+        "ApiKey:System.Nullable\u00601[System.Guid]",
+        "CreatedAt:System.Nullable\u00601[System.DateTime]",
+        "DisplayName:System.String",
+        "LastApiKeyRotatedAt:System.Nullable\u00601[System.DateTime]",
+        "Password:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Systems.SystemSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SearchTerm:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.Api.Features.Systems.UpdateSystemRequest",
+      "Properties": [
+        "DisplayName:System.String",
+        "Password:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AccountDto",
+      "Properties": [
+        "CurrentBalance:System.Int32",
+        "Email:System.String",
+        "ExternalUserId:System.String",
+        "FullName:System.String",
+        "Id:System.Guid",
+        "LifetimePoints:System.Int32",
+        "Mobile:System.String",
+        "SystemId:System.String",
+        "Tier:System.String",
+        "UpdatedAt:System.Nullable\u00601[System.DateTime]"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AccountHistoryDto",
+      "Properties": [
+        "AccountId:System.Guid",
+        "CreatedAt:System.DateTime",
+        "Description:System.String",
+        "EventKey:System.String",
+        "ExternalUserId:System.String",
+        "Id:System.Int64",
+        "PointDelta:System.Int32",
+        "RedeemedAt:System.Nullable\u00601[System.DateTime]",
+        "RedemptionStatus:System.String",
+        "ReferenceId:System.String",
+        "RewardId:System.Nullable\u00601[System.Guid]",
+        "RewardName:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AccountSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SearchTerm:System.String",
+        "SystemId:System.String",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AdminLedgerEntryDto",
+      "Properties": [
+        "CreatedAt:System.Nullable\u00601[System.DateTime]",
+        "Description:System.String",
+        "EventKey:System.String",
+        "Id:System.Int64",
+        "PointDelta:System.Int32",
+        "ReferenceId:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AdminLoginRequest",
+      "Properties": [
+        "Password:System.String",
+        "Username:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AdminMeResponse",
+      "Properties": [
+        "Permissions:System.Collections.Generic.List\u00601[System.String]",
+        "Role:System.String",
+        "UserId:System.Guid",
+        "Username:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AdminRedemptionDto",
+      "Properties": [
+        "CancelReason:System.String",
+        "ExternalUserId:System.String",
+        "HandledAt:System.Nullable\u00601[System.DateTime]",
+        "HandledBy:System.String",
+        "Id:System.Guid",
+        "PointCost:System.Int32",
+        "RedeemedAt:System.Nullable\u00601[System.DateTime]",
+        "RewardName:System.String",
+        "StaffNote:System.String",
+        "Status:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AdminRuleDto",
+      "Properties": [
+        "CalculationType:System.String",
+        "EventKey:System.String",
+        "Id:System.Int32",
+        "IsActive:System.Boolean",
+        "PublishedAt:System.Nullable\u00601[System.DateTime]",
+        "Status:System.String",
+        "SystemId:System.String",
+        "Value:System.Decimal"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.AdminSessionDto",
+      "Properties": [
+        "ExpiresAtUtc:System.DateTime",
+        "Permissions:System.Collections.Generic.List\u00601[System.String]",
+        "Role:System.String",
+        "Token:System.String",
+        "UserId:System.Guid",
+        "Username:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.ClaimRewardResponse",
+      "Properties": [
+        "Success:System.Boolean"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.CreateAccountDto",
+      "Properties": [
+        "Email:System.String",
+        "ExternalUserId:System.String",
+        "FullName:System.String",
+        "Mobile:System.String",
+        "SystemId:System.String",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.CreateRewardDto",
+      "Properties": [
+        "Description:System.String",
+        "Name:System.String",
+        "PointCost:System.Int32",
+        "StockQuantity:System.Nullable\u00601[System.Int32]",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.CreateSystemRequest",
+      "Properties": [
+        "DisplayName:System.String",
+        "Password:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.DailyReportResponse",
+      "Properties": [
+        "Date:System.DateTime",
+        "IssuedPoints:System.Int32",
+        "LowStockRewards:System.Int32",
+        "PendingClaims:System.Int32",
+        "RedeemedPoints:System.Int32",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.DashboardInsightsResponse",
+      "Properties": [
+        "AveragePendingAgeHours:System.Double",
+        "DailyPointMovement:System.Collections.Generic.List\u00601[LoyaltySystem.App.Services.DashboardTrendPointDto]",
+        "IssuedPoints:System.Int32",
+        "NetPointsMovement:System.Int32",
+        "OldestPendingAgeHours:System.Double",
+        "RedeemedPoints:System.Int32",
+        "TopEventKeys:System.Collections.Generic.List\u00601[LoyaltySystem.App.Services.DashboardTopItemDto]",
+        "TopRewards:System.Collections.Generic.List\u00601[LoyaltySystem.App.Services.DashboardTopItemDto]"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.DashboardStatsResponse",
+      "Properties": [
+        "PendingRedemptions:System.Int32",
+        "RulesCount:System.Int32",
+        "SystemsCount:System.Int32",
+        "UserCount:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.DashboardTopItemDto",
+      "Properties": [
+        "Count:System.Int32",
+        "Label:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.DashboardTrendPointDto",
+      "Properties": [
+        "Date:System.DateTime",
+        "IssuedPoints:System.Int32",
+        "RedeemedPoints:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.EventProcessRequest",
+      "Properties": [
+        "Description:System.String",
+        "Email:System.String",
+        "EventKey:System.String",
+        "EventValue:System.Decimal",
+        "ExternalUserId:System.String",
+        "Metadata:System.Object",
+        "Mobile:System.String",
+        "ReferenceId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.LedgerSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SystemId:System.String",
+        "UserId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.LoyaltyAccountResponse",
+      "Properties": [
+        "AccountId:System.Guid",
+        "CurrentBalance:System.Int32",
+        "ExternalUserId:System.String",
+        "FullName:System.String",
+        "LifetimePoints:System.Int32",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.PendingRedemptionSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.PermissionRequirement",
+      "Properties": [
+        "Permission:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.PointAdjustmentRequest",
+      "Properties": [
+        "AdjustmentType:System.String",
+        "ExternalUserId:System.String",
+        "Points:System.Int32",
+        "Reason:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.PointAdjustmentResponse",
+      "Properties": [
+        "AccountId:System.Guid",
+        "ExternalUserId:System.String",
+        "NewBalance:System.Int32",
+        "PreviousBalance:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.ProcessEventResponse",
+      "Properties": [
+        "CurrentBalance:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.QuickLookupQuery",
+      "Properties": [
+        "Email:System.String",
+        "ExternalUserId:System.String",
+        "Mobile:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.QuickLookupResponse",
+      "Properties": [
+        "AccountId:System.Guid",
+        "AvailableRewards:System.Collections.Generic.List\u00601[LoyaltySystem.App.Services.QuickLookupRewardDto]",
+        "CurrentBalance:System.Int32",
+        "Email:System.String",
+        "ExternalUserId:System.String",
+        "FullName:System.String",
+        "LifetimePoints:System.Int32",
+        "Mobile:System.String",
+        "RecentClaims:System.Collections.Generic.List\u00601[LoyaltySystem.App.Services.AdminRedemptionDto]",
+        "RecentPointHistory:System.Collections.Generic.List\u00601[LoyaltySystem.App.Services.AdminLedgerEntryDto]",
+        "SystemId:System.String",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.QuickLookupRewardDto",
+      "Properties": [
+        "Name:System.String",
+        "PointCost:System.Int32",
+        "RewardId:System.Guid",
+        "StockQuantity:System.Int32"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.ReconciliationReportDto",
+      "Properties": [
+        "Difference:System.Int32",
+        "ExternalUserId:System.String",
+        "LedgerBalance:System.Int32",
+        "Status:System.String",
+        "StoredBalance:System.Int32",
+        "SystemId:System.String",
+        "SystemName:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RedemptionClaimRequest",
+      "Properties": [
+        "ExternalUserId:System.String",
+        "Notes:System.String",
+        "ReferenceId:System.String",
+        "RewardId:System.Guid"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RedemptionSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SearchTerm:System.String",
+        "Status:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RequestAdminSession",
+      "Properties": [
+        "Session:LoyaltySystem.App.Services.AdminMeResponse",
+        "Token:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RewardDto",
+      "Properties": [
+        "Description:System.String",
+        "Id:System.Guid",
+        "IsActive:System.Boolean",
+        "Name:System.String",
+        "PointCost:System.Int32",
+        "StockQuantity:System.Int32",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RewardSearchFilterDto",
+      "Properties": [
+        "IsActive:System.Nullable\u00601[System.Boolean]",
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SearchTerm:System.String",
+        "StockFilter:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RewardStockAdjustmentRequest",
+      "Properties": [
+        "Quantity:System.Int32",
+        "Reason:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RewardStockAdjustmentResponse",
+      "Properties": [
+        "NewStock:System.Int32",
+        "PreviousStock:System.Int32",
+        "RewardId:System.Guid"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RotateApiKeyResponse",
+      "Properties": [
+        "ApiKey:System.Nullable\u00601[System.Guid]",
+        "LastRotated:System.Nullable\u00601[System.DateTime]",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.RuleSearchFilterDto",
+      "Properties": [
+        "EventKey:System.String",
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "Status:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.SystemDto",
+      "Properties": [
+        "ApiKey:System.Nullable\u00601[System.Guid]",
+        "CreatedAt:System.Nullable\u00601[System.DateTime]",
+        "DisplayName:System.String",
+        "LastApiKeyRotatedAt:System.Nullable\u00601[System.DateTime]",
+        "Password:System.String",
+        "SystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.SystemSearchFilterDto",
+      "Properties": [
+        "Page:System.Int32",
+        "PageSize:System.Int32",
+        "SearchTerm:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.SystemStateService",
+      "Properties": [
+        "SelectedSystemId:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.UpdateAccountDto",
+      "Properties": [
+        "Email:System.String",
+        "FullName:System.String",
+        "Mobile:System.String",
+        "Tier:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.UpdateRedemptionStatusRequest",
+      "Properties": [
+        "Reason:System.String",
+        "StaffNote:System.String",
+        "Status:System.String"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.UpdateRewardDto",
+      "Properties": [
+        "Description:System.String",
+        "IsActive:System.Boolean",
+        "Name:System.String",
+        "PointCost:System.Int32",
+        "StockQuantity:System.Nullable\u00601[System.Int32]"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.UpdateRuleDto",
+      "Properties": [
+        "CalculationType:System.String",
+        "EventKey:System.String",
+        "IsActive:System.Boolean",
+        "Status:System.String",
+        "SystemId:System.String",
+        "Value:System.Decimal"
+      ]
+    },
+    {
+      "Type": "LoyaltySystem.App.Services.UpdateSystemRequest",
+      "Properties": [
+        "DisplayName:System.String",
+        "Password:System.String"
+      ]
+    }
+  ]
+}

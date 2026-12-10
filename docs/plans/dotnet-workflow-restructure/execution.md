@@ -1,0 +1,13 @@
+# .NET implementation checkpoints
+
+No configured user DB/application startup, migration, seeding or production mutation is part of this execution. Provider checks use isolated disposable test storage only.
+
+## N01 — Baseline
+
+SDK 10.0.404 satisfies the repository roll-forward policy. Production projects and both test executable projects build. Original 52 security checks pass. Added a reflection snapshot for HTTP verbs/routes/action binding/permission metadata, Razor route identities and API/App DTO property contracts without application or DB startup.
+
+Provider, task and final validation results are recorded at their checkpoints below.
+
+N01 provider baseline: 13 disposable MySQL assertions and 10 disposable Turso assertions passed, including replay, original-price refund and provider-specific last-manager protection.
+
+N01 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.

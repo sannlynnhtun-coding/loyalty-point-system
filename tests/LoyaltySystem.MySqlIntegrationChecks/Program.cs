@@ -6,6 +6,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 
+if (args.SequenceEqual(["--turso"]))
+{
+    await TursoWorkflowChecks.RunAsync();
+    return;
+}
+
 const string Manage = "rbac.Manage";
 const string FirstGrant = "accounts.GetAccounts";
 const string SecondGrant = "accounts.GetAccountHistory";
