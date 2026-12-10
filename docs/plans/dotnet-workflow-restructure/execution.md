@@ -11,3 +11,10 @@ Provider, task and final validation results are recorded at their checkpoints be
 N01 provider baseline: 13 disposable MySQL assertions and 10 disposable Turso assertions passed, including replay, original-price refund and provider-specific last-manager protection.
 
 N01 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N02 — Blazor workflow folders
+
+Moved existing pages/resources under Components/Features, using PointRules and RewardClaims ownership. Explicit Razor namespaces retain original CLR page identities, @page routes, layouts and policy metadata; Tailwind already scans the entire App tree. No screen behavior or client dependency changed.
+
+N02 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
