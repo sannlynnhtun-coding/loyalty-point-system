@@ -28,3 +28,9 @@ T03 validation: typecheck, all 15 tests, production build and git diff --check p
 Customer rows/edit/history, account/adjustment schemas and account use cases extracted. Common ledger posting/limits moved intact to one domain module. Temporary section/loyalty re-exports keep intermediate callers working and will be removed after canonical consumers migrate.
 
 T04 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.
+
+## T05 — Point rule configuration and award
+
+Rule editor/rows/preview, canonical rule/event schemas and award use case now live under point-rules. Preview and API still use the same domain Decimal calculation. Publishing dispatch will delegate to feature operations in T08.
+
+T05 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.

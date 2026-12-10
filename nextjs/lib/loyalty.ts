@@ -1,51 +1,19 @@
+export { eventSchema } from "@/features/point-rules/schemas";
+export { processEvent } from "@/features/point-rules/server/award";
 import { createAccount, findAccount } from "@/features/customers/server/accounts";
 import { postLedger, validTotal } from "@/domain/points/ledger";
 export { createAccount, findAccount, adjustPoints } from "@/features/customers/server/accounts";
 export { createAccountInput, updateAccountInput, adjustmentInput } from "@/features/customers/schemas";
 import { createHash, randomUUID } from "node:crypto";
-import { calculatePoints } from "@/domain/points/calculation";
+
 import { z } from "zod";
 import { ApiError, requireCondition } from "./errors";
 import { name, note, points, type Account, type Claim, type State } from "@/domain/model";
-
-export const eventSchema = z.object({
-  externalUserId: name,
-  fullName: name.nullish().describe("Customer name to save when the account is created or its name is missing."),
-  eventKey: name.describe("Key of the published point rule in your loyalty system."),
-  customerAmount: z.number().min(0).optional().describe("Purchase total in your currency's main unit. Used by Percentage and Ratio rules."),
-  eventValue: z.number().min(0).optional().meta({ deprecated: true, description: "Legacy alias for customerAmount." }),
-  referenceId: z.string().max(100).nullish(), description: note.nullish(),
-  mobile: z.string().max(40).nullish(), email: z.string().max(254).nullish(), metadata: z.unknown().optional(),
-}).refine(
-  ({ customerAmount, eventValue }) => customerAmount === undefined || eventValue === undefined || customerAmount === eventValue,
-  { path: ["customerAmount"], message: "customerAmount and eventValue must match when both are provided." },
-);
 
 export const claimInput = z.object({
   externalUserId: name, rewardId: z.guid(), notes: note.nullish(),
   referenceId: z.string().trim().min(1).max(100).nullish(),
 });
-
-export function processEvent(state: State, systemId: string, input: z.infer<typeof eventSchema>) {
-  let account = findAccount(state, systemId, input.externalUserId);
-  const referenceId = input.referenceId || null;
-  if (account && referenceId && state.ledger.some(row => row.accountId === account?.id &&
-      row.eventKey === input.eventKey && row.referenceId === referenceId)) {
-    return { value: { currentBalance: account.currentBalance }, changed: false };
-  }
-
-  const rule = state.rules.find(row => row.systemId === systemId && row.eventKey === input.eventKey && row.status === "Published");
-  requireCondition(rule, 400, `No active rule found for event ${input.eventKey} in system ${systemId}`);
-  const amount = calculatePoints(rule.calculationType, rule.value, input.customerAmount ?? input.eventValue ?? 0);
-  if (!amount) return { value: { currentBalance: account?.currentBalance ?? 0 }, changed: false };
-  account ??= createAccount(state, systemId, input);
-  postLedger(state, account, {
-    eventKey: input.eventKey, pointDelta: amount, referenceId, metadata: input.metadata,
-    description: input.description || `Awarded ${amount} points for ${input.eventKey}`,
-  }, true);
-  account.fullName ??= input.fullName ?? null;
-  return { value: { currentBalance: account.currentBalance }, changed: true };
-}
 
 function claimIdFor(accountId: string, reference: string) {
   const bytes = createHash("sha256").update(`loyalty-reward-claim:${accountId}:${reference}`).digest().subarray(0, 16);

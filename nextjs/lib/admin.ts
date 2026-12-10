@@ -1,3 +1,4 @@
+import { ruleInput } from "@/features/point-rules/schemas";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { authorize, catalog, defaultRoles, type verifyToken } from "./auth";
@@ -5,11 +6,10 @@ import { byRecent, claimView, history, matches, page, reconciliation, report, ru
 import { ApiError, requireCondition } from "./errors";
 import { adjustPoints, adjustmentInput, claimStatusInput, createAccount, createAccountInput, findAccount, updateAccountInput, updateClaim } from "./loyalty";
 import { merchantApplicationView, reviewMerchantApplication, usernameTaken } from "@/features/merchant-applications/server/operations";
-import { merchantStatus, name, note, points, rewardSchema, ruleSchema, systemId as systemIdSchema, type State } from "@/domain/model";
+import { merchantStatus, name, note, points, rewardSchema, systemId as systemIdSchema, type State } from "@/domain/model";
 
 const rewardInput = rewardSchema.pick({ name: true, pointCost: true, stockQuantity: true, isActive: true, description: true })
   .extend({ stockQuantity: points.nullish(), isActive: z.boolean().optional(), description: note.nullish() });
-const ruleInput = ruleSchema.pick({ eventKey: true, calculationType: true, value: true });
 const systemInput = z.object({ systemId: systemIdSchema, displayName: name });
 export type Output = { body?: unknown; status?: number; changed?: boolean };
 
