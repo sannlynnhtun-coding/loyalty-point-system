@@ -1,3 +1,4 @@
+using LoyaltySystem.Api.Features.Admin;
 using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,9 @@ public interface IAccountService
     Task<AccountDto> CreateAccountAsync(string systemId, CreateAccountDto dto);
     Task<bool> UpdateAccountAsync(Guid id, string systemId, UpdateAccountDto dto);
     Task<bool> DeleteAccountAsync(Guid id, string systemId);
+
+    Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query, string? defaultSystemId = null);
+
 }
 
 public partial class AccountService : IAccountService

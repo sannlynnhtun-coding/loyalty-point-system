@@ -7,9 +7,9 @@ public partial class AdminController
 {
     [HttpGet("reports/daily")]
     [RequirePermission("admin.GetDailyReport")]
-    public async Task<IActionResult> GetDailyReport([FromQuery] DateTime? date = null)
+    public async Task<IActionResult> GetDailyReport([FromServices] IReportService featureService, [FromQuery] DateTime? date = null)
     {
-        var report = await _adminService.GetDailyReportAsync(date, _systemProvider.SystemId, lowStockThreshold: 5);
+        var report = await featureService.GetDailyReportAsync(date, _systemProvider.SystemId, lowStockThreshold: 5);
         return Ok(report);
     }
 }

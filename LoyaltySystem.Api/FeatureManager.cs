@@ -24,6 +24,10 @@ public static class FeatureManager
 
         #endregion
 
+        services.AddScoped<LoyaltySystem.Api.Features.Admin.IDashboardQueryService, LoyaltySystem.Api.Features.Admin.DashboardQueryService>();
+        services.AddScoped<LoyaltySystem.Api.Features.Admin.IReportService, LoyaltySystem.Api.Features.Admin.ReportService>();
+        services.AddScoped<LoyaltySystem.Api.Features.Admin.ILedgerQueryService, LoyaltySystem.Api.Features.Admin.LedgerQueryService>();
+        services.AddScoped<LoyaltySystem.Api.Features.Admin.IReconciliationService, LoyaltySystem.Api.Features.Admin.ReconciliationService>();
         return services;
     }
 }

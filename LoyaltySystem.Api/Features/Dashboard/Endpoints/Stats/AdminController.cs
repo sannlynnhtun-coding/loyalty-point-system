@@ -7,10 +7,10 @@ public partial class AdminController
 {
     [HttpGet("stats")]
     [RequirePermission("admin.GetDashboardStats")]
-    public async Task<IActionResult> GetDashboardStats()
+    public async Task<IActionResult> GetDashboardStats([FromServices] IDashboardQueryService featureService)
     {
         var systemId = _systemProvider.SystemId;
-        var stats = await _adminService.GetDashboardStatsAsync(systemId);
+        var stats = await featureService.GetDashboardStatsAsync(systemId);
         return Ok(stats);
     }
 }

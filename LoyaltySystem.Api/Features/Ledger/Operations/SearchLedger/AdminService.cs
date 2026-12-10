@@ -1,3 +1,5 @@
+using LoyaltySystem.Api.Features.Admin;
+using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using System.Data;
 using System.Linq.Expressions;
 using System.Text.Json;
@@ -8,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LoyaltySystem.Api.Features.Admin;
 
-public partial class AdminService
+public partial class LedgerQueryService
 {
     public async Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null)
     {

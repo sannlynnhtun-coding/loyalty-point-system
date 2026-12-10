@@ -1,3 +1,4 @@
+using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using System.Data;
 using LoyaltySystem.Api.Features.Shared;
 using Microsoft.EntityFrameworkCore;

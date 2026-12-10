@@ -1,3 +1,4 @@
+using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using System.Data;
 using System.Linq.Expressions;
 using System.Text.Json;
@@ -52,40 +53,6 @@ public partial class AdminService : IAdminService
         IsActive = r.IsActive ?? false,
         Status = string.IsNullOrWhiteSpace(r.Status) ? "Draft" : r.Status!,
         PublishedAt = r.PublishedAt
-    };
-
-    private static Expression<Func<LoyaltyRedemption, AdminRedemptionDto>> RedemptionProjection(bool isMySql) => r => new AdminRedemptionDto
-    {
-        Id = r.Id,
-        SystemId = r.Account != null ? r.Account.SystemId ?? "" : "",
-        ExternalUserId = r.Account != null ? r.Account.ExternalUserId : "",
-        RewardName = r.Reward != null ? r.Reward.Name : "",
-        PointCost = r.Account!.LoyaltyLedgers
-            .Where(l => l.EventKey == "REDEEM"
-                // MySQL casts the GUID using the connection collation. Compare the normalized IDs with an explicit collation.
-                && (isMySql
-                    ? l.ReferenceId!.ToLower() == EF.Functions.Collate(r.Id.ToString().ToLower(), "utf8mb4_bin")
-                    : l.ReferenceId!.ToLower() == r.Id.ToString().ToLower())
-                && l.PointDelta < 0)
-            .Select(l => (int?)-l.PointDelta)
-            .FirstOrDefault() ?? (r.Reward != null ? r.Reward.PointCost : 0),
-        Status = r.Status ?? "Pending",
-        RedeemedAt = r.RedeemedAt,
-        HandledBy = r.HandledBy,
-        HandledAt = r.HandledAt,
-        CancelReason = r.CancelReason,
-        StaffNote = r.StaffNote
-    };
-
-    private static readonly Expression<Func<LoyaltyLedger, AdminLedgerEntryDto>> LedgerProjection = l => new AdminLedgerEntryDto
-    {
-        Id = l.Id,
-        SystemId = l.Account != null ? l.Account.SystemId ?? "" : "",
-        PointDelta = l.PointDelta,
-        EventKey = l.EventKey,
-        ReferenceId = l.ReferenceId ?? "",
-        Description = l.Description ?? "",
-        CreatedAt = l.CreatedAt
     };
 
     public AdminService(AppDbContext dbContext, ILogger<AdminService> logger)
@@ -164,4 +131,18 @@ public partial class AdminService : IAdminService
 
         return "Draft";
     }
+
+public Task<DashboardStatsResponse> GetDashboardStatsAsync(string? systemId = null) => new LoyaltySystem.Api.Features.Admin.DashboardQueryService(_dbContext).GetDashboardStatsAsync(systemId);
+
+public Task<DashboardInsightsResponse> GetDashboardInsightsAsync(string? systemId = null, int days = 7) => new LoyaltySystem.Api.Features.Admin.DashboardQueryService(_dbContext).GetDashboardInsightsAsync(systemId, days);
+
+public Task<DailyReportResponse> GetDailyReportAsync(DateTime? date, string? systemId = null, int lowStockThreshold = 5) => new LoyaltySystem.Api.Features.Admin.ReportService(_dbContext).GetDailyReportAsync(date, systemId, lowStockThreshold);
+
+public Task<List<AdminLedgerEntryDto>> SearchLedgerAsync(string userId, string? systemId = null) => new LoyaltySystem.Api.Features.Admin.LedgerQueryService(_dbContext).SearchLedgerAsync(userId, systemId);
+
+public Task<PagedResult<AdminLedgerEntryDto>> SearchLedgerPagedAsync(LedgerSearchFilterDto filter) => new LoyaltySystem.Api.Features.Admin.LedgerQueryService(_dbContext).SearchLedgerPagedAsync(filter);
+
+public Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false) => new LoyaltySystem.Api.Features.Admin.ReconciliationService(_dbContext).RunReconciliationAsync(systemId, autoRepair);
+
+public Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query, string? defaultSystemId = null) => new LoyaltySystem.Api.Features.Accounts.AccountService(_dbContext).QuickLookupAsync(query, defaultSystemId);
 }

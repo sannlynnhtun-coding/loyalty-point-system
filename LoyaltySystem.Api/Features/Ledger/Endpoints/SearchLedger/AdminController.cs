@@ -7,7 +7,7 @@ public partial class AdminController
 {
     [HttpGet("ledger/search")]
     [RequirePermission("admin.SearchLedger")]
-    public async Task<IActionResult> SearchLedger([FromQuery] string userId)
+    public async Task<IActionResult> SearchLedger([FromServices] ILedgerQueryService featureService, [FromQuery] string userId)
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
@@ -15,13 +15,13 @@ public partial class AdminController
         }
 
         var systemId = _systemProvider.SystemId;
-        var ledgerEntries = await _adminService.SearchLedgerAsync(userId, systemId);
+        var ledgerEntries = await featureService.SearchLedgerAsync(userId, systemId);
         return Ok(ledgerEntries);
     }
 
     [HttpGet("ledger/search-paged")]
     [RequirePermission("admin.SearchLedgerPaged")]
-    public async Task<IActionResult> SearchLedgerPaged([FromQuery] LedgerSearchFilterDto filter)
+    public async Task<IActionResult> SearchLedgerPaged([FromServices] ILedgerQueryService featureService, [FromQuery] LedgerSearchFilterDto filter)
     {
         if (string.IsNullOrWhiteSpace(filter.UserId))
         {
@@ -29,7 +29,7 @@ public partial class AdminController
         }
 
         filter.SystemId ??= _systemProvider.SystemId;
-        var result = await _adminService.SearchLedgerPagedAsync(filter);
+        var result = await featureService.SearchLedgerPagedAsync(filter);
         return Ok(result);
     }
 }

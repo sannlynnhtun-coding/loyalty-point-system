@@ -7,10 +7,10 @@ public partial class AdminController
 {
     [HttpPost("reconcile/check")]
     [RequirePermission("admin.CheckBalances")]
-    public async Task<IActionResult> CheckBalances([FromQuery] string? systemId = null)
+    public async Task<IActionResult> CheckBalances([FromServices] IReconciliationService featureService, [FromQuery] string? systemId = null)
     {
         systemId ??= _systemProvider.SystemId;
-        var result = await _adminService.RunReconciliationAsync(systemId, autoRepair: false);
+        var result = await featureService.RunReconciliationAsync(systemId, autoRepair: false);
         return Ok(result);
     }
 }

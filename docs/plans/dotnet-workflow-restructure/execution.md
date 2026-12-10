@@ -32,3 +32,12 @@ N03 checkpoint: production build, security/compatibility checks, disposable Turs
 Extracted App auth endpoint mapping at the same pipeline location; centralized transport request-time header/error logic without caching tokens. Organized system state/permission handler/API hosting and infrastructure physically, retaining namespaces, registration lifetimes, startup order and data/key paths. Client facade remains temporary.
 
 N04 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N05 — Query services and shared expressions
+
+Extracted dashboard/report/ledger/reconciliation services and quick lookup account ownership. Canonical shared EF expressions retain original debit GUID collation and query translation. Existing partial AdminController actions use FromServices dependencies without changing request parameters. Temporary compatibility methods delegate using the same scoped context; no additional contexts/transactions are opened.
+
+N05 isolated MySQL workflow/concurrency checks also passed after projection/service extraction.
+
+N05 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
