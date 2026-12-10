@@ -7,10 +7,10 @@ public partial class AdminController
 {
     [HttpGet("redemptions/history")]
     [RequirePermission("admin.GetRedemptionHistory")]
-    public async Task<IActionResult> GetRedemptionHistory([FromQuery] RedemptionSearchFilterDto filter)
+    public async Task<IActionResult> GetRedemptionHistory([FromServices] LoyaltySystem.Api.Features.Redemptions.IRedemptionService featureService, [FromQuery] RedemptionSearchFilterDto filter)
     {
         filter.SystemId ??= _systemProvider.SystemId;
-        var result = await _adminService.GetRedemptionHistoryAsync(filter);
+        var result = await featureService.GetRedemptionHistoryAsync(filter);
         return Ok(result);
     }
 }

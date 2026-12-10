@@ -1,11 +1,12 @@
+using LoyaltySystem.Api.Features.Admin;
 using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using System.Data;
 using LoyaltySystem.Api.Features.Shared;
 using Microsoft.EntityFrameworkCore;
 
-namespace LoyaltySystem.Api.Features.Admin;
+namespace LoyaltySystem.Api.Features.Redemptions;
 
-public partial class AdminService
+public partial class RedemptionService
 {
     public async Task<Result<bool>> UpdateRedemptionStatusAsync(
         Guid id,
@@ -21,18 +22,18 @@ public partial class AdminService
         var validation = ValidateRedemptionStatus(newStatus, reason);
         if (validation.Error is { } validationError)
         {
-            _logger.LogInformation("UpdateRedemptionStatusAsync rejected claim {ClaimId}. Reason: {Reason}", id, validationError.Code);
+            logger.LogInformation("UpdateRedemptionStatusAsync rejected claim {ClaimId}. Reason: {Reason}", id, validationError.Code);
             return Result<bool>.Failure(validationError);
         }
 
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
             cancellationToken);
 
         var claimResult = await GetPendingRedemption(id, systemId, cancellationToken);
         if (claimResult.Error is { } claimError)
         {
-            _logger.LogInformation("UpdateRedemptionStatusAsync could not handle claim {ClaimId}. Reason: {Reason}", id, claimError.Code);
+            logger.LogInformation("UpdateRedemptionStatusAsync could not handle claim {ClaimId}. Reason: {Reason}", id, claimError.Code);
             return Result<bool>.Failure(claimError);
         }
 
@@ -47,12 +48,12 @@ public partial class AdminService
             var refund = await GetRedemptionRefund(claim, cancellationToken);
             if (refund.Error is { } refundError)
             {
-                _logger.LogWarning("UpdateRedemptionStatusAsync could not refund claim {ClaimId}. Reason: {Reason}", id, refundError.Code);
+                logger.LogWarning("UpdateRedemptionStatusAsync could not refund claim {ClaimId}. Reason: {Reason}", id, refundError.Code);
                 return Result<bool>.Failure(refundError);
             }
 
             ApplyRedemptionRefund(claim, refund.Value, reason!);
-            _logger.LogInformation("UpdateRedemptionStatusAsync prepared a refund of {Points} for claim {ClaimId}.", refund.Value, id);
+            logger.LogInformation("UpdateRedemptionStatusAsync prepared a refund of {Points} for claim {ClaimId}.", refund.Value, id);
         }
 
         claim.Status = newStatus;
@@ -60,9 +61,9 @@ public partial class AdminService
         claim.HandledAt = DateTime.UtcNow;
         claim.StaffNote = string.IsNullOrWhiteSpace(staffNote) ? null : staffNote.Trim();
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        _logger.LogInformation("UpdateRedemptionStatusAsync saved {Status} for claim {ClaimId}.", newStatus, id);
+        logger.LogInformation("UpdateRedemptionStatusAsync saved {Status} for claim {ClaimId}.", newStatus, id);
 
         return Result<bool>.Success(true);
 

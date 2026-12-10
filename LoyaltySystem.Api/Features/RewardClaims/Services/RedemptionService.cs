@@ -1,3 +1,4 @@
+using LoyaltySystem.Api.Features.Admin;
 using System.Data;
 using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Database.AppDbContextModels;
@@ -8,6 +9,20 @@ namespace LoyaltySystem.Api.Features.Redemptions;
 public interface IRedemptionService
 {
     Task<Result<bool>> ClaimRewardAsync(string systemId, RedemptionClaimRequest request, CancellationToken cancellationToken);
+
+    Task<PagedResult<AdminRedemptionDto>> GetPendingRedemptionsPagedAsync(PendingRedemptionSearchFilterDto filter);
+
+    Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter);
+
+    Task<Result<bool>> UpdateRedemptionStatusAsync(
+        Guid id,
+        string systemId,
+        string newStatus,
+        string handledBy,
+        string? staffNote,
+        string? reason,
+        CancellationToken cancellationToken);
+
 }
 
 public partial class RedemptionService(

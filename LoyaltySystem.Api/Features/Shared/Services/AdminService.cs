@@ -98,4 +98,17 @@ public Task<PointAdjustmentResponse> AdjustPointsAsync(PointAdjustmentRequest re
 public Task<RewardStockAdjustmentResponse> AdjustRewardStockAsync(Guid rewardId, RewardStockAdjustmentRequest request, AdminPrincipalContext actor, string? defaultSystemId = null) => new LoyaltySystem.Api.Features.Rewards.RewardService(_dbContext).AdjustRewardStockAsync(rewardId, request, actor, defaultSystemId);
 
 public Task<RotateApiKeyResponse?> RotateApiKeyAsync(string systemId) => new LoyaltySystem.Api.Features.Systems.SystemService(_dbContext).RotateApiKeyAsync(systemId);
+
+public Task<PagedResult<AdminRedemptionDto>> GetPendingRedemptionsPagedAsync(PendingRedemptionSearchFilterDto filter) => new LoyaltySystem.Api.Features.Redemptions.RedemptionService(_dbContext, Microsoft.Extensions.Logging.Abstractions.NullLogger<LoyaltySystem.Api.Features.Redemptions.RedemptionService>.Instance).GetPendingRedemptionsPagedAsync(filter);
+
+public Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter) => new LoyaltySystem.Api.Features.Redemptions.RedemptionService(_dbContext, Microsoft.Extensions.Logging.Abstractions.NullLogger<LoyaltySystem.Api.Features.Redemptions.RedemptionService>.Instance).GetRedemptionHistoryAsync(filter);
+
+public Task<Result<bool>> UpdateRedemptionStatusAsync(
+        Guid id,
+        string systemId,
+        string newStatus,
+        string handledBy,
+        string? staffNote,
+        string? reason,
+        CancellationToken cancellationToken) => new LoyaltySystem.Api.Features.Redemptions.RedemptionService(_dbContext, Microsoft.Extensions.Logging.Abstractions.NullLogger<LoyaltySystem.Api.Features.Redemptions.RedemptionService>.Instance).UpdateRedemptionStatusAsync(id, systemId, newStatus, handledBy, staffNote, reason, cancellationToken);
 }

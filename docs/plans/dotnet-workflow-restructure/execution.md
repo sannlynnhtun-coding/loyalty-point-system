@@ -57,3 +57,12 @@ Moved manual adjustment and its private account-loading helpers into existing Ac
 N07 provider verification: all 20 MySQL checks and 17 Turso checks passed, including canonical setup/award/adjustment/stock/query/key-rotation services.
 
 N07 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N08 — Claim/event workflows
+
+Canonical RedemptionService now owns public claim plus pending/history/status/refund operations and private helpers. One original context/transaction per operation and provider expressions are preserved. Reward integration checks now construct RedemptionService directly rather than testing through the temporary AdminService facade. PointEvents service has explicit service ownership; its algorithm is unchanged.
+
+N08: isolated MySQL 20 checks and Turso 17 checks passed against canonical RedemptionService, including original-cost refund and cancelled replay.
+
+N08 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.

@@ -7,7 +7,7 @@ public partial class AdminController
 {
     [HttpPut("redemptions/{id}/status")]
     [RequirePermission("admin.UpdateRedemptionStatus")]
-    public async Task<IActionResult> UpdateRedemptionStatus(
+    public async Task<IActionResult> UpdateRedemptionStatus([FromServices] LoyaltySystem.Api.Features.Redemptions.IRedemptionService featureService,
         Guid id,
         [FromBody] UpdateRedemptionStatusRequest request,
         CancellationToken cancellationToken)
@@ -17,7 +17,7 @@ public partial class AdminController
         if (string.IsNullOrWhiteSpace(systemId))
             return BadRequest("x-system-id header is required.");
 
-        var result = await _adminService.UpdateRedemptionStatusAsync(
+        var result = await featureService.UpdateRedemptionStatusAsync(
             id,
             systemId,
             request.Status,

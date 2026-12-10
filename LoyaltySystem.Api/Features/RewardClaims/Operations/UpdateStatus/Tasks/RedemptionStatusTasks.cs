@@ -1,11 +1,12 @@
+using LoyaltySystem.Api.Features.Admin;
 using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using LoyaltySystem.Api.Features.Shared;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 
-namespace LoyaltySystem.Api.Features.Admin;
+namespace LoyaltySystem.Api.Features.Redemptions;
 
-public partial class AdminService
+public partial class RedemptionService
 {
     private static Result<bool> ValidateRedemptionStatus(string newStatus, string? reason)
     {
@@ -23,7 +24,7 @@ public partial class AdminService
         string systemId,
         CancellationToken cancellationToken)
     {
-        var claim = await _dbContext.LoyaltyRedemptions
+        var claim = await dbContext.LoyaltyRedemptions
             .Include(r => r.Account)
             .Include(r => r.Reward)
             .FirstOrDefaultAsync(r => r.Id == id && r.Account != null && r.Account.SystemId == systemId, cancellationToken);
@@ -43,7 +44,7 @@ public partial class AdminService
             return Result<int>.Failure("missing_claim_details", "Cannot cancel this claim because customer or reward information is missing.");
 
         var referenceId = claim.Id.ToString();
-        var debit = await _dbContext.LoyaltyLedgers
+        var debit = await dbContext.LoyaltyLedgers
             .Where(l => l.AccountId == claim.AccountId && l.EventKey == "REDEEM" && l.ReferenceId == referenceId)
             .Select(l => (int?)l.PointDelta)
             .SingleOrDefaultAsync(cancellationToken);
@@ -67,7 +68,7 @@ public partial class AdminService
         reward.StockQuantity = (reward.StockQuantity ?? 0) + 1;
         claim.CancelReason = reason.Trim();
 
-        _dbContext.LoyaltyLedgers.Add(new LoyaltyLedger
+        dbContext.LoyaltyLedgers.Add(new LoyaltyLedger
         {
             AccountId = claim.AccountId,
             PointDelta = points,

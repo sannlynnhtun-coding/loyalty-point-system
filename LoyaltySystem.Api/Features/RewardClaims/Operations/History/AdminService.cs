@@ -1,3 +1,4 @@
+using LoyaltySystem.Api.Features.Admin;
 using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using System.Data;
 using System.Linq.Expressions;
@@ -7,13 +8,13 @@ using LoyaltySystem.Api.Infrastructure;
 using LoyaltySystem.Database.AppDbContextModels;
 using Microsoft.EntityFrameworkCore;
 
-namespace LoyaltySystem.Api.Features.Admin;
+namespace LoyaltySystem.Api.Features.Redemptions;
 
-public partial class AdminService
+public partial class RedemptionService
 {
     public async Task<PagedResult<AdminRedemptionDto>> GetRedemptionHistoryAsync(RedemptionSearchFilterDto filter)
     {
-        var query = _dbContext.LoyaltyRedemptions
+        var query = dbContext.LoyaltyRedemptions
             .Include(r => r.Account)
             .Include(r => r.Reward)
             .AsQueryable();
@@ -41,7 +42,7 @@ public partial class AdminService
             .OrderByDescending(r => r.RedeemedAt)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .Select(RedemptionProjection(_dbContext.Database.IsMySql()))
+            .Select(RedemptionProjection(dbContext.Database.IsMySql()))
             .ToListAsync();
 
         return new PagedResult<AdminRedemptionDto>

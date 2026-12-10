@@ -101,7 +101,7 @@ internal static class RewardWorkflowChecks
 
         await using (var db = context())
         {
-            var admin = new AdminService(db, NullLogger<AdminService>.Instance);
+            var admin = new RedemptionService(db, NullLogger<RedemptionService>.Instance);
             var pending = await admin.GetPendingRedemptionsPagedAsync(new PendingRedemptionSearchFilterDto
             {
                 SystemId = systemId
