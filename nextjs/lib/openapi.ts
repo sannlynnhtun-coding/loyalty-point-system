@@ -66,7 +66,7 @@ const unauthorized = {
   content: { "text/plain": { schema: { type: "string" } } },
 };
 const error = z.object({ error: z.string() });
-const event = { externalUserId: customer, fullName: "Alex Rivera", eventKey: "PURCHASE", customerAmount: 750, referenceId: "order-123" };
+const event = { externalUserId: customer, fullName: "Alex Rivera", mobile: "09912345678", email: "alex@example.com", eventKey: "PURCHASE", customerAmount: 750, referenceId: "order-123" };
 const claim = { externalUserId: customer, rewardId: reward.id, referenceId: "claim-123" };
 const eventPath = "/api/v1/events/process";
 const lookupPath = "/api/v1/accounts/lookup/{externalUserId}";
@@ -123,6 +123,7 @@ export const openApiDocument = {
           "| Rule type | Configured value | Points earned |\n| --- | --- | --- |\n| Flat | 20 points | Always **20** |\n| Percentage | 10% | 750 × 10 ÷ 100 = **75** |\n| Ratio | 10 in purchase amount per point | 750 ÷ 10 = **75** |",
           "The API rounds fractional points down. For example, 755 × 10% = 75.5, which awards 75 points. The response gives the customer's total balance after the award.",
           "An event that earns points can create a customer or fill a missing name from `fullName`. If a name is already saved, the account keeps it.",
+          "Optional `mobile` and `email` are saved when a points-earning event creates a new customer. Awarding points does not update contact details on an existing customer. The balance lookup response does not include contact details.",
           "Existing integrations can send `eventValue` as an alias for `customerAmount`. If both are sent, their values must match. Omitting both uses zero.",
           "Retry with the same customer, event key, and order reference to get the current balance without awarding points twice.",
         ].join("\n\n"),

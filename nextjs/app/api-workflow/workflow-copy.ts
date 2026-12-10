@@ -45,7 +45,7 @@ export const workflowCopy = {
     steps: [
       {
         title: "Award points",
-        description: "At checkout, send the customer ID, full name, purchase amount, and order reference. In this demo, PURCHASE matches a published 10% rule. The customer spends 750 and earns 75 points.",
+        description: "At checkout, send the customer ID, full name, purchase amount, and order reference. Mobile and email are optional and saved for a new customer; they do not update an existing customer's contact details. In this demo, PURCHASE matches a published 10% rule. The customer spends 750 and earns 75 points.",
         handoff: "Send the same externalUserId to look up Alex Rivera’s name and points balance.",
       },
       {
@@ -109,7 +109,7 @@ export const workflowCopy = {
     steps: [
       {
         title: "အမှတ်ပေးရန်",
-        description: "ငွေရှင်းချိန်တွင် ဖောက်သည် ID၊ အမည်အပြည့်အစုံ၊ ဝယ်ယူငွေနှင့် အော်ဒါအမှတ်စဉ်ကို ပို့ပါ။ ဤနမူနာတွင် PURCHASE သည် ထုတ်ပြန်ထားသော 10% စည်းမျဉ်းနှင့် ကိုက်ညီပါသည်။ 750 သုံးစွဲလျှင် 75 မှတ် ရပါသည်။",
+        description: "ငွေရှင်းချိန်တွင် ဖောက်သည် ID၊ အမည်အပြည့်အစုံ၊ ဝယ်ယူငွေနှင့် အော်ဒါအမှတ်စဉ်ကို ပို့ပါ။ Mobile နှင့် Email ကို လိုအပ်ပါက ပို့နိုင်ပြီး ဖောက်သည်အသစ်အတွက် သိမ်းပေးပါသည်။ ရှိပြီးသားဖောက်သည်၏ ဆက်သွယ်ရန်အချက်အလက်ကို ပြောင်းမပေးပါ။ ဤနမူနာတွင် PURCHASE သည် ထုတ်ပြန်ထားသော 10% စည်းမျဉ်းနှင့် ကိုက်ညီပါသည်။ 750 သုံးစွဲလျှင် 75 မှတ် ရပါသည်။",
         handoff: "Alex Rivera ၏ အမည်နှင့် လက်ကျန်အမှတ်ကို ကြည့်ရန် တူညီသော externalUserId ကို ပို့ပါ။",
       },
       {
