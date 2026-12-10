@@ -1,5 +1,13 @@
 # Loyalty Desk
 
+## Code organization
+
+The application is organized by its existing screen workflows. `app/` keeps route entry points and URLs; `features/` owns screen UI, feature schemas/types and feature server operations; `domain/` owns the unchanged persisted model and shared point calculations/ledger invariants; `server/` owns auth, storage, queue and HTTP dispatch; `shared/` owns layout, generic UI, browser transport and utilities.
+
+The root console still uses its existing hash URLs. Workspace navigation, request cancellation and cross-screen reset state remain coordinated in `shared/layout/workspace.tsx`; rendering and sidebar/navigation metadata are separate modules. Privileged feature operations are under `features/*/server/`. Client modules must not import server runtime, and domain modules must not import UI or infrastructure. Run `npm run check:boundaries` to check these import boundaries.
+
+The restructuring retains API paths, request/response semantics, permission names, Google Sheets serialization and queue identities. No database migration or dependency upgrade is required. See `../docs/plans/nextjs-workflow-restructure/execution.md` for implementation checkpoints and validation.
+
 Next.js serves the ReUI admin console and the loyalty API from the same deployment. The API reads and writes a private Google Sheet through a server-side service account.
 
 ## Run locally

@@ -3,7 +3,7 @@ import { claimView } from "@/features/reward-claims/server/views";
 import { report } from "@/features/daily-report/server/report";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleOverview(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, actor, id, only, response, account } = context;
     if (method === "GET" && path.join("/") === "admin/workspace/overview") {
         const has = (permission: string) => actor.permissions.includes(permission);
         return response({
@@ -17,7 +17,7 @@ export function handleOverview(context: AdminContext): Output | undefined {
     }
 }
 export function handleStats(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, id, access, response, prefix } = context;
     if (method === "GET" && path.length === 2 && prefix === "admin/stats") {
         access("admin.GetDashboardStats");
         return response(report(state, id, query, "stats"));

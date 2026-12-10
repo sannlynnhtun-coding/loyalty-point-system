@@ -3,7 +3,7 @@ import { merchantApplicationView, reviewMerchantApplication } from "@/features/m
 import { merchantStatus } from "@/domain/model";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleApplications(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, actor, access, response, saved, search, prefix } = context;
     if (prefix === "admin/merchant-applications") {
         access("systems.CreateSystem");
         if (method === "GET" && path.length === 2) {

@@ -1,6 +1,6 @@
 # Next.js workflow restructure specification
 
-Status: planning only. Date: 2026-12-11 (Asia/Rangoon).
+Status: implemented through T09; see execution.md. Date: 2026-12-11 (Asia/Rangoon).
 
 ## Objective
 

@@ -1,5 +1,5 @@
 "use client";
-import { type Actor } from "@/shared/api/client";
+import { type Actor } from "@/shared/types/actor";
 import { DataTable } from "@/shared/components/elements";
 import { type SectionActions, take, text, NewButton } from "@/shared/components/section-actions";
 

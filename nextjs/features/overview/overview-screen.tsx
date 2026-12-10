@@ -1,13 +1,14 @@
 "use client";
 
 import { Ledger } from "@/features/points-ledger/ledger";
-export { Ledger } from "@/features/points-ledger/ledger";
 
 import { ArrowRight, ArrowUpRight, Boxes, CalendarDays, Coins, Gift, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
-import type { ClaimView, Insights, LedgerView, Stats } from "@/shared/api/client";
+import type { ClaimView } from "@/features/reward-claims/types";
+import type { Insights, Stats } from "@/features/overview/types";
+import type { LedgerView } from "@/features/points-ledger/types";
 import { formatDate, formatNumber } from "@/shared/api/client";
 import { EmptyState, Status } from "@/shared/components/elements";
 

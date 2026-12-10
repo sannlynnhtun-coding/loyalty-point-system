@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "check:boundaries": "node scripts/check-boundaries.cjs",
     "test": "tsx --test tests/*.test.ts",
     "sheets:init": "tsx scripts/init-sheets.ts",
     "sheets:import": "tsx scripts/import-sheets.ts",

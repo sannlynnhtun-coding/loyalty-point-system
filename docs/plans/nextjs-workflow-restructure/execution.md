@@ -52,3 +52,20 @@ T07 validation: typecheck, all 15 tests, production build and git diff --check p
 Storage/auth/queue/demo moved intact to server modules, HTTP route reduced to unchanged config/exports delegating to handler. Admin context/tenant enforcement remains centralized; all 16 route branches extracted verbatim in original order into feature handlers. View mappers and canonical schemas no longer require mixed runtime modules. Queue keys/identities, callbacks, adapter singleton and transaction boundaries retained.
 
 T08 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.
+
+## T09 — Final workspace coordination and canonical imports
+
+Workspace now lives in shared/layout, with separate navigation metadata, sidebar and feature content renderer. Cross-screen state, reset triggers and effect ordering deliberately remain in the controller. Feature view types separated from HTTP transport; obsolete components/sections and lib compatibility modules removed. Existing test discovery remains flat. Final browser and dependency/preservation checks follow.
+
+### Final verification evidence
+
+- Browser: all 12 current hashes navigate to their expected screens using synthetic intercepted API responses. Customer history retains `#customers`; search reset and browser back/forward work. API-key masking/reveal is unchanged.
+- Browser: limited-role navigation and denied hashes retain permitted-screen behavior. Mobile drawer opens/closes; formula preview stacks at 390px and sits on the right at 768/1440px with no horizontal dialog overflow.
+- Browser: rule input changes show the live formula/result/example; `755 * 10 / 100` rounds down to 75. Rule save sends only event key, type and value, with the selected system header.
+- Browser: EN/MM API workflow and optional mobile/email table/example, sample progression and reset work. Browser smoke checks use mocked responses, not live backend writes. Actual credential/cookie behavior is covered by source preservation and server tests rather than a production browser session.
+- HTTP/domain regression suite now has 17 passing tests, including an integrated in-memory admin setup/purchase/claim/refund/report/rotation flow and permission/tenant/method rejection without mutation.
+- `npm run check:boundaries` passes for 24 client entry points and domain imports. No client graph reaches server runtime, Node crypto, Google auth or Upstash clients.
+- Direct comparison to pre-restructure source confirms persisted model bytes, auth/storage/queue runtime declarations and all 16 admin route branches are unchanged. URL route manifest, lockfile, SQL/.NET projects and environment configuration remain unchanged.
+- No DB/Sheets initializer, import, migration, production mutation or deployment verification was performed. Existing unrelated untracked API/export files remain outside task commits.
+
+T09 validation: typecheck, all 17 tests, production build and git diff --check passed. Route manifest unchanged.

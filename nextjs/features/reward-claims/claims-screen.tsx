@@ -1,5 +1,7 @@
 "use client";
-import { type ClaimView, type Reward, formatDate, formatNumber } from "@/shared/api/client";
+import { type ClaimView } from "@/features/reward-claims/types";
+import { type Reward } from "@/features/rewards/types";
+import { formatDate, formatNumber } from "@/shared/api/client";
 import { DataTable, Status } from "@/shared/components/elements";
 import { type SectionActions, take } from "@/shared/components/section-actions";
 

@@ -3,7 +3,7 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, Search, Store } from "lucide-react";
 import { useMemo, useRef, useState, type RefObject } from "react";
-import type { SystemView } from "@/shared/api/client";
+import type { SystemView } from "@/features/systems/types";
 
 const pageSize = 8;
 

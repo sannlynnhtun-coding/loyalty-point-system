@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { type Actor, api, message, RequestError } from "@/shared/api/client";
+import { type Actor } from "@/shared/types/actor";
+import { api, message, RequestError } from "@/shared/api/client";
 import { AccountFrame } from "@/shared/layout/account-frame";
 import { Busy } from "@/shared/components/elements";
 import { SignIn } from "./sign-in";

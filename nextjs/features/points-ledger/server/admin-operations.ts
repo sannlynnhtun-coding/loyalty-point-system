@@ -1,7 +1,7 @@
 import { byRecent, matches, page } from "@/shared/utils/query";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleLedger(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, id, access, only, response, search, account, prefix } = context;
     if (method === "GET" && prefix === "admin/ledger" && path.length === 3 && ["search", "search-paged"].includes(path[2])) {
         access(path[2] === "search" ? "admin.SearchLedger" : "admin.SearchLedgerPaged");
         const userId = query.get("userId");

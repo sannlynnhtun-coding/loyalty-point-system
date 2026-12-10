@@ -1,6 +1,7 @@
 "use client";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import { type LedgerView, formatDate, formatNumber } from "@/shared/api/client";
+import { type LedgerView } from "@/features/points-ledger/types";
+import { formatDate, formatNumber } from "@/shared/api/client";
 import { DataTable } from "@/shared/components/elements";
 export function Ledger({ rows }: { rows: LedgerView[] }) {
   return <DataTable headings={["Event", "Customer", "Date", "Points"]} empty="No transactions found." className="ledger-table">

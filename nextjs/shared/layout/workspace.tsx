@@ -1,51 +1,32 @@
 "use client";
 
-import { BalanceCheck } from "@/features/balance-check/balance-check-screen";
-import { DailyReport } from "@/features/daily-report/daily-report-screen";
+import { WorkspaceSidebar } from "@/shared/layout/workspace-sidebar";
+
+import { WorkspaceContent } from "@/shared/layout/workspace-content";
+
+import { sections, type View, keys, merchantFilters, claimFilters, validView } from "@/shared/layout/navigation";
 
 import type { Reconcile } from "@/features/balance-check/types";
 
-import type { Daily } from "@/features/daily-report/types";
-
 import { SessionBoundary } from "@/features/authentication/session-boundary";
 
-import { Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, ChevronRight, CircleHelp, Code2, Gift, LayoutDashboard, LogOut, Menu, RefreshCw, Settings2, ShieldCheck, Store, UsersRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, CircleHelp, Menu, RefreshCw } from "lucide-react";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { type Account, type Actor, type ClaimView, type LedgerView, type Page, type Reward, type RuleView, type SystemView, RequestError, api, formatNumber, message } from "@/shared/api/client";
+import { type Account } from "@/features/customers/types";
+import { type Actor } from "@/shared/types/actor";
+import { type Page } from "@/shared/api/types";
+import { type SystemView } from "@/features/systems/types";
+import { RequestError, api, formatNumber, message } from "@/shared/api/client";
 import { Button } from "@/shared/ui/button";
 
-import { Brand, ChoiceButtons, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "@/shared/components/elements";
-import { MerchantApplications, type MerchantApplicationView } from "@/features/merchant-applications/applications-screen";
-import { Ledger, Overview, OverviewLoading, type OverviewData } from "@/features/overview/overview-screen";
-import { SystemSwitcher } from "@/features/systems/system-switcher";
-import { Access, type AccessData, ApiGuide, ClaimRows, CustomerRows, NewButton, RewardRows, RuleRows, type SectionActions, SearchBox, SystemRows, customerEditor, rewardEditor, ruleEditor, systemEditor } from "./sections";
+import { ChoiceButtons, type Dialog, Notice, OperationForm, Pages } from "@/shared/components/elements";
 
-const sections = {
-  overview: { label: "Overview", description: "Track points, customers, and rewards for the selected loyalty system.", icon: LayoutDashboard,
-    permissions: ["admin.GetDashboardStats", "admin.GetDashboardInsights", "admin.GetPendingRedemptions", "admin.SearchLedgerPaged"] },
-  customers: { label: "Customers", description: "Find loyalty accounts and review customer balances.", icon: UsersRound, permissions: ["accounts.GetAccounts"] },
-  claims: { label: "Reward claims", description: "Fulfill pending requests and review claim history.", icon: Gift, permissions: ["admin.GetPendingRedemptions", "admin.GetRedemptionHistory"] },
-  rewards: { label: "Rewards", description: "Manage your reward catalog and available stock.", icon: Boxes, permissions: ["rewards.GetRewards"] },
-  rules: { label: "Point rules", description: "Manage the rules that award points for integration events.", icon: Settings2, permissions: ["admin.GetRulesPaged"] },
-  ledger: { label: "Points ledger", description: "Review and search the transaction audit trail.", icon: Activity, permissions: ["admin.SearchLedgerPaged"] },
-  reports: { label: "Daily report", description: "Review point movements for a selected date in UTC.", icon: ArrowDownUp, permissions: ["admin.GetDailyReport"] },
-  reconciliation: { label: "Balance check", description: "Compare customer balances with their point history.", icon: ShieldCheck, permissions: ["admin.CheckBalances"] },
-  systems: { label: "Systems", description: "Manage connected businesses and integration credentials.", icon: Store, permissions: ["systems.GetSystems"] },
-  merchants: { label: "Merchant applications", description: "Review requests to open a new merchant shop.", icon: ShieldCheck, permissions: ["systems.CreateSystem"] },
-  access: { label: "Team access", description: "Manage team roles and the actions each role can take.", icon: ShieldCheck, permissions: ["rbac.Manage"] },
-  integrations: { label: "API guide", description: "Connect third-party systems to the loyalty API.", icon: Code2, permissions: [] },
-} as const;
-type View = keyof typeof sections;
-const navigation: { label: string; views: View[] }[] = [
-  { label: "Operations", views: ["overview", "customers", "claims", "rewards", "rules"] },
-  { label: "Insights", views: ["ledger", "reports", "reconciliation"] },
-  { label: "Administration", views: ["systems", "merchants", "access", "integrations"] },
-];
-const keys = navigation.flatMap(group => group.views);
-const merchantFilters = [["Pending", "Pending"], ["Approved", "Approved"], ["Rejected", "Rejected"], ["all", "All"]] as const;
-const claimFilters = [["pending", "Pending claims"], ["history", "Claim history"]] as const;
-const validView = (value: string): value is View => Object.hasOwn(sections, value);
+import { customerEditor } from "@/features/customers/customers-screen";
+import { NewButton, type SectionActions, SearchBox } from "@/shared/components/section-actions";
+import { rewardEditor } from "@/features/rewards/rewards-screen";
+import { ruleEditor } from "@/features/point-rules/point-rules-screen";
+import { systemEditor } from "@/features/systems/systems-screen";
 
 function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: string) => void }) {
   const has = (permission: string) => actor.permissions.includes(permission);
@@ -243,62 +224,13 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
     view === "rules" && has("admin.CreateRule") ? ["Add rule", () => ruleEditor(actions)] as const : null);
   const label = systems.find(row => row.systemId === system)?.displayName;
 
-  function renderContent() {
-    if (view === "integrations") return <ApiGuide />;
-    if (view === "systems") return systemsLoading && !systems.length ? <LoadingRows /> : <SystemRows rows={systems} actions={actions} />;
-    if (view === "reconciliation") return <BalanceCheck scan={scan} scanPending={scanPending} has={has} actions={actions} runCheck={runCheck} />;
-    if (loading) return view === "overview" ? <OverviewLoading /> : <LoadingRows />;
-    if (!data) return null;
-    if (view === "overview") return <Overview data={data as OverviewData} go={navigate} canOpen={allowed} />;
-    if (view === "customers") return account ? <Ledger rows={data as LedgerView[]} /> : <CustomerRows rows={(data as Page<Account>).items} actions={actions} />;
-    if (view === "rewards") return <RewardRows rows={(data as Page<Reward>).items} actions={actions} />;
-    if (view === "rules") return <RuleRows rows={(data as Page<RuleView>).items} actions={actions} />;
-    if (view === "claims") return <ClaimRows rows={(data as Page<ClaimView>).items} actions={actions} />;
-    if (view === "ledger") return <Ledger rows={(data as Page<LedgerView>).items} />;
-    if (view === "merchants") return <MerchantApplications rows={(data as Page<MerchantApplicationView>).items} actions={actions} />;
-    if (view === "access") return <Access data={data as AccessData} actor={actor} actions={actions} />;
-    return <DailyReport report={data as Daily} />;
-  }
-
-  const nav = (viewKey: View) => {
-    const item = sections[viewKey];
-    return allowed(viewKey) ? <button key={viewKey} className={"nav-item " + (view === viewKey ? "selected" : "")}
-      aria-current={view === viewKey ? "page" : undefined} onClick={() => navigate(viewKey)}><item.icon size={18} />{actor.systemId && viewKey === "systems" ? "Shop settings" : item.label}</button> : null;
-  };
-
-  function sidebarContent(inDrawer: boolean) {
-    return <>
-      <div className="sidebar-top"><Brand />
-        {inDrawer && <button type="button" className="sidebar-icon" aria-label="Close menu" onClick={() => setMobile(false)}><X size={20} /></button>}
-      </div>
-      <div className="system-control">
-        {actor.systemId ? <div className="system-label">Your shop
-          <strong className="system-value"><Store size={16} aria-hidden="true" />
-            {label ?? (systemsLoading ? "Loading shop…" : "Shop unavailable")}
-          </strong>
-        </div> : <SystemSwitcher systems={systems} system={system} loading={systemsLoading}
-          portalContainer={inDrawer ? drawer : undefined}
-          onChange={value => { reset(); setSystem(value); }} />}
-      </div>
-      <nav aria-label="Loyalty workspace">
-        {navigation.map(group => group.views.some(allowed) && <div className="nav-group" key={group.label}>
-          <p>{group.label}</p>{group.views.map(nav)}
-        </div>)}
-      </nav>
-      <div className="profile"><span className="avatar" aria-hidden="true">{actor.username.slice(0, 2).toUpperCase()}</span>
-        <span><strong>{actor.username}</strong><small>{actor.role}</small></span>
-        <button type="button" className="sidebar-icon" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut size={17} /></button>
-      </div>
-    </>;
-  }
-
   return <div className="workspace">
     <a href="#main-content" className="skip-link">Skip to content</a>
-    <aside className="sidebar desktop-sidebar">{sidebarContent(false)}</aside>
+    <aside className="sidebar desktop-sidebar">{<WorkspaceSidebar inDrawer={false} actor={actor} label={label} systemsLoading={systemsLoading} systems={systems} system={system} drawer={drawer} setMobile={setMobile} reset={reset} setSystem={setSystem} allowed={allowed} view={view} navigate={navigate} signOut={signOut} />}</aside>
     <dialog ref={drawer} id="mobile-sidebar" className="sidebar mobile-drawer" aria-label="Workspace menu"
       onCancel={event => { event.preventDefault(); setMobile(false); }}
       onClick={event => { if (event.target === event.currentTarget) setMobile(false); }}>
-      {mobile && sidebarContent(true)}
+      {mobile && <WorkspaceSidebar inDrawer={true} actor={actor} label={label} systemsLoading={systemsLoading} systems={systems} system={system} drawer={drawer} setMobile={setMobile} reset={reset} setSystem={setSystem} allowed={allowed} view={view} navigate={navigate} signOut={signOut} />}
     </dialog>
     <div className="content">
       <header className="topbar">
@@ -324,7 +256,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
         {view === "overview" && !systemsLoading && canListSystems && !systems.length && !systemError && <p className="panel quiet">
           Add a loyalty system to start tracking points and rewards. {allowed("systems") && <button className="link-button" onClick={() => navigate("systems")}>Open Systems <ArrowRight size={16} /></button>}
         </p>}
-        {view === "overview" ? renderContent() : <section className="panel section-panel" aria-label={sectionLabel}>
+        {view === "overview" ? <WorkspaceContent view={view} systemsLoading={systemsLoading} systems={systems} actions={actions} scan={scan} scanPending={scanPending} has={has} runCheck={runCheck} loading={loading} data={data} navigate={navigate} allowed={allowed} account={account} actor={actor} /> : <section className="panel section-panel" aria-label={sectionLabel}>
           {["customers", "claims", "rewards", "rules", "ledger", "merchants"].includes(view) && !account && <div className="table-tools" key={view + system}>
             {view === "claims" && has("admin.GetPendingRedemptions") && has("admin.GetRedemptionHistory") &&
               <ChoiceButtons label="Claim queue" options={claimFilters} value={claimHistory ? "history" : "pending"}
@@ -339,7 +271,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
             </div>
           </div>}
           {view === "reports" && <div className="toolbar"><label>Report date <input type="date" value={date} onChange={event => { if (event.target.value) setDate(event.target.value); }} /></label></div>}
-          {renderContent()}
+          {<WorkspaceContent view={view} systemsLoading={systemsLoading} systems={systems} actions={actions} scan={scan} scanPending={scanPending} has={has} runCheck={runCheck} loading={loading} data={data} navigate={navigate} allowed={allowed} account={account} actor={actor} />}
           {paged && <div className="table-footer">
             <span>{formatNumber(paged.totalCount)} {paged.totalCount === 1 ? "record" : "records"}</span>
             <Pages page={page} total={paged.totalPages} onChange={setPage} />

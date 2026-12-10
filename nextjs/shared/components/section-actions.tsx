@@ -3,7 +3,7 @@
 import { Plus, Search } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import type { Account } from "@/shared/api/client";
+import type { Account } from "@/features/customers/types";
 import type { Dialog, Field } from "./elements";
 export type SectionActions = {
   has: (permission: string) => boolean;

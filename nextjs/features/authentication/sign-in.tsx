@@ -2,7 +2,8 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { type Actor, api, message } from "@/shared/api/client";
+import { type Actor } from "@/shared/types/actor";
+import { api, message } from "@/shared/api/client";
 import { AccountFrame, PasswordField } from "@/shared/layout/account-frame";
 import { Notice } from "@/shared/components/elements";
 import { Button } from "@/shared/ui/button";

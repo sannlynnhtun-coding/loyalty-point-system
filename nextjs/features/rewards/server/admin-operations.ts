@@ -5,7 +5,7 @@ import { matches, page } from "@/shared/utils/query";
 import { name, note, points } from "@/domain/model";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleRewards(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, id, access, only, tenant, response, saved, search, body, reward } = context;
     if (path[0] === "rewards") {
         if (method === "GET" && path.length === 1) {
             access("rewards.GetRewards");
@@ -43,7 +43,7 @@ export function handleRewards(context: AdminContext): Output | undefined {
     }
 }
 export function handleStock(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, id, access, saved, body, reward, prefix } = context;
     if (method === "POST" && prefix === "admin/rewards" && path.length === 4 && path[3] === "stock-adjustments") {
         const viewer = access("admin.AdjustRewardStock");
         const row = reward(path[2]);

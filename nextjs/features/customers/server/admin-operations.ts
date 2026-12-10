@@ -7,7 +7,7 @@ import { adjustmentInput, createAccountInput, updateAccountInput } from "@/featu
 import { name, points } from "@/domain/model";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleAccounts(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, id, access, only, tenant, response, saved, search, body, account, reward } = context;
     if (path[0] === "accounts") {
         if (method === "GET" && path.length === 1) {
             access("accounts.GetAccounts");
@@ -53,7 +53,7 @@ export function handleAccounts(context: AdminContext): Output | undefined {
     }
 }
 export function handleQuickLookup(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, id, access, only, found, response, reward } = context;
     if (method === "GET" && path.join("/") === "admin/customers/quick-lookup") {
         access("admin.QuickLookup");
         const keys = ["externalUserId", "mobile", "email"] as const;
@@ -66,7 +66,7 @@ export function handleQuickLookup(context: AdminContext): Output | undefined {
     }
 }
 export function handleAdjustment(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, id, access, only, tenant, found, saved, body } = context;
     if (method === "POST" && path.join("/") === "admin/points/adjust") {
         access("admin.AdjustPoints");
         const system = tenant();

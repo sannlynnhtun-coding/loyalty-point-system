@@ -1,5 +1,5 @@
 "use client";
-import { type SystemView } from "@/shared/api/client";
+import { type SystemView } from "@/features/systems/types";
 import { DataTable } from "@/shared/components/elements";
 import { type SectionActions, take, text } from "@/shared/components/section-actions";
 import { Clipboard, Eye, EyeOff } from "lucide-react";

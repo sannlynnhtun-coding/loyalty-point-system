@@ -1,5 +1,6 @@
 "use client";
-import { type Reward, formatNumber } from "@/shared/api/client";
+import { type Reward } from "@/features/rewards/types";
+import { formatNumber } from "@/shared/api/client";
 import { DataTable, Status } from "@/shared/components/elements";
 import { type SectionActions, take, amount, text, numeric } from "@/shared/components/section-actions";
 

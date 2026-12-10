@@ -1,6 +1,6 @@
 # Ordered implementation tasks and commit checkpoints
 
-These tasks are planned, not executed. Complete sequentially to avoid conflicting edits to workspace/dispatch. Each row is one reviewable task and one Conventional Commit followed by a normal push after checks. If a row becomes too large, split it into smaller independently verified feature commits of the same type/scope.
+T01-T09 have been implemented sequentially with individual Conventional Commits and normal pushes after checks. See [execution.md](execution.md) for validation. The task definitions and intended commit messages below record the implementation sequence.
 
 | ID | Task and completion evidence | Commit message |
 | --- | --- | --- |

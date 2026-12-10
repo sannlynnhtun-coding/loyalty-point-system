@@ -4,7 +4,7 @@ import { ruleView } from "@/features/point-rules/server/views";
 import { requireCondition } from "@/domain/errors";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleRules(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, id, access, only, tenant, response, saved, search, body, currentRule, prefix } = context;
     if (prefix === "admin/rules") {
         if (method === "GET" && (path.length === 2 || (path.length === 3 && path[2] === "paged"))) {
             access(path[2] ? "admin.GetRulesPaged" : "admin.GetRules");

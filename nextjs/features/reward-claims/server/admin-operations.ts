@@ -5,7 +5,7 @@ import { claimStatusInput } from "@/features/reward-claims/schemas";
 import { updateClaim } from "@/features/reward-claims/server/claims";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleClaims(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, id, access, only, found, response, saved, search, body, prefix } = context;
     if (prefix === "admin/redemptions") {
         if (method === "GET" && path.length === 3 && ["pending", "history"].includes(path[2])) {
             access(path[2] === "pending" ? "admin.GetPendingRedemptions" : "admin.GetRedemptionHistory");

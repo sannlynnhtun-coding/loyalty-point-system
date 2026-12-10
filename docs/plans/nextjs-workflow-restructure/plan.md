@@ -1,6 +1,6 @@
 # Next.js workflow restructure implementation plan
 
-Status: ready for incremental implementation; this change contains planning documents only.
+Status: implementation completed through T09. See [execution.md](execution.md) for checks and preserved behavior. The original planning commit contained documents only; later task commits implement this design.
 Branch at planning: `master`. Do not rename it or create a branch implicitly.
 
 ## Technical context

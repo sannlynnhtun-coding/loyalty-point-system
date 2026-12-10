@@ -6,7 +6,7 @@ import { requireCondition } from "@/domain/errors";
 import { name } from "@/domain/model";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleSystems(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, query, access, visibleSystems, found, response, saved, search, body, account } = context;
     if (path[0] === "systems") {
         if (method === "GET" && (path.length === 1 || (path.length === 2 && path[1] === "paged"))) {
             const viewer = access(path[1] ? "systems.GetSystemsPaged" : "systems.GetSystems");
@@ -39,7 +39,7 @@ export function handleSystems(context: AdminContext): Output | undefined {
     }
 }
 export function handleKeyRotation(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { method, path, access, visibleSystems, found, saved, prefix } = context;
     if (method === "POST" && prefix === "admin/systems" && path.length === 4 && path[3] === "rotate-api-key") {
         access("admin.RotateApiKey");
         const row = found(visibleSystems.find(row => row.systemId === path[2]), "System not found.");

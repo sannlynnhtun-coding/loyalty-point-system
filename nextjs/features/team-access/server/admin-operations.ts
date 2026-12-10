@@ -6,7 +6,7 @@ import { usernameTaken } from "@/features/merchant-applications/server/operation
 import { name } from "@/domain/model";
 import type { AdminContext, Output } from "@/server/api/context";
 export function handleAccess(context: AdminContext): Output | undefined {
-    const { state, token, method, path, query, requestedSystem, raw, actor, id, access, only, visibleSystems, tenant, found, response, saved, search, body, account, reward, currentRule, prefix } = context;
+    const { state, method, path, id, access, found, response, saved, body, account, prefix } = context;
     if (prefix === "admin/rbac") {
         access("rbac.Manage");
         const roles = [...state.roles, ...defaultRoles.filter(row => !state.roles.some(role => row.name === role.name))];
