@@ -2,8 +2,8 @@
 
 import { ArrowRight, Check, Clipboard, Code2, RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { workflowCopy, type Language, type WorkflowCopy } from "./workflow-copy";
-import styles from "./workflow.module.css";
+import { workflowCopy, type Language, type WorkflowCopy } from "@/features/integrations/workflow/workflow-copy";
+import styles from "@/features/integrations/workflow/workflow.module.css";
 
 export type Step = {
   method: "GET" | "POST";

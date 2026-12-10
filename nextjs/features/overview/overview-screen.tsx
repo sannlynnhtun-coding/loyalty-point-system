@@ -1,12 +1,15 @@
 "use client";
 
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Boxes, CalendarDays, Coins, Gift, UsersRound } from "lucide-react";
+import { Ledger } from "@/features/points-ledger/ledger";
+export { Ledger } from "@/features/points-ledger/ledger";
+
+import { ArrowRight, ArrowUpRight, Boxes, CalendarDays, Coins, Gift, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { ClaimView, Insights, LedgerView, Stats } from "@/shared/api/client";
 import { formatDate, formatNumber } from "@/shared/api/client";
-import { DataTable, EmptyState, Status } from "@/shared/components/elements";
+import { EmptyState, Status } from "@/shared/components/elements";
 
 export type OverviewData = { stats?: Stats; insights?: Insights; ledger?: LedgerView[]; claims?: ClaimView[] };
 type OverviewDestination = "ledger" | "claims" | "customers" | "rewards";
@@ -114,20 +117,4 @@ function PointActivity({ insights }: { insights: Insights }) {
       </div>
     </> : <EmptyState>Point activity will appear after the first transaction.</EmptyState>}
   </section>;
-}
-
-export function Ledger({ rows }: { rows: LedgerView[] }) {
-  return <DataTable headings={["Event", "Customer", "Date", "Points"]} empty="No transactions found." className="ledger-table">
-    {rows.map(row => <tr key={row.id}>
-      <td><div className="ledger-event">
-        <span className={`ledger-icon ${row.pointDelta > 0 ? "credit" : "debit"}`} aria-hidden="true">
-          {row.pointDelta > 0 ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}
-        </span><span><strong>{row.eventKey}</strong><small>{row.description}</small></span>
-      </div></td>
-      <td>{row.externalUserId || "—"}</td><td className="whitespace-nowrap">{formatDate(row.createdAt)}</td>
-      <td className={row.pointDelta > 0 ? "positive" : row.pointDelta < 0 ? "negative" : undefined}>
-        {row.pointDelta > 0 ? "+" : ""}{formatNumber(row.pointDelta)}
-      </td>
-    </tr>)}
-  </DataTable>;
 }

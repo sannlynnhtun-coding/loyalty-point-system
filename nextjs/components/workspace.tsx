@@ -1,5 +1,12 @@
 "use client";
 
+import { BalanceCheck } from "@/features/balance-check/balance-check-screen";
+import { DailyReport } from "@/features/daily-report/daily-report-screen";
+
+import type { Reconcile } from "@/features/balance-check/types";
+
+import type { Daily } from "@/features/daily-report/types";
+
 import { SessionBoundary } from "@/features/authentication/session-boundary";
 
 import { Activity, ArrowDownUp, ArrowLeft, ArrowRight, Boxes, ChevronRight, CircleHelp, Code2, Gift, LayoutDashboard, LogOut, Menu, RefreshCw, Settings2, ShieldCheck, Store, UsersRound, X } from "lucide-react";
@@ -8,10 +15,10 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type Account, type Actor, type ClaimView, type LedgerView, type Page, type Reward, type RuleView, type SystemView, RequestError, api, formatNumber, message } from "@/shared/api/client";
 import { Button } from "@/shared/ui/button";
 
-import { Brand, ChoiceButtons, DataTable, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "@/shared/components/elements";
+import { Brand, ChoiceButtons, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "@/shared/components/elements";
 import { MerchantApplications, type MerchantApplicationView } from "@/features/merchant-applications/applications-screen";
-import { Ledger, Overview, OverviewLoading, type OverviewData } from "./overview";
-import { SystemSwitcher } from "./system-switcher";
+import { Ledger, Overview, OverviewLoading, type OverviewData } from "@/features/overview/overview-screen";
+import { SystemSwitcher } from "@/features/systems/system-switcher";
 import { Access, type AccessData, ApiGuide, ClaimRows, CustomerRows, NewButton, RewardRows, RuleRows, type SectionActions, SearchBox, SystemRows, customerEditor, rewardEditor, ruleEditor, systemEditor } from "./sections";
 
 const sections = {
@@ -38,8 +45,6 @@ const navigation: { label: string; views: View[] }[] = [
 const keys = navigation.flatMap(group => group.views);
 const merchantFilters = [["Pending", "Pending"], ["Approved", "Approved"], ["Rejected", "Rejected"], ["all", "All"]] as const;
 const claimFilters = [["pending", "Pending claims"], ["history", "Claim history"]] as const;
-type Daily = { issuedPoints: number; redeemedPoints: number; pendingClaims: number; lowStockRewards: number };
-type Reconcile = { mismatchCount: number; mismatches: { accountId: string; externalUserId: string; currentBalance: number; expectedBalance: number }[] };
 const validView = (value: string): value is View => Object.hasOwn(sections, value);
 
 function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: string) => void }) {
@@ -241,17 +246,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
   function renderContent() {
     if (view === "integrations") return <ApiGuide />;
     if (view === "systems") return systemsLoading && !systems.length ? <LoadingRows /> : <SystemRows rows={systems} actions={actions} />;
-    if (view === "reconciliation") return <>
-      <div className="actions start"><button className="button primary" onClick={() => void runCheck()} disabled={scanPending}>
-        {scanPending ? "Checking…" : "Check balances"}</button>
-        {!!scan?.mismatchCount && has("admin.RepairBalances") && <button className="button" onClick={() => actions.edit({
-          title: "Repair balances?", description: "Set mismatched balances to the current ledger totals.",
-          label: "Repair balances", action: () => runCheck(true),
-        })}>Repair balances</button>}</div>
-      {scan && <DataTable headings={["Customer", "Stored balance", "Ledger balance"]} empty="All checked balances match their ledger.">
-        {scan.mismatches.map(row => <tr key={row.accountId}><td>{row.externalUserId}</td><td>{row.currentBalance}</td><td>{row.expectedBalance}</td></tr>)}
-      </DataTable>}
-    </>;
+    if (view === "reconciliation") return <BalanceCheck scan={scan} scanPending={scanPending} has={has} actions={actions} runCheck={runCheck} />;
     if (loading) return view === "overview" ? <OverviewLoading /> : <LoadingRows />;
     if (!data) return null;
     if (view === "overview") return <Overview data={data as OverviewData} go={navigate} canOpen={allowed} />;
@@ -262,11 +257,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
     if (view === "ledger") return <Ledger rows={(data as Page<LedgerView>).items} />;
     if (view === "merchants") return <MerchantApplications rows={(data as Page<MerchantApplicationView>).items} actions={actions} />;
     if (view === "access") return <Access data={data as AccessData} actor={actor} actions={actions} />;
-    const report = data as Daily;
-    return <DataTable headings={["Metric", "Total"]}>{([
-      ["Points issued", report.issuedPoints], ["Points redeemed", report.redeemedPoints],
-      ["Current pending claims", report.pendingClaims], ["Current low-stock rewards", report.lowStockRewards],
-    ] as const).map(([name, value]) => <tr key={name}><td><strong>{name}</strong></td><td>{formatNumber(value)}</td></tr>)}</DataTable>;
+    return <DailyReport report={data as Daily} />;
   }
 
   const nav = (viewKey: View) => {

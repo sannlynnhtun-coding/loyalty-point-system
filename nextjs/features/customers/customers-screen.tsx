@@ -3,7 +3,7 @@ import { type Account, type LedgerView, formatNumber } from "@/shared/api/client
 import { DataTable } from "@/shared/components/elements";
 import { type SectionActions, take, amount, text, numeric } from "@/shared/components/section-actions";
 
-import { Ledger } from "@/components/overview";
+import { Ledger } from "@/features/overview/overview-screen";
 export function CustomerRows({ rows, actions }: { rows: Account[]; actions: SectionActions }) {
   return <DataTable headings={["Customer", "Contact", "Tier", "Balance", "Actions"]}>
     {rows.map(row => <tr key={row.id}>

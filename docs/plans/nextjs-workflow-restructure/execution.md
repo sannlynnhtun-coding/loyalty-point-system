@@ -40,3 +40,9 @@ T05 validation: typecheck, all 15 tests, production build and git diff --check p
 Separated catalog/stock UI and reward claim UI, request schemas and claim mutation use cases. Deterministic legacy-compatible claim IDs, credit consumption and original cost/stock restoration are copied without algorithm changes.
 
 T06 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.
+
+## T07 — Inspection, administration and integration screens
+
+Overview and reusable ledger, systems/switcher, team access, API guide/workflow/copy/styles, daily report and balance-check views extracted by feature. Existing route files/EN-MM language query and all render/action payloads retained.
+
+T07 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.

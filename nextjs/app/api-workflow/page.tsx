@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { apiOrigin, openApiDocument } from "@/lib/openapi";
-import { Workflow, type Step } from "./workflow";
+import { apiOrigin, openApiDocument } from "@/features/integrations/openapi";
+import { Workflow, type Step } from "@/features/integrations/workflow/workflow";
 
 export const metadata: Metadata = {
   title: "Integration workflow | LoyaltyDesk API",
