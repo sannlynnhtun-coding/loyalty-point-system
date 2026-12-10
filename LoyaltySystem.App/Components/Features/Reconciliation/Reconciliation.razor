@@ -2,7 +2,7 @@
 @page "/reconciliation"
 @attribute [Authorize(Policy = "admin.CheckBalances")]
 @using LoyaltySystem.App.Services
-@inject LoyaltyApiClient ApiClient
+@inject ReconciliationApiClient ReconciliationApi
 @inject SystemStateService SystemState
 @implements IDisposable
 
@@ -334,8 +334,8 @@
         try
         {
             results = autoRepair
-                ? await ApiClient.RepairBalancesAsync(SystemState.SelectedSystemId)
-                : await ApiClient.CheckBalancesAsync(SystemState.SelectedSystemId);
+                ? await ReconciliationApi.RepairBalancesAsync(SystemState.SelectedSystemId)
+                : await ReconciliationApi.CheckBalancesAsync(SystemState.SelectedSystemId);
         }
         catch (Exception ex)
         {

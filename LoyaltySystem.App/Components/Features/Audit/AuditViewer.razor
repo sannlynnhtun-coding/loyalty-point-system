@@ -2,7 +2,8 @@
 @page "/audit"
 @attribute [Authorize(Policy = "admin.SearchLedger")]
 @using LoyaltySystem.App.Services
-@inject LoyaltyApiClient ApiClient
+@inject AccountsApiClient AccountsApi
+@inject LedgerApiClient LedgerApi
 @inject SystemStateService SystemState
 @implements IDisposable
 
@@ -177,7 +178,7 @@
                 var filter = new AccountSearchFilterDto { SearchTerm = SearchUserId, PageSize = 5 };
                 if (!string.IsNullOrEmpty(SystemState.SelectedSystemId))
                     filter.SystemId = SystemState.SelectedSystemId;
-                var result = await ApiClient.GetAccountsAsync(filter);
+                var result = await AccountsApi.GetAccountsAsync(filter);
                 _userSearchResults = result?.Items.ToList() ?? new();
             }
             catch { }
@@ -219,7 +220,7 @@
         {
             ledgerFilter.UserId = SearchUserId;
             ledgerFilter.SystemId = SystemState.SelectedSystemId;
-            pagedResult = await ApiClient.SearchLedgerPagedAsync(ledgerFilter);
+            pagedResult = await LedgerApi.SearchLedgerPagedAsync(ledgerFilter);
         }
         catch
         {

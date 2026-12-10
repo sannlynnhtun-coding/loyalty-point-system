@@ -2,7 +2,8 @@
 @page "/systems"
 @attribute [Authorize(Policy = "systems.GetSystemsPaged")]
 @using LoyaltySystem.App.Services
-@inject LoyaltyApiClient ApiClient
+@inject AuthenticationApiClient AuthenticationApi
+@inject SystemsApiClient SystemsApi
 @inject SystemStateService SystemState
 @inject IJSRuntime JSRuntime
 @inject AuthenticationStateProvider AuthenticationStateProvider
@@ -346,7 +347,7 @@
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var role = authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-        canRotateApiKey = (await ApiClient.GetAdminMeAsync())?.Permissions.Contains("admin.RotateApiKey") == true;
+        canRotateApiKey = (await AuthenticationApi.GetAdminMeAsync())?.Permissions.Contains("admin.RotateApiKey") == true;
         await LoadSystems();
     }
 
@@ -356,7 +357,7 @@
         _pageErrorMessage = "";
         try
         {
-            var result = await ApiClient.GetSystemsPagedAsync(_filter);
+            var result = await SystemsApi.GetSystemsPagedAsync(_filter);
             if (result != null)
             {
                 _pagedResult = result;
@@ -427,7 +428,7 @@
 
         try
         {
-            var success = await ApiClient.DeleteSystemAsync(_systemToDelete.SystemId);
+            var success = await SystemsApi.DeleteSystemAsync(_systemToDelete.SystemId);
             if (success)
             {
                 _isDeleteModalOpen = false;
@@ -472,7 +473,7 @@
 
         try
         {
-            var success = await ApiClient.UpdateSystemAsync(_systemToEdit.SystemId, _editSystemRequest);
+            var success = await SystemsApi.UpdateSystemAsync(_systemToEdit.SystemId, _editSystemRequest);
             if (success)
             {
                 await LoadSystems();
@@ -507,7 +508,7 @@
 
         try
         {
-            var result = await ApiClient.CreateSystemAsync(_newSystemRequest);
+            var result = await SystemsApi.CreateSystemAsync(_newSystemRequest);
             if (result != null)
             {
                 var createdSystemId = string.IsNullOrWhiteSpace(result.SystemId)
@@ -597,7 +598,7 @@
 
         try
         {
-            var result = await ApiClient.RotateSystemApiKeyAsync(systemId);
+            var result = await SystemsApi.RotateSystemApiKeyAsync(systemId);
             if (result == null)
             {
                 _resultMessage = "System not found.";

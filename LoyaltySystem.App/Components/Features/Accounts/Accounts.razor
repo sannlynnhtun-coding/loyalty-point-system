@@ -3,7 +3,8 @@
 @attribute [Authorize(Policy = "accounts.GetAccounts")]
 @using LoyaltySystem.App.Services
 @using LoyaltySystem.App.Components.Layout
-@inject LoyaltyApiClient ApiClient
+@inject AccountsApiClient AccountsApi
+@inject AuthenticationApiClient AuthenticationApi
 @inject SystemStateService SystemState
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @implements IDisposable
@@ -425,7 +426,7 @@
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var role = authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-        canAdjustPoints = (await ApiClient.GetAdminMeAsync())?.Permissions.Contains("admin.AdjustPoints") == true;
+        canAdjustPoints = (await AuthenticationApi.GetAdminMeAsync())?.Permissions.Contains("admin.AdjustPoints") == true;
         SystemState.OnChange += OnSystemStateChanged;
         currentSystemId = SystemState.SelectedSystemId;
         filter.SystemId = currentSystemId;
@@ -455,7 +456,7 @@
         
         try
         {
-            pagedResult = await ApiClient.GetAccountsAsync(filter);
+            pagedResult = await AccountsApi.GetAccountsAsync(filter);
         }
         catch (Exception)
         {
@@ -506,7 +507,7 @@
         isQuickLookupLoading = true;
         try
         {
-            quickLookup = await ApiClient.QuickLookupAsync(quickLookupQuery, systemId ?? currentSystemId);
+            quickLookup = await AccountsApi.QuickLookupAsync(quickLookupQuery, systemId ?? currentSystemId);
             if (quickLookup is null)
             {
                 quickLookupMessage = "Customer not found.";
@@ -543,7 +544,7 @@
 
         try
         {
-            await ApiClient.AdjustPointsAsync(new PointAdjustmentRequest
+            await AccountsApi.AdjustPointsAsync(new PointAdjustmentRequest
             {
                 ExternalUserId = quickLookup.ExternalUserId,
                 SystemId = quickLookup.SystemId,
@@ -632,7 +633,7 @@
                 Mobile = modalAccount.Mobile,
                 Email = modalAccount.Email
             };
-            var success = await ApiClient.UpdateAccountAsync(modalAccount.Id, currentSystemId ?? string.Empty, updateDto);
+            var success = await AccountsApi.UpdateAccountAsync(modalAccount.Id, currentSystemId ?? string.Empty, updateDto);
             resultMessage = success ? "Customer saved successfully." : "Failed to save customer.";
             isResultError = !success;
         }
@@ -647,7 +648,7 @@
                 Mobile = modalAccount.Mobile,
                 Email = modalAccount.Email
             };
-            var created = await ApiClient.CreateAccountAsync(createDto);
+            var created = await AccountsApi.CreateAccountAsync(createDto);
             resultMessage = created != null ? "Customer added successfully." : "Failed to add customer.";
             isResultError = created == null;
         }
@@ -689,7 +690,7 @@
         try
         {
             var isLastItemOnPage = pagedResult?.Items.Count() == 1;
-            await ApiClient.DeleteAccountAsync(_accountToDelete.Id, currentSystemId ?? string.Empty);
+            await AccountsApi.DeleteAccountAsync(_accountToDelete.Id, currentSystemId ?? string.Empty);
 
             isDeleteModalOpen = false;
             _accountToDelete = null;

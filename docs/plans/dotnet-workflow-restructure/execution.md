@@ -75,3 +75,10 @@ RbacController now maps HTTP results from IRbacService; database work/helpers li
 N09: all 20 MySQL and 17 Turso checks passed after RBAC extraction; concurrent grant replacement, assignment and mixed requests retain exactly one active manager.
 
 N09 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N10 — Feature API clients
+
+Created 11 feature clients over one request-time HTTP transport; moved all 45 existing App DTO classes to feature Contracts without namespace/property changes. Migrated pages/layout/auth endpoints/cookie validation/permission handler to feature clients. Base address remains configured once; session/headers/errors remain shared and no user token is cached. Aggregate client is now unused and will be removed in N11.
+
+N10 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.

@@ -2,7 +2,10 @@
 @page "/sandbox"
 @attribute [Authorize(Policy = "sandbox.Use")]
 @using LoyaltySystem.App.Services
-@inject LoyaltyApiClient ApiClient
+@inject AccountsApiClient AccountsApi
+@inject IntegrationsApiClient IntegrationsApi
+@inject RewardsApiClient RewardsApi
+@inject SystemsApiClient SystemsApi
 
 <PageTitle>Developer Sandbox</PageTitle>
 
@@ -218,7 +221,7 @@
     {
         try
         {
-            _systems = await ApiClient.GetSystemsAsync();
+            _systems = await SystemsApi.GetSystemsAsync();
             if (_systems != null && _systems.Any())
             {
                 _systemId = _systems.First().SystemId;
@@ -237,7 +240,7 @@
             try
             {
                 var filter = new AccountSearchFilterDto { SystemId = _systemId, SearchTerm = _userId, PageSize = 5 };
-                var result = await ApiClient.GetAccountsAsync(filter);
+                var result = await AccountsApi.GetAccountsAsync(filter);
                 _searchResults = result?.Items?.ToList() ?? new();
             }
             catch { }
@@ -280,7 +283,7 @@
                 throw new InvalidOperationException("The selected system does not have an API key.");
             }
 
-            _account = await ApiClient.GetAccountAsync(_systemId, ActiveApiKey, _userId);
+            _account = await AccountsApi.GetAccountAsync(_systemId, ActiveApiKey, _userId);
             if (_account == null)
             {
                 _lookupMessage = "Account not found for this System/User combination. (It will be auto-created on the first event).";
@@ -290,7 +293,7 @@
                 _lookupMessage = $"Account mapped! ID: {_account.AccountId}";
             }
             
-            _rewards = await ApiClient.GetActiveRewardsAsync(_systemId, ActiveApiKey);
+            _rewards = await RewardsApi.GetActiveRewardsAsync(_systemId, ActiveApiKey);
         }
         catch (Exception ex)
         {
@@ -314,7 +317,7 @@
         {
             _eventRequest.ExternalUserId = _userId;
             if (string.IsNullOrWhiteSpace(ActiveApiKey)) throw new InvalidOperationException("The selected system does not have an API key.");
-            var newBalance = await ApiClient.ProcessEventAsync(_systemId, ActiveApiKey, _eventRequest);
+            var newBalance = await IntegrationsApi.ProcessEventAsync(_systemId, ActiveApiKey, _eventRequest);
             
             _eventSuccess = true;
             _eventMessage = $"Successfully processed! New balance: {newBalance} pts";
@@ -348,7 +351,7 @@
             };
             
             if (string.IsNullOrWhiteSpace(ActiveApiKey)) throw new InvalidOperationException("The selected system does not have an API key.");
-            _claimSuccess = await ApiClient.ClaimRewardAsync(_systemId, ActiveApiKey, req);
+            _claimSuccess = await IntegrationsApi.ClaimRewardAsync(_systemId, ActiveApiKey, req);
             
             if (_claimSuccess)
             {

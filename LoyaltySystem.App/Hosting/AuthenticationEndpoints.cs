@@ -8,7 +8,7 @@ public static class AuthenticationEndpoints
 {
  public static void MapAccountEndpoints(this WebApplication app)
  {
-app.MapPost("/auth/login", async (HttpContext httpContext, LoyaltySystem.App.Services.LoyaltyApiClient apiClient) =>
+app.MapPost("/auth/login", async (HttpContext httpContext, LoyaltySystem.App.Services.AuthenticationApiClient apiClient) =>
 {
     var form = await httpContext.Request.ReadFormAsync();
     var username = form["username"].ToString();

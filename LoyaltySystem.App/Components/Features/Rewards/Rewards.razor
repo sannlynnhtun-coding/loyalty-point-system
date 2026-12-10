@@ -3,7 +3,8 @@
 @attribute [Authorize(Policy = "rewards.GetRewards")]
 @using LoyaltySystem.App.Services
 @using LoyaltySystem.App.Components.Layout
-@inject LoyaltyApiClient ApiClient
+@inject AuthenticationApiClient AuthenticationApi
+@inject RewardsApiClient RewardsApi
 @inject SystemStateService SystemState
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @implements IDisposable
@@ -378,7 +379,7 @@
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var role = authState.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-        canManageRewards = (await ApiClient.GetAdminMeAsync())?.Permissions.Contains("rewards.CreateReward") == true;
+        canManageRewards = (await AuthenticationApi.GetAdminMeAsync())?.Permissions.Contains("rewards.CreateReward") == true;
 
         SystemState.OnChange += OnSystemStateChanged;
         currentSystemId = SystemState.SelectedSystemId;
@@ -415,7 +416,7 @@
 
         try
         {
-            pagedResult = await ApiClient.GetRewardsAsync(filter) ?? new PagedResult<RewardDto>
+            pagedResult = await RewardsApi.GetRewardsAsync(filter) ?? new PagedResult<RewardDto>
             {
                 Items = Array.Empty<RewardDto>(),
                 TotalCount = 0,
@@ -595,7 +596,7 @@
 
             if (isEditing)
             {
-                await ApiClient.UpdateRewardAsync(modalReward.Id, currentSystemId ?? string.Empty, new UpdateRewardDto
+                await RewardsApi.UpdateRewardAsync(modalReward.Id, currentSystemId ?? string.Empty, new UpdateRewardDto
                 {
                     Name = trimmedName,
                     Description = trimmedDescription,
@@ -607,7 +608,7 @@
             }
             else
             {
-                await ApiClient.CreateRewardAsync(currentSystemId ?? string.Empty, new CreateRewardDto
+                await RewardsApi.CreateRewardAsync(currentSystemId ?? string.Empty, new CreateRewardDto
                 {
                     Name = trimmedName,
                     Description = trimmedDescription,
@@ -648,7 +649,7 @@
             var deletedRewardName = rewardToDelete.Name;
             var isLastItemOnPage = pagedResult?.Items.Count() == 1;
 
-            await ApiClient.DeleteRewardAsync(rewardToDelete.Id, currentSystemId ?? string.Empty);
+            await RewardsApi.DeleteRewardAsync(rewardToDelete.Id, currentSystemId ?? string.Empty);
             isDeleteModalOpen = false;
             rewardToDelete = null;
             deleteModalMessage = null;
@@ -698,7 +699,7 @@
 
         try
         {
-            await ApiClient.AdjustRewardStockAsync(rewardToRestock.Id, new RewardStockAdjustmentRequest
+            await RewardsApi.AdjustRewardStockAsync(rewardToRestock.Id, new RewardStockAdjustmentRequest
             {
                 Quantity = restockQuantity,
                 Reason = restockReason

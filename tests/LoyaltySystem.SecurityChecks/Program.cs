@@ -52,6 +52,8 @@ foreach (var permission in type.GetCustomAttributes<RequirePermissionAttribute>(
     Check(migration.Contains($"'{name}'"), $"Catalog includes {name}");
 }
 await BlazorSessionChecks.Run(Check);
+await FeatureClientChecks.Run(Check);
+ServiceRegistrationChecks.Run(Config(), new TestEnvironment(), Check);
 WorkflowCompatibilityChecks.Run(root, args.Contains("--capture-contracts"), Check);
 Console.WriteLine($"{checks} security checks passed.");
 

@@ -4,7 +4,8 @@
 @using LoyaltySystem.App.Services
 @using System.Globalization
 @using System.Text
-@inject LoyaltyApiClient ApiClient
+@inject DashboardApiClient DashboardApi
+@inject RewardsApiClient RewardsApi
 @inject SystemStateService SystemState
 @implements IDisposable
 
@@ -352,8 +353,8 @@
     {
         try
         {
-            var stats = await ApiClient.GetDashboardStatsAsync(SystemState.SelectedSystemId);
-            var insights = await ApiClient.GetDashboardInsightsAsync(selectedRangeDays, SystemState.SelectedSystemId);
+            var stats = await DashboardApi.GetDashboardStatsAsync(SystemState.SelectedSystemId);
+            var insights = await DashboardApi.GetDashboardInsightsAsync(selectedRangeDays, SystemState.SelectedSystemId);
             if (stats != null)
             {
                 SystemsCount = stats.SystemsCount;
@@ -374,7 +375,7 @@
                 TopRewards = insights.TopRewards ?? new List<DashboardTopItemDto>();
             }
 
-            var rewards = await ApiClient.GetRewardsAsync(new RewardSearchFilterDto
+            var rewards = await RewardsApi.GetRewardsAsync(new RewardSearchFilterDto
             {
                 Page = 1,
                 PageSize = 500,

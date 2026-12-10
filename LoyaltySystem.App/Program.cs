@@ -59,7 +59,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.Events.OnValidatePrincipal = async context =>
         {
-            var api = context.HttpContext.RequestServices.GetRequiredService<LoyaltySystem.App.Services.LoyaltyApiClient>();
+            var api = context.HttpContext.RequestServices.GetRequiredService<LoyaltySystem.App.Services.AuthenticationApiClient>();
             var token = context.Principal?.FindFirst("admin_token")?.Value;
             var session = await api.GetAdminMeAsync(token);
 
@@ -131,12 +131,23 @@ builder.Services.AddAuthorization(options => {
 });
 
 // Register the typed API Client
-builder.Services.AddHttpClient<LoyaltySystem.App.Services.LoyaltyApiClient>(client => 
+builder.Services.AddHttpClient<LoyaltySystem.App.Infrastructure.Http.LoyaltyApiTransport>(client =>
 {
     var apiBaseAddress = builder.Configuration["ApiBaseAddress"] ?? "https://localhost:7176/";
     client.BaseAddress = demoApiAddress ?? new Uri(apiBaseAddress);
 });
 
+builder.Services.AddScoped<LoyaltySystem.App.Services.AuthenticationApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.DashboardApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.PointRulesApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.RewardClaimsApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.LedgerApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.ReconciliationApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.AccountsApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.RewardsApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.SystemsApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.ReportsApiClient>();
+builder.Services.AddScoped<LoyaltySystem.App.Services.IntegrationsApiClient>();
 builder.Services.AddScoped<LoyaltySystem.App.Services.SystemStateService>();
 
 var app = builder.Build();

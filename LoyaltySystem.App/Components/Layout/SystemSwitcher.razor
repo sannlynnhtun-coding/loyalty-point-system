@@ -1,5 +1,5 @@
 @using LoyaltySystem.App.Services
-@inject LoyaltyApiClient ApiClient
+@inject SystemsApiClient SystemsApi
 @inject SystemStateService SystemState
 @inject NavigationManager NavManager
 @implements IAsyncDisposable
@@ -112,7 +112,7 @@
     {
         try
         {
-            systems = (await ApiClient.GetSystemsAsync())
+            systems = (await SystemsApi.GetSystemsAsync())
                 .OrderBy(system => system.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(system => system.SystemId, StringComparer.OrdinalIgnoreCase)
                 .ToList();

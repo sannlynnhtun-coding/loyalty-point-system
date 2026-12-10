@@ -2,7 +2,8 @@
 @page "/rules"
 @attribute [Authorize(Policy = "admin.GetRules")]
 @using LoyaltySystem.App.Services
-@inject LoyaltyApiClient ApiClient
+@inject AuthenticationApiClient AuthenticationApi
+@inject PointRulesApiClient PointRulesApi
 @inject SystemStateService SystemState
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @implements IDisposable
@@ -376,7 +377,7 @@
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
         var role = user.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
-        canManageRules = (await ApiClient.GetAdminMeAsync())?.Permissions.Contains("admin.CreateRule") == true;
+        canManageRules = (await AuthenticationApi.GetAdminMeAsync())?.Permissions.Contains("admin.CreateRule") == true;
 
         SystemState.OnChange += OnSystemStateChanged;
         ResetRuleForm();
@@ -430,7 +431,7 @@
         try
         {
             _filter.SystemId = SystemState.SelectedSystemId;
-            _pagedResult = await ApiClient.GetRulesPagedAsync(_filter) ?? new PagedResult<AdminRuleDto>
+            _pagedResult = await PointRulesApi.GetRulesPagedAsync(_filter) ?? new PagedResult<AdminRuleDto>
             {
                 Items = Array.Empty<AdminRuleDto>(),
                 TotalCount = 0,
@@ -515,7 +516,7 @@
 
             if (_isEditingRule)
             {
-                await ApiClient.UpdateRuleAsync(_ruleForm.Id, new UpdateRuleDto
+                await PointRulesApi.UpdateRuleAsync(_ruleForm.Id, new UpdateRuleDto
                 {
                     SystemId = trimmedSystemId,
                     EventKey = trimmedEventKey,
@@ -528,7 +529,7 @@
             }
             else
             {
-                await ApiClient.CreateRuleAsync(new AdminRuleDto
+                await PointRulesApi.CreateRuleAsync(new AdminRuleDto
                 {
                     SystemId = trimmedSystemId,
                     EventKey = trimmedEventKey,
@@ -586,7 +587,7 @@
 
         try
         {
-            await ApiClient.DeleteRuleAsync(_ruleToDelete.Id, _ruleToDelete.SystemId);
+            await PointRulesApi.DeleteRuleAsync(_ruleToDelete.Id, _ruleToDelete.SystemId);
             if ((_pagedResult?.Items.Count() ?? 0) == 1 && _filter.Page > 1)
             {
                 _filter.Page--;
@@ -689,7 +690,7 @@
     {
         try
         {
-            await ApiClient.PublishRuleAsync(rule.Id, rule.SystemId);
+            await PointRulesApi.PublishRuleAsync(rule.Id, rule.SystemId);
             _resultMessage = $"Rule \"{rule.EventKey}\" published successfully.";
             _isResultError = false;
             await ReloadRules();

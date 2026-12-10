@@ -2,7 +2,7 @@
 @page "/accounts/{AccountId:guid}/history"
 @attribute [Authorize(Policy = "accounts.GetAccountHistory")]
 @using LoyaltySystem.App.Services
-@inject LoyaltyApiClient ApiClient
+@inject AccountsApiClient AccountsApi
 @inject SystemStateService SystemState
 
 <PageTitle>Point History</PageTitle>
@@ -145,8 +145,8 @@
                 return;
             }
 
-            account = await ApiClient.GetAccountByIdAsync(AccountId, systemId);
-            historyItems = await ApiClient.GetAccountHistoryAsync(AccountId, systemId);
+            account = await AccountsApi.GetAccountByIdAsync(AccountId, systemId);
+            historyItems = await AccountsApi.GetAccountHistoryAsync(AccountId, systemId);
         }
         catch (Exception ex)
         {

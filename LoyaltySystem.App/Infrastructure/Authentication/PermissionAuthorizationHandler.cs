@@ -7,7 +7,7 @@ public sealed record PermissionRequirement(string Permission) : IAuthorizationRe
 
 public sealed record RequestAdminSession(string Token, AdminMeResponse Session);
 
-public sealed class PermissionAuthorizationHandler(LoyaltyApiClient api) : AuthorizationHandler<PermissionRequirement>
+public sealed class PermissionAuthorizationHandler(AuthenticationApiClient api) : AuthorizationHandler<PermissionRequirement>
 {
     protected override async Task HandleRequirementAsync(
         AuthorizationHandlerContext context,

@@ -33,7 +33,7 @@ internal static class BlazorSessionChecks
             HttpContext = request
         };
 
-        var api = new LoyaltyApiClient(http, accessor);
+        var api = new AuthenticationApiClient(new LoyaltySystem.App.Infrastructure.Http.LoyaltyApiTransport(http, accessor));
         var handler = new PermissionAuthorizationHandler(api);
         var requirement = new PermissionRequirement(permission);
 
