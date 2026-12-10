@@ -1,3 +1,7 @@
+import { createAccount, findAccount } from "@/features/customers/server/accounts";
+import { postLedger, validTotal } from "@/domain/points/ledger";
+export { createAccount, findAccount, adjustPoints } from "@/features/customers/server/accounts";
+export { createAccountInput, updateAccountInput, adjustmentInput } from "@/features/customers/schemas";
 import { createHash, randomUUID } from "node:crypto";
 import { calculatePoints } from "@/domain/points/calculation";
 import { z } from "zod";
@@ -21,63 +25,6 @@ export const claimInput = z.object({
   externalUserId: name, rewardId: z.guid(), notes: note.nullish(),
   referenceId: z.string().trim().min(1).max(100).nullish(),
 });
-
-const accountInput = z.object({
-  externalUserId: name, fullName: name.nullish(), mobile: z.string().max(40).nullish(),
-  email: z.string().max(254).nullish(), tier: name.optional(),
-});
-export const createAccountInput = accountInput;
-export const updateAccountInput = accountInput.partial();
-
-export function createAccount(state: State, systemId: string, input: z.infer<typeof accountInput>) {
-  requireCondition(!findAccount(state, systemId, input.externalUserId), 409, "That customer already exists.");
-  const account: Account = {
-    id: randomUUID(), systemId, externalUserId: input.externalUserId, fullName: input.fullName ?? null,
-    mobile: input.mobile ?? null, email: input.email ?? null, tier: input.tier ?? "Bronze",
-    currentBalance: 0, lifetimePoints: 0, updatedAt: new Date().toISOString(),
-  };
-  state.accounts.push(account);
-  return account;
-}
-
-export function findAccount(state: State, systemId: string, externalUserId: string) {
-  return state.accounts.find(account => account.systemId === systemId && account.externalUserId === externalUserId);
-}
-
-const validTotal = (value: number) => points.safeParse(value).success;
-function postLedger(state: State, account: Account, entry: {
-  eventKey: string; pointDelta: number; referenceId: string | null; description: string; metadata?: unknown;
-}, earn: boolean) {
-  const today = new Date();
-  const expiry = new Date(today);
-  expiry.setUTCFullYear(expiry.getUTCFullYear() + 1);
-  const balance = account.currentBalance + entry.pointDelta;
-  const lifetime = account.lifetimePoints + (earn ? entry.pointDelta : 0);
-  requireCondition(validTotal(balance) && validTotal(lifetime), 400, "The resulting balance is outside the supported range.");
-
-  if (entry.pointDelta < 0) {
-    let remaining = -entry.pointDelta;
-    const credits = state.ledger
-      .filter(row => row.accountId === account.id && row.remainingPoints > 0)
-      .sort((a, b) => (a.expiryDate ?? a.createdAt).localeCompare(b.expiryDate ?? b.createdAt));
-    requireCondition(credits.reduce((total, row) => total + row.remainingPoints, 0) >= remaining, 409, "Point history requires reconciliation.");
-    for (const row of credits) {
-      const used = Math.min(remaining, row.remainingPoints);
-      row.remainingPoints -= used;
-      remaining -= used;
-      if (!remaining) break;
-    }
-  }
-
-  state.ledger.push({
-    id: randomUUID(), systemId: account.systemId, accountId: account.id,
-    ...entry, remainingPoints: Math.max(0, entry.pointDelta), createdAt: today.toISOString(),
-    expiryDate: entry.pointDelta > 0 ? expiry.toISOString() : null,
-  });
-  account.currentBalance = balance;
-  account.lifetimePoints = lifetime;
-  account.updatedAt = today.toISOString();
-}
 
 export function processEvent(state: State, systemId: string, input: z.infer<typeof eventSchema>) {
   let account = findAccount(state, systemId, input.externalUserId);
@@ -156,17 +103,6 @@ export function updateClaim(state: State, claim: Claim, input: z.infer<typeof cl
     staffNote: input.staffNote || null, cancelReason: input.status === "Cancelled" ? input.cancelReason : null,
   });
   return claim;
-}
-
-export const adjustmentInput = z.object({
-  accountId: z.guid(), points: points.positive(), reason: note.min(1), direction: z.enum(["Add", "Deduct"]),
-});
-export function adjustPoints(state: State, account: Account, input: z.infer<typeof adjustmentInput>) {
-  const add = input.direction === "Add";
-  requireCondition(add || account.currentBalance >= input.points, 400, "Insufficient balance.");
-  postLedger(state, account, { eventKey: add ? "MANUAL_ADD" : "MANUAL_DEDUCT",
-    pointDelta: input.points * (add ? 1 : -1), referenceId: null, description: input.reason }, add);
-  return account;
 }
 
 export function reconcile(state: State, systemId: string, repair: boolean) {

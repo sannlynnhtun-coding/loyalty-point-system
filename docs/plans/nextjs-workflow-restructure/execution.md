@@ -22,3 +22,9 @@ T02 validation: typecheck, all 15 tests, production build and git diff --check p
 Extracted sign-in and session boundary without changing lifecycle; registration/review screens and canonical registration schema now have feature ownership. Merchant review mutation and tenancy behavior retained.
 
 T03 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.
+
+## T04 — Customer workflows and ledger authority
+
+Customer rows/edit/history, account/adjustment schemas and account use cases extracted. Common ledger posting/limits moved intact to one domain module. Temporary section/loyalty re-exports keep intermediate callers working and will be removed after canonical consumers migrate.
+
+T04 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.

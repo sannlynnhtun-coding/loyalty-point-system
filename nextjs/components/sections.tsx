@@ -1,53 +1,17 @@
 "use client";
 
+export { CustomerRows, customerEditor, AccountHistory } from "@/features/customers/customers-screen";
+
 import { type SectionActions, take, amount, text, numeric, SearchBox, NewButton } from "@/shared/components/section-actions";
 export { type SectionActions, SearchBox, NewButton } from "@/shared/components/section-actions";
 
 import { Clipboard, Eye, EyeOff, ExternalLink } from "lucide-react";
 import { useState } from "react";
 
-import { type Account, type Actor, type ClaimView, type LedgerView, type Reward, type RuleView, type SystemView, formatDate, formatNumber } from "@/shared/api/client";
+import { type Actor, type ClaimView, type Reward, type RuleView, type SystemView, formatDate, formatNumber } from "@/shared/api/client";
 import { DataTable, Status } from "@/shared/components/elements";
-import { Ledger } from "./overview";
+
 import { RulePreview } from "./rule-preview";
-
-export function CustomerRows({ rows, actions }: { rows: Account[]; actions: SectionActions }) {
-  return <DataTable headings={["Customer", "Contact", "Tier", "Balance", "Actions"]}>
-    {rows.map(row => <tr key={row.id}>
-      <td><strong>{row.fullName ?? row.externalUserId}</strong><small>{row.externalUserId}</small></td>
-      <td>{row.email ?? row.mobile ?? "—"}{row.email && row.mobile && <small>{row.mobile}</small>}</td>
-      <td>{row.tier}</td><td>{formatNumber(row.currentBalance)} pts</td>
-      <td><div className="row-actions">
-        {actions.has("accounts.GetAccountHistory") && <button className="button small" onClick={() => actions.selectAccount(row)}>History</button>}
-        {actions.has("accounts.UpdateAccount") && <button className="button small" onClick={() => customerEditor(actions, row)}>Edit</button>}
-        {actions.has("admin.AdjustPoints") && <button className="button small" onClick={() => actions.edit({
-          title: "Adjust points", description: row.fullName ?? row.externalUserId,
-          fields: [{ key: "direction", label: "Direction", options: ["Add", "Deduct"] }, numeric("points", "Points"),
-            { key: "reason", label: "Reason", type: "textarea", required: true }],
-          action: form => actions.mutate("admin/points/adjust", "POST", { accountId: row.id,
-            direction: take(form, "direction"), points: amount(form, "points"), reason: take(form, "reason") }),
-        })}>Adjust</button>}
-        {actions.has("accounts.DeleteAccount") && <button className="button small" onClick={() => actions.edit({
-          title: "Delete customer?", description: "Customers with point history or claims cannot be deleted.",
-          danger: true, label: "Delete customer", action: () => actions.mutate("accounts/" + row.id, "DELETE"),
-        })}>Delete</button>}
-      </div></td>
-    </tr>)}
-  </DataTable>;
-}
-
-export function customerEditor(actions: SectionActions, row?: Account) {
-  actions.edit({
-    title: row ? "Edit customer" : "Add customer",
-    fields: [...(row ? [] : [text("externalUserId", "Customer ID")]), text("fullName", "Full name", row?.fullName ?? "", false),
-      { ...text("email", "Email", row?.email ?? "", false), type: "email" },
-      { ...text("mobile", "Mobile", row?.mobile ?? "", false), type: "tel" }, text("tier", "Tier", row?.tier ?? "Bronze")],
-    action: form => actions.mutate(row ? "accounts/" + row.id : "accounts", row ? "PUT" : "POST", {
-      ...(!row && { externalUserId: take(form, "externalUserId") }), fullName: take(form, "fullName") || null,
-      email: take(form, "email") || null, mobile: take(form, "mobile") || null, tier: take(form, "tier"),
-    }),
-  });
-}
 
 export function rewardEditor(actions: SectionActions, row?: Reward) {
   actions.edit({
@@ -199,8 +163,6 @@ export function ApiGuide() {
     <p>Reuse the same <code>referenceId</code> when retrying an award or claim. Use a new reference for each intentional transaction.</p>
   </div>;
 }
-
-export function AccountHistory({ rows }: { rows: LedgerView[] }) { return <Ledger rows={rows} />; }
 
 export type AccessData = { roles: { name: string; permissions: string[] }[]; permissions: string[]; users: { id: string; username: string; role: string; active: boolean; systemId?: string }[] };
 export function Access({ data, actor, actions }: { data: AccessData; actor: Actor; actions: SectionActions }) {
