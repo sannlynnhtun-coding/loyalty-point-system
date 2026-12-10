@@ -1,6 +1,6 @@
 # .NET workflow structure and service split plan
 
-Status: design only; implementation tasks are not executed.
+Status: implemented; N01–N11 completed. See execution.md for evidence and validation limits.
 Branch: `master` (retain current branch unless the user requests another name).
 Baseline: `f675138`.
 

@@ -82,3 +82,22 @@ N09 checkpoint: production build, security/compatibility checks, disposable Turs
 Created 11 feature clients over one request-time HTTP transport; moved all 45 existing App DTO classes to feature Contracts without namespace/property changes. Migrated pages/layout/auth endpoints/cookie validation/permission handler to feature clients. Base address remains configured once; session/headers/errors remain shared and no user token is cached. Aggregate client is now unused and will be removed in N11.
 
 N10 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N11 — Final canonical ownership
+
+Removed the aggregate IAdminService/AdminService and LoyaltyApiClient after all callers migrated; renamed per-action partial files to their canonical service. Existing controller identities, namespaces, route attributes and DTO contracts remain stable. Final provider/DI/source/UI validation follows; no user data, schema, provider/config or Next.js source changed.
+
+
+### Final verification
+
+- Production build with the normal Tailwind asset build: succeeded, zero warnings/errors. Test executables also compile.
+- Security/contract/DI/fake-HTTP checks: 78 passed against the original route/action/permission/Razor/DTO snapshot.
+- Disposable MySQL: 20 passed, including concurrent RBAC locks, replay and original-cost refund. Disposable Turso: 17 passed. Both use test-only storage; no configured App/API database was opened.
+- Token-body source comparison: 50 API operation/helper bodies and 43 App HTTP method bodies match the pre-refactor implementation after ownership/transport aliases are normalized.
+- Protected Database/Configuration/Config/Next.js source hashes remain unchanged. Generated CSS has no content diff.
+- Isolated Blazor host (fake authentication/HTTP and no DB registration): navigation clicks across 11 screens produced the expected routes/titles without load failures. At phone width, Customers/Add customer dialog remained within the viewport.
+- UI coverage limit: synthetic-host smoke checks do not constitute a full manual end-to-end exercise of every mutation, keyboard/focus interaction, system-switch combination or production deployment. Business operations are covered by the provider checks above. No live deployment was requested or verified.
+- Removed all aggregate service/client consumers and facades. Canonical ownership and repeatable validation commands are documented in docs/dotnet-architecture.md.
+
+N11 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.

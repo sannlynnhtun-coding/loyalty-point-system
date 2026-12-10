@@ -7,18 +7,15 @@ namespace LoyaltySystem.Api.Features.Admin;
 [Route("api/v1/admin")]
 public partial class AdminController : ControllerBase
 {
-    private readonly IAdminService _adminService;
     private readonly IAdminAuthService _adminAuthService;
     private readonly LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider _systemProvider;
     private readonly IAdminPrincipalAccessor _principalAccessor;
 
     public AdminController(
-        IAdminService adminService,
         IAdminAuthService adminAuthService,
         LoyaltySystem.Api.Infrastructure.ICurrentSystemProvider systemProvider,
         IAdminPrincipalAccessor principalAccessor)
     {
-        _adminService = adminService;
         _adminAuthService = adminAuthService;
         _systemProvider = systemProvider;
         _principalAccessor = principalAccessor;

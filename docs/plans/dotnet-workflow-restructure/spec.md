@@ -1,6 +1,6 @@
 # .NET workflow and service restructuring specification
 
-Status: planning only. Date: 2026-12-11 (Asia/Rangoon).
+Status: implemented. Date: 2026-12-11 (Asia/Rangoon).
 Planning baseline: `f675138` on `master`.
 
 ## Objective

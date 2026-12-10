@@ -1,6 +1,6 @@
 # Implementation validation guide
 
-This guide defines future checks. They were not executed during planning.
+This guide documents repeatable checks. Implementation results and validation limits are recorded in execution.md.
 
 ## Baseline and safe setup
 
@@ -39,7 +39,7 @@ Existing MySQL launcher, after inspecting its isolated connection/container guar
 
 It uses Docker MySQL 8.0.44, a random container name, temporary password, loopback random port, `rbac_test` database and existing schema SQL. Do not substitute a configured/user database connection. Expected: original-cost refund after reward price change, claim replay/stock/ledger consistency and concurrent RBAC last-manager protection retain their existing assertions. Restore environment values and remove only the test container through the existing cleanup.
 
-For Turso-specific locking/translation, use a dedicated disposable test file/store under a test scratch directory and the existing provider. Never point it at App/API `data/`. Capture the provider baseline before extraction. Add targeted checks where missing; do not replace SQL-provider checks with EF InMemory. If Docker/native provider support is unavailable, report the exact missing check and leave the relevant provider gate pending; do not claim full validation or task completion solely from builds.
+Run the isolated Turso checks with `dotnet run --project tests/LoyaltySystem.MySqlIntegrationChecks/LoyaltySystem.MySqlIntegrationChecks.csproj -- --turso`. For Turso-specific locking/translation, use a dedicated disposable test file/store under a test scratch directory and the existing provider. Never point it at App/API `data/`. Capture the provider baseline before extraction. Add targeted checks where missing; do not replace SQL-provider checks with EF InMemory. If Docker/native provider support is unavailable, report the exact missing check and leave the relevant provider gate pending; do not claim full validation or task completion solely from builds.
 
 ## UI/workflow checks
 

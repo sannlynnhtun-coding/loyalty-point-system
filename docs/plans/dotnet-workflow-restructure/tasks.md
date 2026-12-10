@@ -1,6 +1,6 @@
 # Ordered tasks: folder organization and service splitting
 
-All tasks are planned, not executed. Follow N01-N11 sequentially; each completed task gets its own Conventional Commit and normal push after its checks pass. Keep current branch unless the user specifies another. Split an oversized task into smaller independently verified commits rather than combining unrelated behavior changes.
+All tasks N01–N11 are implemented and verified; see execution.md for evidence and validation limits. Follow N01-N11 sequentially; each completed task gets its own Conventional Commit and normal push after its checks pass. Keep current branch unless the user specifies another. Split an oversized task into smaller independently verified commits rather than combining unrelated behavior changes.
 
 | Task | Work and acceptance checkpoint | Conventional Commit |
 | --- | --- | --- |

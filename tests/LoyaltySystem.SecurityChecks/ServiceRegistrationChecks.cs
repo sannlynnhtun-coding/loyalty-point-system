@@ -23,6 +23,7 @@ internal static class ServiceRegistrationChecks
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         using var scope = provider.CreateScope();
         var featureInterfaces = typeof(AdminController).Assembly.GetTypes().Where(t => t.IsInterface && t.Name.EndsWith("Service") && t.Namespace?.StartsWith("LoyaltySystem.Api.Features") == true).ToArray();
+        check(featureInterfaces.All(type => services.Last(descriptor => descriptor.ServiceType == type).Lifetime == (type == typeof(IAdminTokenService) ? ServiceLifetime.Singleton : ServiceLifetime.Scoped)), "Feature services remain scoped and token service remains singleton");
         foreach (var service in featureInterfaces)
         {
             var first = scope.ServiceProvider.GetRequiredService(service);
@@ -35,5 +36,6 @@ internal static class ServiceRegistrationChecks
         check(actionServices.All(type => scope.ServiceProvider.GetService(type) is not null), "Every injected endpoint feature service resolves without database startup");
         using var otherScope = provider.CreateScope();
         check(!ReferenceEquals(scope.ServiceProvider.GetRequiredService<AppDbContext>(), otherScope.ServiceProvider.GetRequiredService<AppDbContext>()), "AppDbContext is shared within a scope and isolated across requests");
+        check(typeof(AdminController).Assembly.GetType("LoyaltySystem.Api.Features.Admin.IAdminService") is null && typeof(LoyaltySystem.App.Components.Routes).Assembly.GetType("LoyaltySystem.App.Services.LoyaltyApiClient") is null, "Obsolete aggregate service and API client are removed");
     }
 }
