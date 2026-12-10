@@ -177,6 +177,14 @@
   font-weight: 800;
 }
 .method[data-method="POST"] { background: #ecebff; color: #45389b; }
+.fieldRequirements { margin-top: 20px; }
+.fieldRequirements h4 { font-weight: 800; }
+.fieldRequirements p { margin-top: 6px; color: #495973; font-size: .86rem; }
+.fieldTableScroll { overflow-x: auto; margin-top: 12px; }
+.fieldRequirements table { width: 100%; border-collapse: collapse; font-size: .84rem; text-align: left; }
+.fieldRequirements th, .fieldRequirements td { padding: 10px 8px; border-bottom: 1px solid #dce3ef; vertical-align: top; }
+.fieldRequirements th { font-weight: 700; }
+.fieldRequirements td:last-child { min-width: 190px; color: #495973; }
 .handoff {
   display: flex;
   align-items: center;

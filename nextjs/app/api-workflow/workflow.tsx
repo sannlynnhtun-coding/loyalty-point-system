@@ -149,6 +149,18 @@ function Simulator({ steps, copy, apiOrigin }: { steps: Step[]; copy: WorkflowCo
           <pre tabIndex={0} aria-label={copy.responseJson}>{JSON.stringify(step.response, null, 2)}</pre>
         </div>
       </div>
+      {selected === 0 && <section className={styles.fieldRequirements} aria-labelledby="award-fields">
+        <h4 id="award-fields">{copy.awardFieldsTitle}</h4>
+        <p>{copy.awardHeaders}</p>
+        <div className={styles.fieldTableScroll}>
+          <table>
+            <thead><tr><th scope="col">{copy.fieldName}</th><th scope="col">{copy.fieldRequirement}</th><th scope="col">{copy.fieldDetails}</th></tr></thead>
+            <tbody>{copy.awardFields.map(([field, required, details]) => <tr key={field}>
+              <th scope="row"><code>{field}</code></th><td>{required ? copy.required : copy.optional}</td><td>{details}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </section>}
       <p className={styles.handoff}><ArrowRight size={17} aria-hidden="true" /> {handoff}</p>
       <div className={styles.simulationFooter}>
         <div role="status" aria-live="polite" className={styles.result}>
