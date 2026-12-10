@@ -2,9 +2,9 @@
 
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Brand } from "./elements";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Brand } from "@/shared/components/elements";
 
 export function AccountFrame({ children }: { children: ReactNode }) {
   return <main className="login-shell">

@@ -5,7 +5,7 @@ import { byRecent, claimView, history, matches, page, reconciliation, report, ru
 import { ApiError, requireCondition } from "./errors";
 import { adjustPoints, adjustmentInput, claimStatusInput, createAccount, createAccountInput, findAccount, updateAccountInput, updateClaim } from "./loyalty";
 import { merchantApplicationView, reviewMerchantApplication, usernameTaken } from "./merchants";
-import { merchantStatus, name, note, points, rewardSchema, ruleSchema, systemId as systemIdSchema, type State } from "./model";
+import { merchantStatus, name, note, points, rewardSchema, ruleSchema, systemId as systemIdSchema, type State } from "@/domain/model";
 
 const rewardInput = rewardSchema.pick({ name: true, pointCost: true, stockQuantity: true, isActive: true, description: true })
   .extend({ stockQuantity: points.nullish(), isActive: z.boolean().optional(), description: note.nullish() });

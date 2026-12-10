@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { claimReward, createAccount, processEvent } from "./loyalty";
-import { type State } from "./model";
+import { type State } from "@/domain/model";
 import { isDemo, storage, transact } from "./store";
 
 export async function seedDemo() {

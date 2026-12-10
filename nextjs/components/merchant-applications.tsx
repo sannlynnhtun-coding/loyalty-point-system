@@ -1,8 +1,8 @@
 "use client";
 
-import type { MerchantApplication } from "@/lib/model";
-import { formatDate } from "./client";
-import { DataTable, Status } from "./elements";
+import type { MerchantApplication } from "@/domain/model";
+import { formatDate } from "@/shared/api/client";
+import { DataTable, Status } from "@/shared/components/elements";
 import type { SectionActions } from "./sections";
 
 export type MerchantApplicationView = Omit<MerchantApplication, "passwordHash">;

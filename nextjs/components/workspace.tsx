@@ -9,11 +9,11 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   type Account, type Actor, type ClaimView, type LedgerView, type Page, type Reward, type RuleView, type SystemView,
   RequestError, api, formatNumber, message,
-} from "./client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { AccountFrame, PasswordField } from "./account-frame";
-import { Brand, Busy, ChoiceButtons, DataTable, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "./elements";
+} from "@/shared/api/client";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { AccountFrame, PasswordField } from "@/shared/layout/account-frame";
+import { Brand, Busy, ChoiceButtons, DataTable, type Dialog, LoadingRows, Notice, OperationForm, Pages } from "@/shared/components/elements";
 import { MerchantApplications, type MerchantApplicationView } from "./merchant-applications";
 import { Ledger, Overview, OverviewLoading, type OverviewData } from "./overview";
 import { SystemSwitcher } from "./system-switcher";

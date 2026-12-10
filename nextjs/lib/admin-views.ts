@@ -1,6 +1,6 @@
 import { requireCondition } from "./errors";
 import { reconcile } from "./loyalty";
-import { type Claim, type Rule, type State, type System } from "./model";
+import { type Claim, type Rule, type State, type System } from "@/domain/model";
 import { type Actor } from "./auth";
 
 export const ruleView = (rule: Rule) => ({ ...rule, isActive: rule.status === "Published" });

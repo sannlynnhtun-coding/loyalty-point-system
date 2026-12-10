@@ -1,6 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 import { readFile } from "node:fs/promises";
-import { collections, stateSchema, type State } from "../lib/model";
+import { collections, stateSchema, type State } from "@/domain/model";
 import { isDemo, storage, transact } from "../lib/store";
 
 loadEnvConfig(process.cwd());

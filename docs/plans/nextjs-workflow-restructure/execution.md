@@ -10,3 +10,9 @@ All checks use synthetic fixtures/local fake services. No database initializer, 
 - Validation and subsequent task outcomes are recorded below at their commit checkpoints.
 
 T01 validation: typecheck, all 15 tests, production build and unchanged route manifest passed.
+
+## T02 — Shared/domain foundations
+
+Moved UI primitives/forms, browser transport/types, Actor contract and canonical model/calculation. Existing persisted schema and Decimal algorithm unchanged. Shared section controls extracted; no server runtime is introduced into browser contracts.
+
+T02 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.

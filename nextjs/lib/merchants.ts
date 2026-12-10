@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { isBootstrapUsername, merchantRole } from "./auth";
 import { requireCondition } from "./errors";
-import { name, type MerchantApplication, type State } from "./model";
+import { name, type MerchantApplication, type State } from "@/domain/model";
 
 export const merchantRegistration = z.object({
   shopName: name,

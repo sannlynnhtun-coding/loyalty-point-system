@@ -2,11 +2,11 @@
 
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Boxes, CalendarDays, Coins, Gift, UsersRound } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { ClaimView, Insights, LedgerView, Stats } from "./client";
-import { formatDate, formatNumber } from "./client";
-import { DataTable, EmptyState, Status } from "./elements";
+import { Button } from "@/shared/ui/button";
+import { Skeleton } from "@/shared/ui/skeleton";
+import type { ClaimView, Insights, LedgerView, Stats } from "@/shared/api/client";
+import { formatDate, formatNumber } from "@/shared/api/client";
+import { DataTable, EmptyState, Status } from "@/shared/components/elements";
 
 export type OverviewData = { stats?: Stats; insights?: Insights; ledger?: LedgerView[]; claims?: ClaimView[] };
 type OverviewDestination = "ledger" | "claims" | "customers" | "rewards";

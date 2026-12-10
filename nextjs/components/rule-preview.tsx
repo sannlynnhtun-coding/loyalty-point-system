@@ -1,4 +1,4 @@
-import { calculatePointValue, type CalculationType } from "@/lib/point-calculation";
+import { calculatePointValue, type CalculationType } from "@/domain/points/calculation";
 
 const formulas = {
   Ratio: "Points = floor(purchase amount ÷ rule value)",

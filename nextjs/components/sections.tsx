@@ -1,38 +1,15 @@
 "use client";
 
-import { Clipboard, Eye, EyeOff, ExternalLink, Plus, Search } from "lucide-react";
+import { type SectionActions, take, amount, text, numeric, SearchBox, NewButton } from "@/shared/components/section-actions";
+export { type SectionActions, SearchBox, NewButton } from "@/shared/components/section-actions";
+
+import { Clipboard, Eye, EyeOff, ExternalLink } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { type Account, type Actor, type ClaimView, type LedgerView, type Reward, type RuleView, type SystemView, formatDate, formatNumber } from "./client";
-import { DataTable, type Dialog, type Field, Status } from "./elements";
+
+import { type Account, type Actor, type ClaimView, type LedgerView, type Reward, type RuleView, type SystemView, formatDate, formatNumber } from "@/shared/api/client";
+import { DataTable, Status } from "@/shared/components/elements";
 import { Ledger } from "./overview";
 import { RulePreview } from "./rule-preview";
-
-export type SectionActions = {
-  has: (permission: string) => boolean;
-  edit: (dialog: Dialog) => void;
-  mutate: (path: string, method: string, body?: unknown) => Promise<void>;
-  selectAccount: (value: Account | null) => void;
-  notify: (value: string) => void;
-};
-const take = (form: FormData, field: string) => String(form.get(field) ?? "").trim();
-const amount = (form: FormData, field: string) => Number(take(form, field));
-const text = (key: string, label: string, value = "", required = true): Field => ({ key, label, value, required });
-const numeric = (key: string, label: string, value?: number, min = 1): Field => ({ key, label, value, type: "number", required: true, min, max: 2147483647 });
-
-export function SearchBox({ onSearch, placeholder }: { onSearch: (value: string) => void; placeholder: string }) {
-  return <form className="search" onSubmit={event => {
-    event.preventDefault();
-    onSearch(take(new FormData(event.currentTarget), "search"));
-  }}>
-    <span className="search-field"><Search size={16} aria-hidden="true" />
-      <Input name="search" aria-label={placeholder} placeholder={placeholder} type="search"
-        onChange={event => { if (!event.currentTarget.value) onSearch(""); }} />
-    </span>
-    <Button type="submit" variant="outline" className="button">Search</Button>
-  </form>;
-}
 
 export function CustomerRows({ rows, actions }: { rows: Account[]; actions: SectionActions }) {
   return <DataTable headings={["Customer", "Contact", "Tier", "Balance", "Actions"]}>
@@ -200,10 +177,6 @@ export function SystemRows({ rows, actions }: { rows: SystemView[]; actions: Sec
       </div></td>
     </tr>)}
   </DataTable>;
-}
-
-export function NewButton({ children, onClick }: { children: string; onClick: () => void }) {
-  return <Button type="button" className="button primary" onClick={onClick}><Plus size={16} aria-hidden="true" /> {children}</Button>;
 }
 
 export function ApiGuide() {

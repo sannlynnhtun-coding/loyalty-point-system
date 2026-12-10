@@ -2,12 +2,12 @@
 
 import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, Coins, Inbox, LoaderCircle } from "lucide-react";
 import { Children, cloneElement, isValidElement, useId, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
-import { Alert, AlertDescription } from "@/components/reui/alert";
-import { Badge } from "@/components/reui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Alert, AlertDescription } from "@/shared/ui/reui/alert";
+import { Badge } from "@/shared/ui/reui/badge";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 export function Brand() {
   return <div className="brand">

@@ -3,11 +3,11 @@
 import { ArrowLeft, ArrowRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { AccountFrame, PasswordField } from "./account-frame";
-import { api, message } from "./client";
-import { Notice } from "./elements";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { AccountFrame, PasswordField } from "@/shared/layout/account-frame";
+import { api, message } from "@/shared/api/client";
+import { Notice } from "@/shared/components/elements";
 
 export function MerchantRegistrationForm() {
   const [submitted, setSubmitted] = useState(false);

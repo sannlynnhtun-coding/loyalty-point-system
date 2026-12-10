@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import { calculatePoints } from "./point-calculation";
+import { calculatePoints } from "@/domain/points/calculation";
 import { z } from "zod";
 import { ApiError, requireCondition } from "./errors";
-import { name, note, points, type Account, type Claim, type State } from "./model";
+import { name, note, points, type Account, type Claim, type State } from "@/domain/model";
 
 export const eventSchema = z.object({
   externalUserId: name,

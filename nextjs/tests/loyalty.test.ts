@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { claimReward, eventSchema, processEvent, reconcile, updateClaim } from "../lib/loyalty";
-import { emptyState, type State } from "../lib/model";
+import { emptyState, type State } from "../domain/model";
 import { transact, type Store } from "../lib/store";
 
 function fixture() {

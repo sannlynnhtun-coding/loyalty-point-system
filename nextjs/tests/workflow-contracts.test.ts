@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GET, POST } from "../app/api/v1/[...segments]/route";
-import { emptyState } from "../lib/model";
+import { emptyState } from "../domain/model";
 import { eventSchema, processEvent } from "../lib/loyalty";
 
 const context = (path: string) => ({ params: Promise.resolve({ segments: path.split("/") }) });

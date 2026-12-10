@@ -1,8 +1,10 @@
+import type { Actor } from "@/shared/types/actor";
+export type { Actor } from "@/shared/types/actor";
 import { createHmac, createHash, pbkdf2, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { ApiError, requireCondition } from "./errors";
-import { type State } from "./model";
+import { type State } from "@/domain/model";
 import { isDemo } from "./store";
 
 const derive = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
@@ -10,7 +12,6 @@ const bootstrapId = "00000000-0000-4000-8000-000000000001";
 const lifetime = 8 * 3600;
 const tokenSchema = z.object({ sub: z.string(), exp: z.number(), v: z.string() });
 type Member = State["members"][number];
-export type Actor = { userId: string; username: string; role: string; permissions: string[]; systemId?: string };
 
 export const catalog = [
   "systems.GetSystems", "systems.GetSystemsPaged", "systems.ViewCredentials", "systems.CreateSystem", "systems.UpdateSystem", "systems.DeleteSystem",

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { adminOperation } from "../lib/admin";
 import { hashPassword, login, verifyToken } from "../lib/auth";
 import { merchantRegistration, reviewMerchantApplication, submitMerchantApplication } from "../lib/merchants";
-import { emptyState, stateSchema, type State } from "../lib/model";
+import { emptyState, stateSchema, type State } from "../domain/model";
 
 process.env.LOYALTY_DEMO = "1";
 
