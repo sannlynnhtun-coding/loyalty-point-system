@@ -25,3 +25,10 @@ N02 checkpoint: production build, security/compatibility checks, disposable Turs
 Reorganized API contracts, endpoints, services and per-action operations by workflow. Existing CLR namespaces/partial types, explicit HTTP routes and authorization metadata remain unchanged. Shared AdminController/AdminService are temporary coordination points for subsequent service extraction.
 
 N03 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N04 — Hosting/request infrastructure
+
+Extracted App auth endpoint mapping at the same pipeline location; centralized transport request-time header/error logic without caching tokens. Organized system state/permission handler/API hosting and infrastructure physically, retaining namespaces, registration lifetimes, startup order and data/key paths. Client facade remains temporary.
+
+N04 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.

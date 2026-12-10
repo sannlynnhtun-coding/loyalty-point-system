@@ -6,12 +6,12 @@ namespace LoyaltySystem.App.Services;
 public class LoyaltyApiClient
 {
     private readonly HttpClient _http;
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly LoyaltySystem.App.Infrastructure.Http.LoyaltyApiTransport _transport;
 
     public LoyaltyApiClient(HttpClient http, IHttpContextAccessor httpContextAccessor)
     {
         _http = http;
-        _httpContextAccessor = httpContextAccessor;
+        _transport = new(http, httpContextAccessor);
     }
 
     public async Task<AdminSessionDto?> LoginAdminAsync(AdminLoginRequest request)
@@ -567,54 +567,11 @@ public class LoyaltyApiClient
         var errorContent = await response.Content.ReadAsStringAsync();
         throw new Exception(errorContent);
     }
-
     private HttpRequestMessage CreateRequest(HttpMethod method, string requestUri, bool admin = false, string? systemId = null, string? apiKey = null)
-    {
-        var request = new HttpRequestMessage(method, requestUri);
+        => _transport.CreateRequest(method, requestUri, admin, systemId, apiKey);
+    private static Task EnsureSuccessAsync(HttpResponseMessage response, string fallbackMessage)
+        => LoyaltySystem.App.Infrastructure.Http.LoyaltyApiTransport.EnsureSuccessAsync(response, fallbackMessage);
 
-        if (!string.IsNullOrWhiteSpace(systemId))
-        {
-            request.Headers.Add("x-system-id", systemId);
-        }
-
-        if (!string.IsNullOrWhiteSpace(apiKey))
-        {
-            request.Headers.Add("x-api-key", apiKey);
-        }
-
-        if (admin)
-        {
-            var token = _httpContextAccessor.HttpContext?.User?.FindFirst("admin_token")?.Value;
-            if (!string.IsNullOrWhiteSpace(token))
-            {
-                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-            }
-        }
-
-        return request;
-    }
-
-    private static async Task EnsureSuccessAsync(HttpResponseMessage response, string fallbackMessage)
-    {
-        if (response.IsSuccessStatusCode)
-        {
-            return;
-        }
-
-        var message = await ReadErrorMessageAsync(response, fallbackMessage);
-        throw new InvalidOperationException(message);
-    }
-
-    private static async Task<string> ReadErrorMessageAsync(HttpResponseMessage response, string fallbackMessage)
-    {
-        var content = await response.Content.ReadAsStringAsync();
-        if (string.IsNullOrWhiteSpace(content))
-        {
-            return fallbackMessage;
-        }
-
-        return content.Trim().Trim('"');
-    }
 }
 
 public class AdminLoginRequest
