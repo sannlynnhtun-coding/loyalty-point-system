@@ -41,3 +41,10 @@ Extracted dashboard/report/ledger/reconciliation services and quick lookup accou
 N05 isolated MySQL workflow/concurrency checks also passed after projection/service extraction.
 
 N05 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N06 — Point rule service
+
+PointRuleService owns rule list/CRUD/publish, status normalization and rule projection/helpers. Endpoints use canonical scoped service via FromServices. Ratio/Flat validation, query/update/publish algorithms and original transaction isolation/save order are unchanged.
+
+N06 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.

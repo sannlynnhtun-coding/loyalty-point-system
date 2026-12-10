@@ -7,7 +7,7 @@ public partial class AdminController
 {
     [HttpPut("rules/{id}")]
     [RequirePermission("admin.UpdateRule")]
-    public async Task<IActionResult> UpdateRule(int id, [FromBody] UpdateRuleDto dto)
+    public async Task<IActionResult> UpdateRule([FromServices] IPointRuleService featureService, int id, [FromBody] UpdateRuleDto dto)
     {
         var systemId = _systemProvider.SystemId;
         if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
@@ -18,7 +18,7 @@ public partial class AdminController
             return BadRequest("Invalid rule data.");
         }
 
-        var success = await _adminService.UpdateRuleAsync(id, systemId, dto);
+        var success = await featureService.UpdateRuleAsync(id, systemId, dto);
         if (!success)
         {
             return NotFound("Rule not found.");

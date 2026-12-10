@@ -28,6 +28,7 @@ public static class FeatureManager
         services.AddScoped<LoyaltySystem.Api.Features.Admin.IReportService, LoyaltySystem.Api.Features.Admin.ReportService>();
         services.AddScoped<LoyaltySystem.Api.Features.Admin.ILedgerQueryService, LoyaltySystem.Api.Features.Admin.LedgerQueryService>();
         services.AddScoped<LoyaltySystem.Api.Features.Admin.IReconciliationService, LoyaltySystem.Api.Features.Admin.ReconciliationService>();
+        services.AddScoped<LoyaltySystem.Api.Features.Admin.IPointRuleService, LoyaltySystem.Api.Features.Admin.PointRuleService>();
         return services;
     }
 }

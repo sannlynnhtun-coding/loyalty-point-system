@@ -7,7 +7,7 @@ public partial class AdminController
 {
     [HttpPost("rules")]
     [RequirePermission("admin.CreateRule")]
-    public async Task<IActionResult> CreateRule([FromBody] AdminRuleDto dto)
+    public async Task<IActionResult> CreateRule([FromServices] IPointRuleService featureService, [FromBody] AdminRuleDto dto)
     {
         var systemId = _systemProvider.SystemId;
         if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
@@ -18,7 +18,7 @@ public partial class AdminController
             return BadRequest("Invalid rule data.");
         }
 
-        var newRule = await _adminService.CreateRuleAsync(dto);
+        var newRule = await featureService.CreateRuleAsync(dto);
         return Created("", newRule);
     }
 }

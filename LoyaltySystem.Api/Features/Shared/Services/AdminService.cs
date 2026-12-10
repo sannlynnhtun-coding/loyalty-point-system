@@ -43,46 +43,11 @@ public partial class AdminService : IAdminService
 {
     private readonly AppDbContext _dbContext;
     private readonly ILogger<AdminService> _logger;
-    private static readonly Expression<Func<LoyaltyRule, AdminRuleDto>> RuleProjection = r => new AdminRuleDto
-    {
-        Id = r.Id,
-        SystemId = r.SystemId ?? string.Empty,
-        EventKey = r.EventKey,
-        CalculationType = r.CalculationType,
-        Value = r.Value,
-        IsActive = r.IsActive ?? false,
-        Status = string.IsNullOrWhiteSpace(r.Status) ? "Draft" : r.Status!,
-        PublishedAt = r.PublishedAt
-    };
 
     public AdminService(AppDbContext dbContext, ILogger<AdminService> logger)
     {
         _dbContext = dbContext;
         _logger = logger;
-    }
-
-    private async Task ArchiveOtherPublishedRulesAsync(LoyaltyRule publishedRule)
-    {
-        var siblings = await _dbContext.LoyaltyRules
-            .Where(x =>
-                x.Id != publishedRule.Id &&
-                x.SystemId == publishedRule.SystemId &&
-                x.EventKey == publishedRule.EventKey &&
-                x.Status == "Published")
-            .ToListAsync();
-
-        if (!siblings.Any())
-        {
-            return;
-        }
-
-        foreach (var sibling in siblings)
-        {
-            sibling.Status = "Archived";
-            sibling.IsActive = false;
-        }
-
-        await _dbContext.SaveChangesAsync();
     }
 
     private async Task EnsureSystemExistsAsync(string systemId)
@@ -112,26 +77,6 @@ public partial class AdminService : IAdminService
         return string.IsNullOrWhiteSpace(defaultSystemId) ? string.Empty : defaultSystemId.Trim();
     }
 
-    private static string NormalizeRuleStatus(string? requestedStatus, string defaultStatus)
-    {
-        if (string.IsNullOrWhiteSpace(requestedStatus))
-        {
-            return defaultStatus;
-        }
-
-        if (requestedStatus.Equals("Published", StringComparison.OrdinalIgnoreCase))
-        {
-            return "Published";
-        }
-
-        if (requestedStatus.Equals("Archived", StringComparison.OrdinalIgnoreCase))
-        {
-            return "Archived";
-        }
-
-        return "Draft";
-    }
-
 public Task<DashboardStatsResponse> GetDashboardStatsAsync(string? systemId = null) => new LoyaltySystem.Api.Features.Admin.DashboardQueryService(_dbContext).GetDashboardStatsAsync(systemId);
 
 public Task<DashboardInsightsResponse> GetDashboardInsightsAsync(string? systemId = null, int days = 7) => new LoyaltySystem.Api.Features.Admin.DashboardQueryService(_dbContext).GetDashboardInsightsAsync(systemId, days);
@@ -145,4 +90,16 @@ public Task<PagedResult<AdminLedgerEntryDto>> SearchLedgerPagedAsync(LedgerSearc
 public Task<List<ReconciliationReportDto>> RunReconciliationAsync(string? systemId = null, bool autoRepair = false) => new LoyaltySystem.Api.Features.Admin.ReconciliationService(_dbContext).RunReconciliationAsync(systemId, autoRepair);
 
 public Task<QuickLookupResponse?> QuickLookupAsync(QuickLookupQuery query, string? defaultSystemId = null) => new LoyaltySystem.Api.Features.Accounts.AccountService(_dbContext).QuickLookupAsync(query, defaultSystemId);
+
+public Task<List<AdminRuleDto>> GetRulesAsync(string? systemId = null) => new LoyaltySystem.Api.Features.Admin.PointRuleService(_dbContext).GetRulesAsync(systemId);
+
+public Task<PagedResult<AdminRuleDto>> GetRulesPagedAsync(RuleSearchFilterDto filter) => new LoyaltySystem.Api.Features.Admin.PointRuleService(_dbContext).GetRulesPagedAsync(filter);
+
+public Task<AdminRuleDto?> CreateRuleAsync(AdminRuleDto dto) => new LoyaltySystem.Api.Features.Admin.PointRuleService(_dbContext).CreateRuleAsync(dto);
+
+public Task<bool> UpdateRuleAsync(int ruleId, string systemId, UpdateRuleDto dto) => new LoyaltySystem.Api.Features.Admin.PointRuleService(_dbContext).UpdateRuleAsync(ruleId, systemId, dto);
+
+public Task<AdminRuleDto?> PublishRuleAsync(int ruleId, string? defaultSystemId = null) => new LoyaltySystem.Api.Features.Admin.PointRuleService(_dbContext).PublishRuleAsync(ruleId, defaultSystemId);
+
+public Task<bool> DeleteRuleAsync(int ruleId, string systemId) => new LoyaltySystem.Api.Features.Admin.PointRuleService(_dbContext).DeleteRuleAsync(ruleId, systemId);
 }

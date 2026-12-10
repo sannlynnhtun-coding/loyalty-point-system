@@ -7,11 +7,11 @@ public partial class AdminController
 {
     [HttpDelete("rules/{id}")]
     [RequirePermission("admin.DeleteRule")]
-    public async Task<IActionResult> DeleteRule(int id)
+    public async Task<IActionResult> DeleteRule([FromServices] IPointRuleService featureService, int id)
     {
         var systemId = _systemProvider.SystemId;
         if (string.IsNullOrWhiteSpace(systemId)) return BadRequest("x-system-id header is required.");
-        var success = await _adminService.DeleteRuleAsync(id, systemId);
+        var success = await featureService.DeleteRuleAsync(id, systemId);
         if (!success)
         {
             return NotFound("Rule not found.");

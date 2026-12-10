@@ -1,3 +1,4 @@
+using LoyaltySystem.Api.Features.Admin;
 using static LoyaltySystem.Api.Features.Shared.Queries.AdminQueryProjections;
 using System.Data;
 using System.Linq.Expressions;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LoyaltySystem.Api.Features.Admin;
 
-public partial class AdminService
+public partial class PointRuleService
 {
     public async Task<bool> DeleteRuleAsync(int ruleId, string systemId)
     {
