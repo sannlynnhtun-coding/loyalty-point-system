@@ -108,6 +108,8 @@ export function OperationForm({ dialog, submit, close, busy }: {
       setValues(current => ({ ...current, [field.name]: field.value }));
   }}>
     <div className="dialog-heading"><h2 id="dialog-heading">{dialog.title}</h2>{dialog.description && <p className="muted">{dialog.description}</p>}</div>
+    <div className={dialog.preview ? "operation-layout operation-layout-preview" : "operation-layout"}>
+    <div className="form-stack operation-fields">
     {dialog.fields?.map(field => {
       const id = `${fieldPrefix}-${field.key}`;
       const common = { id, name: field.key, defaultValue: field.value, required: field.required,
@@ -121,7 +123,9 @@ export function OperationForm({ dialog, submit, close, busy }: {
         {field.hint && <small id={id + "-hint"}>{field.hint}</small>}
       </div>;
     })}
+    </div>
     {dialog.preview?.(values)}
+    </div>
     <div className="actions dialog-actions">
       <Button type="button" variant="outline" className="button" disabled={busy} onClick={close}>Cancel</Button>
       <Button type="submit" variant={dialog.danger ? "destructive" : "default"}

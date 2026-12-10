@@ -414,7 +414,7 @@ function Console({ actor, endSession }: { actor: Actor; endSession: (reason?: st
         </section>}
       </main>
     </div>
-    <dialog ref={modal} className="dialog" aria-labelledby="dialog-heading" onCancel={event => { event.preventDefault(); if (!saving) setDialog(null); }}>
+    <dialog ref={modal} className={dialog?.preview ? "dialog dialog-preview" : "dialog"} aria-labelledby="dialog-heading" onCancel={event => { event.preventDefault(); if (!saving) setDialog(null); }}>
       {dialog && <>{dialogError && <Notice>{dialogError}</Notice>}
         <OperationForm dialog={dialog} submit={save} close={() => setDialog(null)} busy={saving} />
       </>}
