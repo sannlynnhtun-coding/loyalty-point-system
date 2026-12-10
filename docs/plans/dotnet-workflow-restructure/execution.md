@@ -18,3 +18,10 @@ N01 checkpoint: production build, security/compatibility checks, disposable Turs
 Moved existing pages/resources under Components/Features, using PointRules and RewardClaims ownership. Explicit Razor namespaces retain original CLR page identities, @page routes, layouts and policy metadata; Tailwind already scans the entire App tree. No screen behavior or client dependency changed.
 
 N02 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N03 — API feature folders
+
+Reorganized API contracts, endpoints, services and per-action operations by workflow. Existing CLR namespaces/partial types, explicit HTTP routes and authorization metadata remain unchanged. Shared AdminController/AdminService are temporary coordination points for subsequent service extraction.
+
+N03 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
