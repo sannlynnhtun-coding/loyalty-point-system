@@ -32,7 +32,7 @@ internal static class TursoWorkflowChecks
             probe.Commands.Clear();
             await using (var db = Context())
             {
-                var result = await new RbacController(db, NullLogger<RbacController>.Instance)
+                var result = await new RbacController(new RbacService(db, NullLogger<RbacService>.Instance))
                     .SetPermissions("Manager", new RolePermissionsRequest { Permissions = [] }, default);
                 Check(result is ConflictObjectResult, "Turso rejects removal of the last manager");
             }
@@ -40,7 +40,7 @@ internal static class TursoWorkflowChecks
             await using (var db = Context())
             {
                 Check(await db.AdminRolePermissions.AnyAsync(p => p.RoleName == "Manager" && p.PermissionName == "rbac.Manage"), "Turso rolls back the rejected grant change");
-                var result = await new RbacController(db, NullLogger<RbacController>.Instance)
+                var result = await new RbacController(new RbacService(db, NullLogger<RbacService>.Instance))
                     .AssignRole(userId, new CreateRoleRequest { Name = "Staff" }, default);
                 Check(result is ConflictObjectResult, "Turso rejects reassignment of the last manager");
             }

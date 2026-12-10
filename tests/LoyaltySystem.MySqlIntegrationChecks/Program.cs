@@ -36,7 +36,7 @@ AppDbContext Context(params IInterceptor[] interceptors) => new(
         .AddInterceptors(interceptors)
         .Options);
 
-RbacController Controller(AppDbContext db) => new(db, NullLogger<RbacController>.Instance);
+RbacController Controller(AppDbContext db) => new(new RbacService(db, NullLogger<RbacService>.Instance));
 Task<IActionResult> Set(AppDbContext db, string role, params string[] permissions) =>
     Controller(db).SetPermissions(role, new RolePermissionsRequest { Permissions = permissions }, ct);
 Task<IActionResult> Assign(AppDbContext db, Guid user) =>

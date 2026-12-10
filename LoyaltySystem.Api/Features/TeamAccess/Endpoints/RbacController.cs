@@ -8,9 +8,10 @@ namespace LoyaltySystem.Api.Features.Admin;
 [Route("api/v1/admin/rbac")]
 [RequirePermission("rbac.Manage")]
 public sealed partial class RbacController(
-    AppDbContext db,
-    ILogger<RbacController> logger) : ControllerBase
+    IRbacService service) : ControllerBase
 {
+
+private IActionResult Map(RbacOutcome result) => result.Status switch { 200 => Ok(result.Body), 204 => NoContent(), 400 => BadRequest(result.Body), 404 => NotFound(result.Body), 409 => Conflict(result.Body), _ => StatusCode(result.Status, result.Body) };
 }
 public sealed class CreateRoleRequest
 {

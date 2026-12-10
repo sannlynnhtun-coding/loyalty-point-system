@@ -66,3 +66,12 @@ Canonical RedemptionService now owns public claim plus pending/history/status/re
 N08: isolated MySQL 20 checks and Turso 17 checks passed against canonical RedemptionService, including original-cost refund and cancelled replay.
 
 N08 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.
+
+
+## N09 — RBAC service
+
+RbacController now maps HTTP results from IRbacService; database work/helpers live in RbacService. Original provider-specific transaction isolation, no-op UPDATE/FOR UPDATE lock order, rollback/status bodies and last-manager invariant are retained. MySQL/Turso tests exercise canonical service via thin controller, retaining assertions.
+
+N09: all 20 MySQL and 17 Turso checks passed after RBAC extraction; concurrent grant replacement, assignment and mixed requests retain exactly one active manager.
+
+N09 checkpoint: production build, security/compatibility checks, disposable Turso workflow, protected-source comparison and staged diff check passed.

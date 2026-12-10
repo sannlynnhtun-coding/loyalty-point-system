@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LoyaltySystem.Api.Features.Admin;
 
-public partial class RbacController
+public sealed partial class RbacService
 {
     private const string ManagePermission = "rbac.Manage";
     private const string LastManagerConflict = "At least one active user must retain rbac.Manage.";
