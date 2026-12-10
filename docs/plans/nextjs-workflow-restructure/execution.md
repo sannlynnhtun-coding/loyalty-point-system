@@ -46,3 +46,9 @@ T06 validation: typecheck, all 15 tests, production build and git diff --check p
 Overview and reusable ledger, systems/switcher, team access, API guide/workflow/copy/styles, daily report and balance-check views extracted by feature. Existing route files/EN-MM language query and all render/action payloads retained.
 
 T07 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.
+
+## T08 — Server boundaries and API dispatch
+
+Storage/auth/queue/demo moved intact to server modules, HTTP route reduced to unchanged config/exports delegating to handler. Admin context/tenant enforcement remains centralized; all 16 route branches extracted verbatim in original order into feature handlers. View mappers and canonical schemas no longer require mixed runtime modules. Queue keys/identities, callbacks, adapter singleton and transaction boundaries retained.
+
+T08 validation: typecheck, all 15 tests, production build and git diff --check passed. Route manifest unchanged.

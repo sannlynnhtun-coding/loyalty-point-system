@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { requireCondition } from "@/lib/errors";
+import { requireCondition } from "@/domain/errors";
 import { points, type State, type Account } from "@/domain/model";
 export const validTotal = (value: number) => points.safeParse(value).success;
 

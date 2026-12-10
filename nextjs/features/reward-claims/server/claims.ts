@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { requireCondition } from "@/lib/errors";
+import { requireCondition } from "@/domain/errors";
 import type { State, Claim } from "@/domain/model";
 import { postLedger, validTotal } from "@/domain/points/ledger";
 import { findAccount } from "@/features/customers/server/accounts";

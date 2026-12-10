@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { claimReward, createAccount, processEvent } from "./loyalty";
+import { claimReward } from "@/features/reward-claims/server/claims";
+import { createAccount } from "@/features/customers/server/accounts";
+import { processEvent } from "@/features/point-rules/server/award";
 import { type State } from "@/domain/model";
-import { isDemo, storage, transact } from "./store";
+import { isDemo, storage, transact } from "@/server/storage/store";
 
 export async function seedDemo() {
   if (!isDemo()) return;

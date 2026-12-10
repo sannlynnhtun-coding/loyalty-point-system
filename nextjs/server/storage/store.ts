@@ -2,7 +2,7 @@ import { JWT } from "google-auth-library";
 import { randomUUID } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { ApiError } from "./errors";
+import { ApiError } from "@/domain/errors";
 import { collections, emptyState, stateSchema, type State } from "@/domain/model";
 
 const title = "Loyalty Store";

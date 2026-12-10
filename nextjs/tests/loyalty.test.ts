@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { claimReward, eventSchema, processEvent, reconcile, updateClaim } from "../lib/loyalty";
+import { claimReward, updateClaim } from "@/features/reward-claims/server/claims";
+import { eventSchema } from "@/features/point-rules/schemas";
+import { processEvent } from "@/features/point-rules/server/award";
+import { reconcile } from "@/features/balance-check/server/reconcile";
 import { emptyState, type State } from "../domain/model";
-import { transact, type Store } from "../lib/store";
+import { transact, type Store } from "../server/storage/store";
 
 function fixture() {
   const state = emptyState();

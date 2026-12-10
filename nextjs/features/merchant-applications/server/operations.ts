@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import { isBootstrapUsername, merchantRole } from "@/lib/auth";
-import { requireCondition } from "@/lib/errors";
+import { isBootstrapUsername, merchantRole } from "@/server/auth/auth";
+import { requireCondition } from "@/domain/errors";
 import { type MerchantApplication, type State } from "@/domain/model";
 
 export function usernameTaken(state: State, username: string) {

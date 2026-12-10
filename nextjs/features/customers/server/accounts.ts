@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { requireCondition } from "@/lib/errors";
+import { requireCondition } from "@/domain/errors";
 import { type State, type Account } from "@/domain/model";
 import { postLedger } from "@/domain/points/ledger";
 import { createAccountInput as accountInput, adjustmentInput } from "../schemas";

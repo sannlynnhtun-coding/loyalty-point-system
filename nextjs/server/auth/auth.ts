@@ -3,9 +3,9 @@ export type { Actor } from "@/shared/types/actor";
 import { createHmac, createHash, pbkdf2, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { z } from "zod";
-import { ApiError, requireCondition } from "./errors";
+import { ApiError, requireCondition } from "@/domain/errors";
 import { type State } from "@/domain/model";
-import { isDemo } from "./store";
+import { isDemo } from "@/server/storage/store";
 
 const derive = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
 const bootstrapId = "00000000-0000-4000-8000-000000000001";

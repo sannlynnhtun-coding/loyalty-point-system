@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import { createInterface } from "node:readline/promises";
-import { hashPassword } from "../lib/auth";
+import { hashPassword } from "@/server/auth/auth";
 
 async function main() {
   if (!process.stdin.isTTY) throw new Error("Run this command in an interactive terminal.");

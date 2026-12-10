@@ -1,5 +1,5 @@
 import { loadEnvConfig } from "@next/env";
-import { initializeSheets } from "../lib/store";
+import { initializeSheets } from "@/server/storage/store";
 
 loadEnvConfig(process.cwd());
 

@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { claimInput, eventSchema } from "@/lib/loyalty";
+import { claimInput } from "@/features/reward-claims/schemas";
+import { eventSchema } from "@/features/point-rules/schemas";
 import { accountSchema, rewardSchema } from "@/domain/model";
-import { purchaseInput } from "@/lib/purchase-jobs";
+import { purchaseInput } from "@/features/integrations/purchase-schema";
 
 export const apiOrigin = "https://loyalty-point-system-two.vercel.app";
 const customer = "customer-123";

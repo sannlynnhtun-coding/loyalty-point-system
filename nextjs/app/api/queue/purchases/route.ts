@@ -1,4 +1,4 @@
-import { handlePurchaseDelivery } from "@/lib/purchase-jobs";
+import { handlePurchaseDelivery } from "@/server/queue/purchase-jobs";
 
 export const maxDuration = 60;
 

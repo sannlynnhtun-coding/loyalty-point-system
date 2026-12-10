@@ -1,23 +1,20 @@
+import { purchaseInput } from "@/features/integrations/purchase-schema";
 import { Client, Receiver } from "@upstash/qstash";
 import { Redis } from "@upstash/redis";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { constantEqual } from "./auth";
-import { ApiError, requireCondition } from "./errors";
-import { eventSchema, findAccount, processEvent } from "./loyalty";
-import { storage, transact } from "./store";
+import { constantEqual } from "@/server/auth/auth";
+import { ApiError, requireCondition } from "@/domain/errors";
+
+import { findAccount } from "@/features/customers/server/accounts";
+import { processEvent } from "@/features/point-rules/server/award";
+import { storage, transact } from "@/server/storage/store";
 
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const lifetime = 7 * 24 * 60 * 60;
 const callbackPath = "/api/queue/purchases";
 const jobIdSchema = z.string().regex(/^[a-f0-9]{64}$/);
 const messageSchema = z.object({ jobId: jobIdSchema });
-
-export const purchaseInput = eventSchema.safeExtend({
-  referenceId: z.string().max(100).refine(value => value.trim().length > 0, "Enter an order reference."),
-}).refine(input => input.customerAmount !== undefined || input.eventValue !== undefined, {
-  path: ["customerAmount"], message: "Enter the purchase amount.",
-});
 
 type Purchase = z.infer<typeof purchaseInput>;
 type Outcome =

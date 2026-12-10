@@ -5,9 +5,9 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { GET, POST } from "../app/api/v1/[...segments]/route";
-import { handlePurchaseDelivery } from "../lib/purchase-jobs";
-import { storage, transact } from "../lib/store";
+import { GET, POST } from "../server/api/handler";
+import { handlePurchaseDelivery } from "@/server/queue/purchase-jobs";
+import { storage, transact } from "../server/storage/store";
 
 test("queues purchases, protects checkout status, and awards each order once", async t => {
   const dir = mkdtempSync(join(tmpdir(), "loyalty-queue-test-"));

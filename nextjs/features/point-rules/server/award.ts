@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireCondition } from "@/lib/errors";
+import { requireCondition } from "@/domain/errors";
 import type { State } from "@/domain/model";
 import { calculatePoints } from "@/domain/points/calculation";
 import { postLedger } from "@/domain/points/ledger";
