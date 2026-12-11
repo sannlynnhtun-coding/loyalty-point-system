@@ -18,6 +18,12 @@ internal static class FeatureServiceChecks
         await systems.CreateSystemAsync(new CreateSystemRequest { SystemId = systemId, DisplayName = "Synthetic feature checks" });
         var accounts = new AccountService(db);
         var account = await accounts.CreateAccountAsync(systemId, new CreateAccountDto { ExternalUserId = "feature-customer", FullName = "Synthetic Customer", Mobile = "09912345678" });
+        var legacyAccount = await db.LoyaltyAccounts.SingleAsync(row => row.Id == account.Id);
+        legacyAccount.Tier = "Legacy Gold";
+        await db.SaveChangesAsync();
+        await accounts.UpdateAccountAsync(account.Id, systemId, new UpdateAccountDto { FullName = "Updated Customer", Mobile = "09912345678" });
+        await db.Entry(legacyAccount).ReloadAsync();
+        check(legacyAccount.Tier == "Legacy Gold" && legacyAccount.FullName == "Updated Customer", "Customer edit preserves unused legacy tier data");
         var rules = new PointRuleService(db);
         var rule = await rules.CreateRuleAsync(new AdminRuleDto { SystemId = systemId, EventKey = "FEATURE_PURCHASE", CalculationType = "Ratio", Value = 5 });
         await rules.PublishRuleAsync(rule!.Id, systemId);

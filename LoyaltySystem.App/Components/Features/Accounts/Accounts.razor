@@ -69,7 +69,6 @@
                     <p class="mt-2 text-sm text-muted-foreground">@quickLookup.Mobile · @quickLookup.Email</p>
                     <p class="mt-3 text-sm">Current balance: <span class="font-semibold text-[#26b050]">@quickLookup.CurrentBalance pts</span></p>
                     <p class="text-sm">Lifetime points: <span class="font-semibold">@quickLookup.LifetimePoints</span></p>
-                    <p class="text-sm">Tier: <span class="font-semibold">@quickLookup.Tier</span></p>
                     <a href="@BuildHistoryUrl(quickLookup.AccountId, quickLookup.ExternalUserId, quickLookup.SystemId)" class="mt-3 inline-flex text-sm font-medium text-primary hover:underline">View full point history</a>
                 </div>
 
@@ -196,7 +195,6 @@
                                 <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">System</th>
                             }
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Customer</th>
-                            <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Tier</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Balances</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Contact</th>
                             <th class="h-12 px-4 text-left align-middle font-medium text-muted-foreground uppercase text-xs">Last Updated</th>
@@ -214,16 +212,6 @@
                                 <td class="p-4 align-middle" data-label="Customer">
                                     <div class="font-medium">@(string.IsNullOrWhiteSpace(account.FullName) ? "-" : account.FullName)</div>
                                     <div class="text-xs text-muted-foreground">@account.ExternalUserId</div>
-                                </td>
-                                <td class="p-4 align-middle" data-label="Tier">
-                                    @if (!string.IsNullOrEmpty(account.Tier))
-                                    {
-                                        <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary/10 text-primary border-primary/20">@account.Tier</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted-foreground text-xs">None</span>
-                                    }
                                 </td>
                                 <td class="p-4 align-middle" data-label="Balances">
                                     <div class="font-medium text-emerald-600 dark:text-emerald-400">@account.CurrentBalance pts</div>
@@ -311,16 +299,6 @@
                             <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Email</label>
                             <input type="email" @bind="modalAccount.Email" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" placeholder="user@example.com" />
                         </div>
-                    </div>
-                    
-                    <div class="space-y-2">
-                        <label class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Tier Group</label>
-                        <select @bind="modalAccount.Tier" class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                            <option value="">Default (None)</option>
-                            <option value="Silver">Silver</option>
-                            <option value="Gold">Gold</option>
-                            <option value="Platinum">Platinum</option>
-                        </select>
                     </div>
                 }
                 else
@@ -608,7 +586,6 @@
             Id = account.Id,
             ExternalUserId = account.ExternalUserId,
             FullName = account.FullName,
-            Tier = account.Tier,
             Mobile = account.Mobile,
             Email = account.Email
         };
@@ -629,7 +606,6 @@
             var updateDto = new UpdateAccountDto
             {
                 FullName = modalAccount.FullName,
-                Tier = modalAccount.Tier,
                 Mobile = modalAccount.Mobile,
                 Email = modalAccount.Email
             };
@@ -644,7 +620,6 @@
                 SystemId = currentSystemId ?? string.Empty,
                 ExternalUserId = modalAccount.ExternalUserId,
                 FullName = modalAccount.FullName,
-                Tier = modalAccount.Tier,
                 Mobile = modalAccount.Mobile,
                 Email = modalAccount.Email
             };

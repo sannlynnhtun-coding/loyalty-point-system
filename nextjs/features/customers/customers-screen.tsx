@@ -7,11 +7,11 @@ import { type SectionActions, take, amount, text, numeric } from "@/shared/compo
 
 import { Ledger } from "@/features/points-ledger/ledger";
 export function CustomerRows({ rows, actions }: { rows: Account[]; actions: SectionActions }) {
-  return <DataTable headings={["Customer", "Contact", "Tier", "Balance", "Actions"]}>
+  return <DataTable headings={["Customer", "Contact", "Balance", "Actions"]}>
     {rows.map(row => <tr key={row.id}>
       <td><strong>{row.fullName ?? row.externalUserId}</strong><small>{row.externalUserId}</small></td>
       <td>{row.email ?? row.mobile ?? "—"}{row.email && row.mobile && <small>{row.mobile}</small>}</td>
-      <td>{row.tier}</td><td>{formatNumber(row.currentBalance)} pts</td>
+      <td>{formatNumber(row.currentBalance)} pts</td>
       <td><div className="row-actions">
         {actions.has("accounts.GetAccountHistory") && <button className="button small" onClick={() => actions.selectAccount(row)}>History</button>}
         {actions.has("accounts.UpdateAccount") && <button className="button small" onClick={() => customerEditor(actions, row)}>Edit</button>}
@@ -36,10 +36,10 @@ export function customerEditor(actions: SectionActions, row?: Account) {
     title: row ? "Edit customer" : "Add customer",
     fields: [...(row ? [] : [text("externalUserId", "Customer ID")]), text("fullName", "Full name", row?.fullName ?? "", false),
       { ...text("email", "Email", row?.email ?? "", false), type: "email" },
-      { ...text("mobile", "Mobile", row?.mobile ?? "", false), type: "tel" }, text("tier", "Tier", row?.tier ?? "Bronze")],
+      { ...text("mobile", "Mobile", row?.mobile ?? "", false), type: "tel" }],
     action: form => actions.mutate(row ? "accounts/" + row.id : "accounts", row ? "PUT" : "POST", {
       ...(!row && { externalUserId: take(form, "externalUserId") }), fullName: take(form, "fullName") || null,
-      email: take(form, "email") || null, mobile: take(form, "mobile") || null, tier: take(form, "tier"),
+      email: take(form, "email") || null, mobile: take(form, "mobile") || null,
     }),
   });
 }

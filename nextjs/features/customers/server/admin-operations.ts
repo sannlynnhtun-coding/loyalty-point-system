@@ -2,7 +2,7 @@ import { byRecent, matches, page } from "@/shared/utils/query";
 import { claimView } from "@/features/reward-claims/server/views";
 import { history } from "@/features/points-ledger/server/history";
 import { requireCondition } from "@/domain/errors";
-import { adjustPoints, createAccount, findAccount } from "@/features/customers/server/accounts";
+import { accountView, adjustPoints, createAccount, findAccount } from "@/features/customers/server/accounts";
 import { adjustmentInput, createAccountInput, updateAccountInput } from "@/features/customers/schemas";
 import { name, points } from "@/domain/model";
 import type { AdminContext, Output } from "@/server/api/context";
@@ -11,9 +11,8 @@ export function handleAccounts(context: AdminContext): Output | undefined {
     if (path[0] === "accounts") {
         if (method === "GET" && path.length === 1) {
             access("accounts.GetAccounts");
-            const rows = only(state.accounts).filter(row => matches(search, row.externalUserId, row.fullName, row.email, row.mobile) &&
-                (!query.get("tier") || row.tier === query.get("tier")));
-            return response(page(rows, query));
+            const rows = only(state.accounts).filter(row => matches(search, row.externalUserId, row.fullName, row.email, row.mobile));
+            return response(page(rows.map(accountView), query));
         }
         if (method === "GET" && path.length === 3 && path[2] === "history") {
             access("accounts.GetAccountHistory");
@@ -21,26 +20,24 @@ export function handleAccounts(context: AdminContext): Output | undefined {
         }
         if (method === "GET" && path.length === 2) {
             access("accounts.GetAccountById");
-            return response(account());
+            return response(accountView(account()));
         }
         if (method === "POST" && path.length === 1) {
             access("accounts.CreateAccount");
-            return saved(createAccount(state, tenant(), createAccountInput.parse(body)), 201);
+            return saved(accountView(createAccount(state, tenant(), createAccountInput.parse(body))), 201);
         }
         if (method === "PUT" && path.length === 2) {
             access("accounts.UpdateAccount");
             const row = account();
-            const { fullName, email, mobile, tier } = updateAccountInput.parse(body);
+            const { fullName, email, mobile } = updateAccountInput.parse(body);
             if (fullName !== undefined)
                 row.fullName = fullName;
             if (email !== undefined)
                 row.email = email;
             if (mobile !== undefined)
                 row.mobile = mobile;
-            if (tier !== undefined)
-                row.tier = tier;
             row.updatedAt = new Date().toISOString();
-            return saved(row);
+            return saved(accountView(row));
         }
         if (method === "DELETE" && path.length === 2) {
             access("accounts.DeleteAccount");
@@ -59,7 +56,7 @@ export function handleQuickLookup(context: AdminContext): Output | undefined {
         const keys = ["externalUserId", "mobile", "email"] as const;
         requireCondition(keys.some(key => query.get(key)), 400, "Enter a customer ID, mobile number, or email.");
         const row = found(only(state.accounts).find(row => keys.every(key => !query.get(key) || row[key] === query.get(key))), "Customer not found.");
-        return response({ ...row, accountId: row.id, recentPointHistory: history(state, row.id).slice(0, 10),
+        return response({ ...accountView(row), accountId: row.id, recentPointHistory: history(state, row.id).slice(0, 10),
             availableRewards: state.rewards.filter(reward => reward.systemId === row.systemId && reward.isActive &&
                 reward.stockQuantity > 0 && reward.pointCost <= row.currentBalance).map(row => ({ ...row, rewardId: row.id })),
             recentClaims: state.claims.filter(claim => claim.accountId === row.id).sort(byRecent).slice(0, 10).map(claim => claimView(state, claim)) });

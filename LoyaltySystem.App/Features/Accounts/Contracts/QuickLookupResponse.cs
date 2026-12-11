@@ -13,7 +13,6 @@ public class QuickLookupResponse
     public string? SystemId { get; set; }
     public int CurrentBalance { get; set; }
     public int LifetimePoints { get; set; }
-    public string? Tier { get; set; }
     public List<AdminLedgerEntryDto> RecentPointHistory { get; set; } = [];
     public List<QuickLookupRewardDto> AvailableRewards { get; set; } = [];
     public List<AdminRedemptionDto> RecentClaims { get; set; } = [];

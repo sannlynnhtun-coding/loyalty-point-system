@@ -15,10 +15,6 @@ public partial class AccountService
             query = query.Where(a => a.SystemId == filter.SystemId);
         }
 
-        if (!string.IsNullOrEmpty(filter.Tier))
-        {
-            query = query.Where(a => a.Tier == filter.Tier);
-        }
 
         if (!string.IsNullOrEmpty(filter.SearchTerm))
         {
@@ -42,7 +38,6 @@ public partial class AccountService
                 FullName = a.FullName,
                 CurrentBalance = a.CurrentBalance ?? 0,
                 LifetimePoints = a.LifetimePoints ?? 0,
-                Tier = a.Tier,
                 Mobile = a.Mobile,
                 Email = a.Email,
                 UpdatedAt = a.UpdatedAt

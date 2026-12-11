@@ -57,7 +57,7 @@ Send `x-system-id` and `x-api-key` with each request. The system ID scopes data 
 | Method | Path | Request | Success |
 | --- | --- | --- | --- |
 | POST | `/api/v1/events/process` | `externalUserId`, `fullName`, optional `mobile` and `email`, `eventKey`, `customerAmount`, `referenceId` | `{"currentBalance":500}` |
-| GET | `/api/v1/accounts/lookup/{externalUserId}` | URL-encoded external customer ID | Account ID, balance, lifetime points, tier and name |
+| GET | `/api/v1/accounts/lookup/{externalUserId}` | URL-encoded external customer ID | Account ID, balance, lifetime points and name |
 | GET | `/api/v1/rewards/active` | Headers only | Array of active rewards with point cost and stock |
 | POST | `/api/v1/redemption/claim` | `externalUserId`, `rewardId`, `referenceId` | `{"success":true}` |
 

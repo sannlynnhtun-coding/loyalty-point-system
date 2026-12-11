@@ -87,7 +87,7 @@ const finishedSubmission = z.discriminatedUnion("status", [
   successfulJob.extend(jobCredentials), failedJob.extend(jobCredentials), unconfirmedJob.extend(jobCredentials),
 ]);
 const queuedJob = { jobId, status: "pending", statusUrl: "/api/v1/jobs/" + jobId, statusToken: "your-job-status-token" };
-const balance = accountSchema.pick({ externalUserId: true, fullName: true, currentBalance: true, lifetimePoints: true, tier: true })
+const balance = accountSchema.pick({ externalUserId: true, fullName: true, currentBalance: true, lifetimePoints: true })
   .extend({ accountId: accountSchema.shape.id });
 
 export const openApiDocument = {
@@ -178,9 +178,9 @@ export const openApiDocument = {
           schema: z.toJSONSchema(accountSchema.shape.externalUserId), example: customer,
         }],
         responses: {
-          200: { description: "Customer balance and tier.", content: json(balance, {
+          200: { description: "Customer points balance.", content: json(balance, {
             accountId: "00000000-0000-4000-8000-000000000002", externalUserId: customer, fullName: event.fullName,
-            currentBalance: 75, lifetimePoints: 75, tier: "Bronze",
+            currentBalance: 75, lifetimePoints: 75,
           }) },
           401: unauthorized,
           404: { description: "No customer with this ID in the authenticated system." },

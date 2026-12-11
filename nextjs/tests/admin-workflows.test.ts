@@ -31,14 +31,14 @@ test("feature dispatch preserves the setup, purchase, claim and reporting workfl
   op("POST", `admin/rewards/${reward.id}/stock-adjustments`, { quantity: 2, reason: "Synthetic restock" });
   processEvent(state, "shop", { externalUserId: "customer", eventKey: "PURCHASE", customerAmount: 755, referenceId: "order" });
   claimReward(state, "shop", { externalUserId: "customer", rewardId: reward.id, referenceId: "claim" });
-  assert.equal(account.currentBalance, 25);
+  assert.equal((op("GET", `accounts/${account.id}`).body as Account).currentBalance, 25);
   assert.equal(reward.stockQuantity, 2);
   assert.equal((op("GET", "admin/redemptions/pending").body as { totalCount: number }).totalCount, 1);
   op("PUT", `admin/redemptions/${state.claims[0].id}/status`, { status: "Cancelled", cancelReason: "Synthetic cancellation" });
-  assert.equal(account.currentBalance, 75);
+  assert.equal((op("GET", `accounts/${account.id}`).body as Account).currentBalance, 75);
   assert.equal(reward.stockQuantity, 3);
   op("POST", "admin/points/adjust", { accountId: account.id, direction: "Add", points: 5, reason: "Synthetic adjustment" });
-  assert.equal(account.currentBalance, 80);
+  assert.equal((op("GET", `accounts/${account.id}`).body as Account).currentBalance, 80);
   assert.equal((op("GET", `accounts/${account.id}/history`).body as unknown[]).length, 4);
   assert.equal((op("GET", "admin/customers/quick-lookup", {}, "externalUserId=customer").body as { accountId: string }).accountId, account.id);
   for (const path of ["admin/workspace/overview", "admin/stats", "admin/dashboard/insights", "admin/reports/daily", "admin/ledger/search-paged", "admin/rbac", "admin/merchant-applications"])
@@ -58,4 +58,21 @@ test("feature dispatch rejects permissions, cross-tenant access and unsupported 
   const admin = await fixture();
   assert.throws(() => admin.operation("DELETE", "admin/merchant-applications"), { status: 405 });
   assert.throws(() => admin.operation("GET", "unknown"), { status: 404 });
+});
+
+
+test("customer endpoints retire tier without changing legacy stored values", async () => {
+  const { state, operation: op } = await fixture();
+  const created = op("POST", "accounts", { externalUserId: "customer", tier: "Gold" }).body as Account;
+  assert.equal("tier" in created, false);
+  state.accounts[0].tier = "Legacy Gold";
+  const edited = op("PUT", `accounts/${created.id}`, { fullName: "Updated", tier: "Silver" }).body as Account;
+  assert.equal("tier" in edited, false);
+  assert.equal(state.accounts[0].tier, "Legacy Gold");
+  assert.equal(state.accounts[0].fullName, "Updated");
+  const list = op("GET", "accounts", {}, "tier=Bronze").body as { items: Account[] };
+  assert.equal(list.items.length, 1);
+  assert.equal("tier" in list.items[0], false);
+  assert.equal("tier" in (op("GET", `accounts/${created.id}`).body as Account), false);
+  assert.equal("tier" in (op("GET", "admin/customers/quick-lookup", {}, "externalUserId=customer").body as Account), false);
 });

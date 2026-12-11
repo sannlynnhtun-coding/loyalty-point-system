@@ -9,6 +9,7 @@ export const systemSchema = z.object({ systemId, displayName: name, apiKey: z.gu
 export const accountSchema = z.object({
   id: z.guid(), systemId, externalUserId: name, fullName: name.nullable(),
   mobile: z.string().max(40).nullable(), email: z.string().max(254).nullable(),
+  // Legacy persisted field only; customer APIs and screens do not expose membership tiers.
   currentBalance: points, lifetimePoints: points, tier: name, updatedAt: timestamp,
 });
 export const rewardSchema = z.object({

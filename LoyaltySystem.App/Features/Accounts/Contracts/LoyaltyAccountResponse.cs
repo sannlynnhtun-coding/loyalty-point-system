@@ -10,5 +10,4 @@ public class LoyaltyAccountResponse
     public string? FullName { get; set; }
     public int CurrentBalance { get; set; }
     public int LifetimePoints { get; set; }
-    public string Tier { get; set; } = string.Empty;
 }

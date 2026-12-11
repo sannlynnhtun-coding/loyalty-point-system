@@ -20,7 +20,6 @@ public partial class AccountService
             FullName = account.FullName,
             CurrentBalance = account.CurrentBalance ?? 0,
             LifetimePoints = account.LifetimePoints ?? 0,
-            Tier = account.Tier ?? string.Empty
         };
     }
 }

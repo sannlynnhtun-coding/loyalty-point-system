@@ -111,8 +111,8 @@ async function route(request: Request, context: Context) {
       if (publicAction === "rewards") return send({ body: state.rewards.filter(row => row.systemId === tenant && row.isActive) });
       const account = findAccount(state, tenant, segments[2]);
       if (!account) return send({ status: 404 });
-      const { id: accountId, externalUserId, fullName, currentBalance, lifetimePoints, tier } = account;
-      return send({ body: { accountId, externalUserId, fullName, currentBalance, lifetimePoints, tier } });
+      const { id: accountId, externalUserId, fullName, currentBalance, lifetimePoints } = account;
+      return send({ body: { accountId, externalUserId, fullName, currentBalance, lifetimePoints } });
     }
 
     if (method !== "GET") verifyOrigin(request);

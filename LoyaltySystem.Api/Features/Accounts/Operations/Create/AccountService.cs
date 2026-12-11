@@ -14,7 +14,7 @@ public partial class AccountService
             SystemId = systemId,
             ExternalUserId = dto.ExternalUserId,
             FullName = dto.FullName?.Trim(),
-            Tier = dto.Tier ?? "Bronze",
+            Tier = "Bronze",
             CurrentBalance = 0,
             LifetimePoints = 0,
             Mobile = dto.Mobile,
@@ -33,7 +33,6 @@ public partial class AccountService
             FullName = account.FullName,
             CurrentBalance = account.CurrentBalance ?? 0,
             LifetimePoints = account.LifetimePoints ?? 0,
-            Tier = account.Tier,
             Mobile = account.Mobile,
             Email = account.Email,
             UpdatedAt = account.UpdatedAt

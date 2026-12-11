@@ -13,7 +13,6 @@ public partial class AccountService
         if (account == null) return false;
 
         account.FullName = dto.FullName?.Trim();
-        account.Tier = dto.Tier;
         account.Mobile = dto.Mobile;
         account.Email = dto.Email;
         account.UpdatedAt = DateTime.UtcNow;

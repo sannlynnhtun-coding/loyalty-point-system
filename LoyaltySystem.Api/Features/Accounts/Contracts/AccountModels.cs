@@ -8,7 +8,6 @@ public class AccountDto
     public string? FullName { get; set; }
     public int CurrentBalance { get; set; }
     public int LifetimePoints { get; set; }
-    public string? Tier { get; set; }
     public string? Mobile { get; set; }
     public string? Email { get; set; }
     public DateTime? UpdatedAt { get; set; }

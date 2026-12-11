@@ -88,7 +88,6 @@ public partial class AccountService
             SystemId = account.SystemId,
             CurrentBalance = account.CurrentBalance ?? 0,
             LifetimePoints = account.LifetimePoints ?? 0,
-            Tier = account.Tier,
             RecentPointHistory = recentHistory,
             AvailableRewards = availableRewards,
             RecentClaims = recentClaims

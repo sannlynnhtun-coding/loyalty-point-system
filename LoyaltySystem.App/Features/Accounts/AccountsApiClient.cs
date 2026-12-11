@@ -68,10 +68,6 @@ public sealed class AccountsApiClient(LoyaltyApiTransport transport)
             query += $"&systemId={Uri.EscapeDataString(filter.SystemId)}";
         }
 
-        if (!string.IsNullOrEmpty(filter.Tier))
-        {
-            query += $"&tier={Uri.EscapeDataString(filter.Tier)}";
-        }
 
         if (!string.IsNullOrEmpty(filter.SearchTerm))
         {

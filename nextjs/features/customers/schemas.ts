@@ -2,7 +2,7 @@ import { z } from "zod";
 import { name, note, points } from "@/domain/model";
 const accountInput = z.object({
   externalUserId: name, fullName: name.nullish(), mobile: z.string().max(40).nullish(),
-  email: z.string().max(254).nullish(), tier: name.optional(),
+  email: z.string().max(254).nullish(),
 });
 
 export const createAccountInput = accountInput;

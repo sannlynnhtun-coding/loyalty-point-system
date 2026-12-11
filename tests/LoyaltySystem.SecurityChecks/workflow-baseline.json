@@ -688,7 +688,6 @@
         "LifetimePoints:System.Int32",
         "Mobile:System.String",
         "SystemId:System.String",
-        "Tier:System.String",
         "UpdatedAt:System.Nullable\u00601[System.DateTime]"
       ]
     },
@@ -715,8 +714,7 @@
         "Page:System.Int32",
         "PageSize:System.Int32",
         "SearchTerm:System.String",
-        "SystemId:System.String",
-        "Tier:System.String"
+        "SystemId:System.String"
       ]
     },
     {
@@ -725,8 +723,7 @@
         "Email:System.String",
         "ExternalUserId:System.String",
         "FullName:System.String",
-        "Mobile:System.String",
-        "Tier:System.String"
+        "Mobile:System.String"
       ]
     },
     {
@@ -736,8 +733,7 @@
         "CurrentBalance:System.Int32",
         "ExternalUserId:System.String",
         "FullName:System.String",
-        "LifetimePoints:System.Int32",
-        "Tier:System.String"
+        "LifetimePoints:System.Int32"
       ]
     },
     {
@@ -745,8 +741,7 @@
       "Properties": [
         "Email:System.String",
         "FullName:System.String",
-        "Mobile:System.String",
-        "Tier:System.String"
+        "Mobile:System.String"
       ]
     },
     {
@@ -937,8 +932,7 @@
         "Mobile:System.String",
         "RecentClaims:System.Collections.Generic.List\u00601[LoyaltySystem.Api.Features.Admin.AdminRedemptionDto]",
         "RecentPointHistory:System.Collections.Generic.List\u00601[LoyaltySystem.Api.Features.Admin.AdminLedgerEntryDto]",
-        "SystemId:System.String",
-        "Tier:System.String"
+        "SystemId:System.String"
       ]
     },
     {
@@ -1146,7 +1140,6 @@
         "LifetimePoints:System.Int32",
         "Mobile:System.String",
         "SystemId:System.String",
-        "Tier:System.String",
         "UpdatedAt:System.Nullable\u00601[System.DateTime]"
       ]
     },
@@ -1173,8 +1166,7 @@
         "Page:System.Int32",
         "PageSize:System.Int32",
         "SearchTerm:System.String",
-        "SystemId:System.String",
-        "Tier:System.String"
+        "SystemId:System.String"
       ]
     },
     {
@@ -1258,8 +1250,7 @@
         "ExternalUserId:System.String",
         "FullName:System.String",
         "Mobile:System.String",
-        "SystemId:System.String",
-        "Tier:System.String"
+        "SystemId:System.String"
       ]
     },
     {
@@ -1357,8 +1348,7 @@
         "CurrentBalance:System.Int32",
         "ExternalUserId:System.String",
         "FullName:System.String",
-        "LifetimePoints:System.Int32",
-        "Tier:System.String"
+        "LifetimePoints:System.Int32"
       ]
     },
     {
@@ -1421,8 +1411,7 @@
         "Mobile:System.String",
         "RecentClaims:System.Collections.Generic.List\u00601[LoyaltySystem.App.Services.AdminRedemptionDto]",
         "RecentPointHistory:System.Collections.Generic.List\u00601[LoyaltySystem.App.Services.AdminLedgerEntryDto]",
-        "SystemId:System.String",
-        "Tier:System.String"
+        "SystemId:System.String"
       ]
     },
     {
@@ -1558,8 +1547,7 @@
       "Properties": [
         "Email:System.String",
         "FullName:System.String",
-        "Mobile:System.String",
-        "Tier:System.String"
+        "Mobile:System.String"
       ]
     },
     {
